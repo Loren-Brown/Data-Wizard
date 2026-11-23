@@ -1,0 +1,3 @@
+- Consolidate .env files (Honestly, just publish them.  They are not sensitive)
+- Clean up documentation
+- 
