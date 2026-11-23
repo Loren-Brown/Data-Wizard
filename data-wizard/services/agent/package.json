@@ -1,0 +1,16 @@
+{
+  "name": "@data-wizard/agent-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "bun test",
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts"
+  },
+  "dependencies": {
+    "@data-wizard/service-common": "workspace:*",
+    "openai": "^7.62.0",
+    "zod": "^4.6.7"
+  }
+}

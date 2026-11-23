@@ -1,0 +1,9 @@
+{
+  "name": "@data-wizard/scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "bun test"
+  }
+}
