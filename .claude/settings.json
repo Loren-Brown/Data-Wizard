@@ -1,0 +1,30 @@
+{
+    "sandbox": {
+        "enabled": true,
+        "allowUnsandboxedCommands": false,
+        "failIfUnavailable": true,
+        "excludedCommands": []
+    },
+    "permissions": {
+        "allow": [
+            "Read(*)",
+            "Bash(npm run *)",
+            "Bash(git status)",
+            "Bash(git diff *)"
+        ],
+        "ask": [
+            "Bash(git commit *)",
+            "Bash(git add *)"
+        ],
+        "deny": [
+            "Edit(./Assignment Notes/*)",
+            "Edit(./SPEC.md)",
+            "Edit(./README.md)",
+            "Read(.env*)",
+            "Bash(git push *)",
+            "Bash(rm -rf *)"
+        ]
+    },
+    "hooks": {},
+    "plansDirectory": "./AI Ussage/plans/"
+}
