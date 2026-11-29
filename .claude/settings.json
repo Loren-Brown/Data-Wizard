@@ -3,24 +3,30 @@
         "enabled": true,
         "allowUnsandboxedCommands": false,
         "failIfUnavailable": true,
-        "excludedCommands": []
+        "excludedCommands": [],
+        "network": {
+            "allowLocalBinding" : true
+        }
     },
+    
     "permissions": {
         "allow": [
             "Read(*)",
             "Bash(npm run *)",
             "Bash(git status)",
             "Bash(git diff *)"
+
         ],
         "ask": [
             "Bash(git commit *)",
-            "Bash(git add *)"
+            "Bash(git add *)",
+            "Read(.env*)",
+            "Edit(.env*)"
         ],
         "deny": [
-            "Edit(./Assignment Notes/*)",
-            "Edit(./SPEC.md)",
-            "Edit(./README.md)",
-            "Read(.env*)",
+            "Edit(/../Assignment Notes/*)",
+            "Edit(/../SPEC.md)",
+            "Edit(/../README.md)",
             "Bash(git push *)",
             "Bash(rm -rf *)"
         ]

@@ -157,3 +157,11 @@ ES Lint
 - [ ] Update test suite
 - [ ] Implmenet MCP API
 - [ ] Test local agent against MCP instead of BYOA
+
+### Project Submission
+- [ ] Cleanup Project Files
+- [ ] Merge to Main 
+- [ ] Make sure project is runable with one script
+- [ ] Make sure project is buildable from scratch with one script (Ideally multi platform or conatinerized)
+- [ ] Record video - Add it to homepage
+- [ ] Update Main README.md

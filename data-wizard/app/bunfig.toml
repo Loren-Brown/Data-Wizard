@@ -1,0 +1,9 @@
+# Bun configuration for the Data Wizard app.
+
+[test]
+# Order matters: env defaults first, then the DOM, then Testing Library.
+preload = ["./test/setup-env.ts", "./test/setup-dom.ts", "./test/setup-testing-library.ts"]
+
+[serve.static]
+# Only env vars with this prefix are inlined into the browser bundle.
+env = "PUBLIC_*"
