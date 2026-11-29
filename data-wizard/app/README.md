@@ -1,0 +1,88 @@
+# Data Wizard App
+
+The Data Wizard frontend: a TypeScript React app with React Router and Ant Design. Bun is the package manager, dev server, bundler and test runner.
+
+What works today:
+- Emulated sign-in (email lookup; the password is ignored)
+- App shell: sticky header with Home, Explorer and Status tabs, user settings on the right, sticky footer, and a hamburger drawer on mobile
+- User settings: dark mode, dev mode, Connections (disabled, coming soon), Open API Key form, Sign out
+- Landing page, plus placeholder pages for Explorer and Status (Status is dev-mode only)
+
+Backend services are mocked in memory until they exist. See [the plan](../../AI%20Ussage/plans/2026-11-29_1407_app-shell-scaffold.md) for what is deferred.
+
+## Quick start
+
+```sh
+./scripts/dev/frontend/setup.sh   # from the repo root
+./scripts/dev/frontend/run.sh     # http://localhost:3000
+```
+
+Demo accounts: `analyst@datawizard.dev` (dev mode off), `engineer@datawizard.dev` (dev mode on), and `admin@datawizard.dev` (dark and dev mode on). Any password works.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `bun run dev` | Dev server with hot reload (`src/server.ts`) |
+| `bun run build` | Clears `dist/` and builds a minified bundle into it |
+| `bun test` | Runs all tests |
+| `bun run lint` | ESLint (strict type-checked rules) |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun run check` | Typecheck, lint, then tests |
+
+## Configuration
+
+`bun run dev` and `bun run build` load `.env.example` first and then `.env` (`--env-file=.env.example --env-file=.env`). A value is resolved in this order, first match wins:
+
+1. Shell environment (e.g. `APP_PORT=4000 bun run dev`)
+2. `.env`: your local overrides; git ignores it, and it can be missing
+3. `.env.example`: the committed defaults
+
+The dev scripts also create `.env` from `.env.example` if it is missing, so you have a file to edit. `bun test` loads only `.env.example` (`test/setup-env.ts`), never your `.env`, so tests behave the same on every machine.
+
+The code has no fallback values. If a variable is missing or invalid, the dev server and the app stop with an `EnvConfigError` naming it (see `src/env-errors.ts`).
+
+| Variable | `.env.example` value | Used by | Meaning |
+|---|---|---|---|
+| `APP_HOST` | `localhost` | dev server | Bind address |
+| `APP_PORT` | `3000` | dev server | Port |
+| `PUBLIC_USE_MOCK_SERVICES` | `true` | browser | `false` switches to the real HTTP clients |
+| `PUBLIC_USER_SERVICE_URL` | `http://localhost:4001` | browser | User Service base URL |
+
+Only `PUBLIC_*` variables reach the browser bundle (see `bunfig.toml` and the `build` script). [src/config.ts](src/config.ts) reads them and checks that each is set and valid.
+
+## Structure
+
+```mermaid
+flowchart TD
+  main[main.tsx] --> providers[AppProviders]
+  providers --> session[SessionProvider]
+  session --> theme[ConfigProvider + antd App]
+  theme --> router[RouterProvider]
+  router --> guards[routing/guards]
+  guards --> layout[layout/AppLayout]
+  guards --> signin[views/sign-in]
+  layout --> views[views/*]
+  layout --> settings[components/user-settings-menu]
+  layout --> apikey[components/api-key-modal]
+  session --> client[services/user UserClient]
+```
+
+| Path | Contents | Docs |
+|---|---|---|
+| `src/main.tsx` | Browser entry point | |
+| `src/server.ts` | Bun dev server; serves `public/index.html` on every path | |
+| `src/AppProviders.tsx` | Session and theme providers | |
+| `src/config.ts` | Browser configuration | |
+| `src/router.tsx`, `src/routing/` | Route table and guards | [routing](src/routing/README.md) |
+| `src/layout/` | App shell | [layout](src/layout/README.md) |
+| `src/components/` | Custom components | [settings menu](src/components/user-settings-menu/README.md), [API key form](src/components/api-key-modal/README.md) |
+| `src/views/` | One folder per page | [views](src/views/README.md) |
+| `src/state/` | Session context, storage, errors | |
+| `src/theme/` | Ant Design theme selection | |
+| `src/services/user/` | User Service integration | [user service](src/services/user/README.md) |
+| `test/` | Test setup and helpers | [tests](test/README.md) |
+
+## Dependencies
+
+All packages are listed with versions and approval status in [/DEPENDENCIES.md](../../DEPENDENCIES.md). Runtime: `react`, `react-dom`, `react-router`, `antd`, `@ant-design/icons`.

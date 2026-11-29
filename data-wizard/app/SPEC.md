@@ -12,18 +12,18 @@
 - User Sign In 
 - Landing Page
 - User UI Seetings View
-Dev Mode
-Dark Mode
-User Warehouse Connetion Settings View
-Warehouse Explorer View
-Service Heath View (Dev Mode On)
-Basic warehouse data quality analysis tools
-Basic Agentic transform generator
-Text Interface
-SQL Functions
-SQL Views
-Bring You Own Agent (BYOA) integration for transform generator
-Transform export
+    - Dev Mode
+    - Dark Mode
+- User Warehouse Connetion Settings View
+- Warehouse Explorer View
+- Service Heath View (Dev Mode On)
+- Basic warehouse data quality analysis tools
+- Basic Agentic transform generator
+    - Text Interface
+    - SQL Functions
+    - SQL Views
+- Bring You Own Agent (BYOA) integration for transform generator
+- Transform export
 
 ## Service Integrations
 

@@ -1,0 +1,69 @@
+/** Tests for browser configuration loading. */
+import { afterEach, describe, expect, test } from "bun:test";
+import { loadConfig } from "../config.ts";
+import { EnvConfigError } from "../env-errors.ts";
+
+const saved = {
+  mock: process.env.PUBLIC_USE_MOCK_SERVICES,
+  url: process.env.PUBLIC_USER_SERVICE_URL,
+};
+
+afterEach(() => {
+  process.env.PUBLIC_USE_MOCK_SERVICES = saved.mock;
+  process.env.PUBLIC_USER_SERVICE_URL = saved.url;
+});
+
+/**
+ * Calls loadConfig and returns the thrown error.
+ * @throws When loadConfig does not throw.
+ */
+function configError(): unknown {
+  try {
+    loadConfig();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("Expected loadConfig to throw");
+}
+
+describe("loadConfig", () => {
+  test("reads the .env.example values loaded by the test preload", () => {
+    expect(loadConfig()).toEqual({
+      useMockServices: true,
+      userServiceUrl: "http://localhost:4001",
+    });
+  });
+
+  test("reads explicit values", () => {
+    process.env.PUBLIC_USE_MOCK_SERVICES = "FALSE";
+    process.env.PUBLIC_USER_SERVICE_URL = "http://users.internal:9000";
+    expect(loadConfig()).toEqual({
+      useMockServices: false,
+      userServiceUrl: "http://users.internal:9000",
+    });
+  });
+
+  test("a missing PUBLIC_USE_MOCK_SERVICES throws an error naming it", () => {
+    delete process.env.PUBLIC_USE_MOCK_SERVICES;
+    const error = configError();
+    expect(error).toBeInstanceOf(EnvConfigError);
+    expect((error as Error).message).toContain("PUBLIC_USE_MOCK_SERVICES is not set");
+  });
+
+  test("a missing PUBLIC_USER_SERVICE_URL throws an error naming it", () => {
+    delete process.env.PUBLIC_USER_SERVICE_URL;
+    const error = configError();
+    expect(error).toBeInstanceOf(EnvConfigError);
+    expect((error as Error).message).toContain("PUBLIC_USER_SERVICE_URL is not set");
+  });
+
+  test("an empty value counts as missing", () => {
+    process.env.PUBLIC_USER_SERVICE_URL = "  ";
+    expect((configError() as Error).message).toContain("PUBLIC_USER_SERVICE_URL is not set");
+  });
+
+  test("a non-boolean mock flag throws", () => {
+    process.env.PUBLIC_USE_MOCK_SERVICES = "yes";
+    expect((configError() as Error).message).toContain('must be "true" or "false"');
+  });
+});
