@@ -77,22 +77,22 @@ ES Lint
 - [x] Create master SPEC.md
 
 ### Basic App Setup
-- [ ] Create app SPEC.md
-    - [ ] App dependencies
-    - [ ] Landing View
-    - [ ] Login View (Fake)
-    - [ ] User Settings View
+- [x] Create app SPEC.md
+    - [x] App dependencies
+    - [x] Landing View
+    - [x] Login View (Fake)
+    - [x] User Settings View
     - [ ] Warehouse Explorer View
     - [ ] Service Health View (Dev)
     - [ ] Trino Confog Explorer View (Dev)
     - [ ] Warehouse Data Quality Indicators
     - [ ] Warehouse Transform Comparison View
     - [ ] Agent/Chat Window View
-- [ ] Create basic React app (Bun, React Router, Ant Design)
-- [ ] Implement landing page (with placeholder tabs and routing)
-- [ ] Setup test suite
-- [ ] Create local dev setup scripts
-- [ ] Create local dev startup scripts
+- [x] Create basic React app (Bun, React Router, Ant Design)
+- [x] Implement landing page (with placeholder tabs and routing)
+- [x] Setup test suite
+- [x] Create local dev setup scripts
+- [x] Create local dev startup scripts
 
 ### Database Setup
 - [ ] Create databse SPEC.md

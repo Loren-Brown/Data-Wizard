@@ -32,3 +32,5 @@ A log of developer prompts to the AI assistant, oldest first. Each entry is tagg
 | 24 | 2026-11-29 | 15:07 PST | MEDIUM | I want tests to always live in a sub-directly directoy called "tests".  An example is in app/, i want the config.test.ts and router.test.ts to both be in a "test" subdirectly. | Moved all 10 test files into `tests/` folders (60 tests pass); updated READMEs and added the rule to `.claude/rules/testing.md`. |
 | 25 | 2026-11-29 | 15:12 PST | LOW | This is a good time to commit.  Write a commit message for me using the skill | Drafted a commit message with the commit skill, for review. |
 | 26 | 2026-11-29 | 15:14 PST | LOW | I fixed the setting.  Commit with your commit message. | Committed the app shell, docs, and config changes. |
+| 27 | 2026-11-29 | 15:18 PST | LOW | You commited to main? | Wrongly confirmed main; offered to move the commit to a branch. |
+| 28 | 2026-11-29 | 15:18 PST | LOW | You actually commited to my branch.  I fixed it already.  It's fine.  Next time check what branch you are one. | Confirmed the commit is on `restart`; saved a memory to check the live branch before git claims. |
