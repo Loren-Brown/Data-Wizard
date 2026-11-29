@@ -1,0 +1,35 @@
+## OLD - Project Setup
+- Mock data warehouse setup bash scripts
+    - Location: `data-wizard/warehouse/`
+    - Use Postgress container
+    - Emulate a data warehouse
+        - Ingest example datasets
+        - Have Ai attempt to create a schema for each dataset
+    - Add setup bash scrips for
+        - Postgress container download
+        - Container setup
+        - .env file for 
+- Trino setup bash scripts
+    - Location: `data-wizard/trino`
+    - Download trino container 
+    - Run container
+    - Connect to mock warehouse
+- Frontend Project Setup
+    - Location: `data-wizard/app`
+    - Setup a Typescript, React, react-router, bun frontend project
+    - Import and setup Ant Design UI components wth a basic example web view
+    - Setup ESLint with a industry standard set of linter rules
+    - Setup Jest with example test
+- Services Setup
+    - Location: `data-wizard/services`
+    - Stub out these typescript node-express bun services with jest tests and a common linter
+        - "agent" (LLM agent service Leverages Open AI SDK)
+        - "trino" (SQL function and interface CRUD leveraging trino Trino)
+        - "user" (Mock user auth and session service)
+        - "warehouse" (Service that interfaces with )
+        - "data-quality" (Evaluates data quality for source and transformed tables)
+- Repo Setup
+    - Populate .gitignore (Validate with user)
+    - Setup git commit rules such that faild builds, linting, or tests from the frontend or backend block commits
+    - setup a master setup.sh bash script in the root project directory that will setup and run the enire app from scratch.  Runing it again should reliably reset the app setup for local developmenet.
+
