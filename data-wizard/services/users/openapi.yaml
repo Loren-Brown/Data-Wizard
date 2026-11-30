@@ -4,7 +4,8 @@ info:
   version: 0.1.0
   description: |
     CRUD API over the local `data-wizard` Postgres database: users, UI
-    preferences, and warehouse connections.
+    preferences, warehouse connections, and agent settings (model and
+    encrypted OpenAI API key).
 
     **POC / dev only: there is no authentication.** Every caller is trusted.
     JSON uses camelCase. IDs are UUIDs; a malformed id returns `400 invalid_id`.
@@ -20,6 +21,7 @@ tags:
   - name: users
   - name: preferences
   - name: connections
+  - name: agent-settings
 
 paths:
   /users/health:
@@ -191,6 +193,91 @@ paths:
         "400": { $ref: "#/components/responses/InvalidId" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /users/agent-settings/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [agent-settings]
+      operationId: getAgentSettings
+      summary: Get a user's agent model and whether an API key is saved
+      description: |
+        Never returns the key, only its last 4 characters (`apiKeyHint`; `null`
+        for keys shorter than 12 characters). A user with nothing saved gets
+        `model: null`, `hasApiKey: false`.
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSettings" }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [agent-settings]
+      operationId: saveAgentSettings
+      summary: Save the agent model and, optionally, a new API key
+      description: |
+        The key is encrypted (AES-256-GCM) before it is stored. Leaving out
+        `apiKey` keeps the saved key; with no saved key, `apiKey` is required.
+        Surrounding whitespace is trimmed from both fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSettingsUpdate" }
+            example: { model: gpt-5, apiKey: sk-proj-… }
+      responses:
+        "200":
+          description: The saved settings (no key).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSettings" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /users/agent-settings/{userId}/api-key:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    delete:
+      tags: [agent-settings]
+      operationId: removeAgentApiKey
+      summary: Remove a user's saved API key (the model is kept)
+      responses:
+        "204": { description: Removed, or nothing was saved. }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /users/agent-settings/{userId}/secret:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [agent-settings]
+      operationId: getAgentSecret
+      summary: "Internal: the model and decrypted API key, for the agent service"
+      description: |
+        **Internal.** Called by the agent service before each agent run; the
+        app never calls it. Like every endpoint in this POC it has no
+        authentication, so keep the service bound to 127.0.0.1.
+      responses:
+        "200":
+          description: The model and decrypted key.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSecret" }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404":
+          description: The user does not exist, or no key is saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_found, message: "Agent API key not found" } }
+        "409":
+          description: The key was saved under a different encryption key and cannot be read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: api_key_unreadable, message: "The saved API key cannot be read (the encryption key changed). Save the key again." } }
+
 components:
   parameters:
     UserId:
@@ -272,6 +359,40 @@ components:
         environment: { $ref: "#/components/schemas/Environment" }
         address: { type: string }
 
+    AgentSettings:
+      type: object
+      required: [userId, model, hasApiKey, apiKeyHint, updatedAt]
+      properties:
+        userId: { type: string, format: uuid }
+        model: { type: [string, "null"], description: "Model ID, e.g. gpt-5; null when nothing is saved." }
+        hasApiKey: { type: boolean }
+        apiKeyHint: { type: [string, "null"], description: Last 4 characters of the saved key. }
+        updatedAt: { type: [string, "null"], format: date-time }
+
+    AgentSettingsUpdate:
+      type: object
+      required: [model]
+      additionalProperties: false
+      properties:
+        model:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[A-Za-z0-9._:/-]+$"
+        apiKey:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: No whitespace inside. Leave out to keep the saved key.
+
+    AgentSecret:
+      type: object
+      required: [userId, model, apiKey]
+      properties:
+        userId: { type: string, format: uuid }
+        model: { type: string }
+        apiKey: { type: string }
+
     Error:
       type: object
       required: [error]
@@ -289,6 +410,7 @@ components:
                 - validation_failed
                 - not_found
                 - method_not_allowed
+                - api_key_unreadable
                 - internal_error
             message: { type: string }
             field:

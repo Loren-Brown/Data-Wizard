@@ -21,6 +21,8 @@ export interface ServiceConfig {
   /** Browser origin allowed by CORS (the React app). */
   corsOrigin: string;
   database: DatabaseConfig;
+  /** AES-256 key (32 bytes) that encrypts saved agent API keys. */
+  agentSettingsEncryptionKey: Uint8Array;
 }
 
 /** Raised when a required environment variable is missing or invalid. */
@@ -65,6 +67,21 @@ function requirePort(env: Env, name: string): number {
 }
 
 /**
+ * Returns a required base64-encoded 32-byte key.
+ * @param env - Environment.
+ * @param name - Variable name.
+ * @throws {EnvConfigError} When missing, not base64, or not 32 bytes.
+ */
+function requireEncryptionKey(env: Env, name: string): Uint8Array {
+  const text = requireValue(env, name).trim();
+  const problem = "must be 32 bytes, base64-encoded";
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(text)) throw new EnvConfigError(name, problem);
+  const bytes = new Uint8Array(Buffer.from(text, "base64"));
+  if (bytes.length !== 32) throw new EnvConfigError(name, problem);
+  return bytes;
+}
+
+/**
  * Reads the service configuration.
  * @param env - Environment to read, normally `process.env`.
  * @throws {EnvConfigError} When a variable is missing or invalid.
@@ -81,5 +98,6 @@ export function loadConfig(env: Env): ServiceConfig {
       password: requireValue(env, "DB_PASSWORD"),
       database: requireValue(env, "DB_NAME"),
     },
+    agentSettingsEncryptionKey: requireEncryptionKey(env, "AGENT_SETTINGS_ENCRYPTION_KEY"),
   };
 }

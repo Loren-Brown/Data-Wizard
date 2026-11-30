@@ -1,5 +1,6 @@
 /** Shared handler types. */
 import type { UsersRepository } from "../repository.ts";
+import type { SecretBox } from "../secret-box.ts";
 
 /** What a handler receives. */
 export interface HandlerContext {
@@ -7,6 +8,8 @@ export interface HandlerContext {
   params: Record<string, string>;
   request: Request;
   repository: UsersRepository;
+  /** Encrypts and decrypts saved agent API keys. */
+  secretBox: SecretBox;
 }
 
 /** What a handler returns; the router adds headers and serializes it. */

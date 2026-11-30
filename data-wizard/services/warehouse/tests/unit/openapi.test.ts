@@ -1,6 +1,6 @@
 /** Tests that openapi.yaml matches the implemented routes (plan case 12). */
 import { describe, expect, test } from "bun:test";
-import { createTestApp } from "../../test/http-helpers.ts";
+import { createTestApp } from "../helpers/http-helpers.ts";
 
 const HTTP_METHODS = new Set(["get", "post", "put", "delete", "patch", "options", "head"]);
 

@@ -19,6 +19,8 @@ export interface AppConfig {
   userServiceUrl: string;
   /** Base URL of the Warehouse Service. */
   warehouseServiceUrl: string;
+  /** Base URL of the Agent Service. */
+  agentServiceUrl: string;
 }
 
 /**
@@ -65,6 +67,10 @@ export function loadConfig(): AppConfig {
     warehouseServiceUrl: requireValue(
       "PUBLIC_WAREHOUSE_SERVICE_URL",
       readEnv(() => process.env.PUBLIC_WAREHOUSE_SERVICE_URL),
+    ),
+    agentServiceUrl: requireValue(
+      "PUBLIC_AGENT_SERVICE_URL",
+      readEnv(() => process.env.PUBLIC_AGENT_SERVICE_URL),
     ),
   };
 }

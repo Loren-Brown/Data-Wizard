@@ -11,6 +11,7 @@ export type ErrorCode =
   | "validation_failed"
   | "not_found"
   | "method_not_allowed"
+  | "api_key_unreadable"
   | "internal_error";
 
 /** An error that maps directly to an HTTP error response. */

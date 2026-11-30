@@ -4,8 +4,8 @@ Scripts for running the warehouse service (`data-wizard/services/warehouse`) loc
 
 | Script | What it does |
 |---|---|
-| `setup.sh` | Checks for Bun, creates `.env` from `.env.example` if missing, and runs `bun install --frozen-lockfile`. Safe to re-run. Called by the root `SETUP.sh`. |
-| `run.sh` | Started in the background by the root `SETUP.sh` (or run it yourself). Creates `.env` if missing, then starts the service with hot reload (`bun run dev`) on `WAREHOUSE_HOST:WAREHOUSE_PORT` (default `127.0.0.1:4002`). |
+| `setup.sh` | Checks for Bun, creates `.env` from `.env.example` if missing, and runs `bun install --frozen-lockfile`. Safe to re-run. Called by the root `setup.sh`. |
+| `run.sh` | Started in the background by the root `start.sh` (or run it yourself). Creates `.env` if missing, then starts the service with hot reload (`bun run dev`) on `WAREHOUSE_HOST:WAREHOUSE_PORT` (default `127.0.0.1:4002`). |
 
 ```sh
 ./scripts/dev/databases/setup.sh            # Postgres, including demo-warehouse

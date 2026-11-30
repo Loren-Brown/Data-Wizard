@@ -51,7 +51,7 @@ flowchart LR
 | File | What it does |
 |---|---|
 | `sql/00-create-databases.sql` | Creates `data-wizard` and `demo-warehouse` |
-| `sql/10-data-wizard-schema.sql` | `users`, `app_preferences`, `warehouse_connections` |
+| `sql/10-data-wizard-schema.sql` | `users`, `app_preferences`, `warehouse_connections`, `agent_settings` |
 | `sql/11-data-wizard-seed.sql` | Default user, preferences, and demo warehouse connection |
 | `sql/20-demo-warehouse-schemas.sql` | `employee`, `olympic`, and `movie` schemas and tables |
 | `sql/21-demo-warehouse-load.sql` | Loads the CSVs with server-side `COPY` |
@@ -74,6 +74,7 @@ flowchart LR
 | `users` | `uuid`, `first_name`, `last_name`, `email` | `uuid` auto-generated; `email` unique ignoring case |
 | `app_preferences` | `uuid`, `user_id`, `dark_mode`, `dev_mode` | One row per user; deleted with the user; toggles default to `false` |
 | `warehouse_connections` | `uuid`, `user_id`, `name`, `environment`, `address` | Many per user; deleted with the user; `environment` is `demo`, `developer`, `test` or `production` |
+| `agent_settings` | `uuid`, `user_id`, `model`, `api_key_ciphertext`, `api_key_iv`, `api_key_hint`, `updated_at` | One row per user; deleted with the user. The OpenAI key is encrypted by the users service; the ciphertext and IV are both set or both null. No seed row. |
 
 **Seed data:**
 - **Loren Brown** (`loren.brown@data-wizard.demo`), with fixed UUID `00000000-0000-4000-8000-000000000001`.
@@ -107,7 +108,7 @@ flowchart LR
 - connections, with and without the password
 - both databases exist
 - exact columns and types
-- the constraints and cascading deletes
+- the constraints and cascading deletes (including `agent_settings`: one row per user, ciphertext and IV together)
 - the seed data
 - every table's row count
 - null handling, preserved mess, leading zeros, and the `\r` file

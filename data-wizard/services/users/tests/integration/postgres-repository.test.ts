@@ -10,7 +10,7 @@ import {
   LOREN_ID,
   openAdminConnection,
   requireDatabase,
-} from "../../test/integration-helpers.ts";
+} from "../helpers/integration-helpers.ts";
 
 let admin: SQL;
 let repository: PostgresRepository;
@@ -123,5 +123,37 @@ describe("Postgres repository", () => {
     expect(caught).toBeInstanceOf(HttpError);
     expect((caught as HttpError).status).toBe(400);
     expect((caught as HttpError).code).toBe("validation_failed");
+  });
+
+  test("10. agent settings round-trip for a temporary user; the key is stored only as ciphertext", async () => {
+    const { userId } = await createTempUser(admin);
+    expect(await repository.getAgentSettings(userId)).toBeNull();
+
+    const secret = { ciphertext: new Uint8Array([1, 2, 3]), iv: new Uint8Array(12).fill(7) };
+    const saved = await repository.saveAgentSettings(userId, { model: "gpt-5", apiKey: { secret, hint: "abcd" } });
+    expect(saved).toMatchObject({ userId, model: "gpt-5", apiKeyHint: "abcd" });
+    expect(Array.from(saved.apiKey?.ciphertext ?? [])).toEqual([1, 2, 3]);
+    expect(Array.from(saved.apiKey?.iv ?? [])).toEqual(Array.from(secret.iv));
+    expect(Number.isNaN(Date.parse(saved.updatedAt))).toBe(false);
+
+    // A model-only save keeps the key.
+    const modelOnly = await repository.saveAgentSettings(userId, { model: "gpt-5-mini" });
+    expect(modelOnly.model).toBe("gpt-5-mini");
+    expect(Array.from(modelOnly.apiKey?.ciphertext ?? [])).toEqual([1, 2, 3]);
+
+    await repository.clearAgentApiKey(userId);
+    const cleared = await repository.getAgentSettings(userId);
+    expect(cleared).toMatchObject({ model: "gpt-5-mini", apiKey: null, apiKeyHint: null });
+  });
+
+  test("10. saving agent settings for an unknown user is a 404", async () => {
+    let caught: unknown;
+    try {
+      await repository.saveAgentSettings("00000000-0000-4000-8000-0000000000ff", { model: "gpt-5" });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(HttpError);
+    expect((caught as HttpError).status).toBe(404);
   });
 });

@@ -3,6 +3,8 @@
  * (`data-wizard/services/users`, contract in its `openapi.yaml`).
  */
 import type {
+  AgentSettings,
+  AgentSettingsUpdate,
   Connection,
   ConnectionCreate,
   ConnectionFields,
@@ -166,6 +168,22 @@ export function createHttpUserClient(baseUrl: string, fetchImpl: FetchLike = fet
       if (reply.status === 404) return false;
       expectStatus(reply, 204);
       return true;
+    },
+
+    async getAgentSettings(userId) {
+      return expectStatus(await send("GET", `/users/agent-settings/${userPath(userId)}`), 200) as AgentSettings;
+    },
+
+    async saveAgentSettings(userId, update: AgentSettingsUpdate) {
+      // A blank key means "keep the saved key", so it is left out of the body.
+      const apiKey = update.apiKey?.trim() ?? "";
+      const body = apiKey === "" ? { model: update.model } : { model: update.model, apiKey };
+      const reply = await send("PUT", `/users/agent-settings/${userPath(userId)}`, body);
+      return expectStatus(reply, 200) as AgentSettings;
+    },
+
+    async removeAgentApiKey(userId) {
+      expectStatus(await send("DELETE", `/users/agent-settings/${userPath(userId)}/api-key`), 204);
     },
   };
 }

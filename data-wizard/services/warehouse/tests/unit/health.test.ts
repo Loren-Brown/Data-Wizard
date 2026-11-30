@@ -1,6 +1,6 @@
 /** Tests for GET /warehouse/health (plan case 5). */
 import { describe, expect, test } from "bun:test";
-import { createTestApp } from "../../test/http-helpers.ts";
+import { createTestApp } from "../helpers/http-helpers.ts";
 
 describe("GET /warehouse/health", () => {
   test("5. returns 200 when the users service answers", async () => {

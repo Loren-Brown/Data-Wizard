@@ -178,3 +178,49 @@ describe("HTTP user client: responses", () => {
     expect(await clientReturning(201, CONNECTION).client.createConnection(CONNECTION)).toEqual(CONNECTION);
   });
 });
+
+describe("HTTP user client: agent settings", () => {
+  const SETTINGS = {
+    userId: LOREN.userId,
+    model: "gpt-5",
+    hasApiKey: true,
+    apiKeyHint: "abcd",
+    updatedAt: "2026-11-29T22:00:00.000Z",
+  };
+
+  test("11. getAgentSettings and saveAgentSettings call the right URL and return the settings", async () => {
+    const get = clientReturning(200, SETTINGS);
+    expect(await get.client.getAgentSettings(LOREN.userId)).toEqual(SETTINGS);
+    expect(get.sent).toEqual([{ method: "GET", url: `${BASE}/users/agent-settings/${LOREN.userId}`, body: undefined }]);
+
+    const put = clientReturning(200, SETTINGS);
+    expect(await put.client.saveAgentSettings(LOREN.userId, { model: "gpt-5", apiKey: "sk-new" })).toEqual(SETTINGS);
+    expect(put.sent).toEqual([
+      { method: "PUT", url: `${BASE}/users/agent-settings/${LOREN.userId}`, body: { model: "gpt-5", apiKey: "sk-new" } },
+    ]);
+  });
+
+  test.each([
+    ["left out", undefined],
+    ["blank", "   "],
+  ])("11. an apiKey that is %s is not sent", async (_label, apiKey) => {
+    const { client, sent } = clientReturning(200, SETTINGS);
+    await client.saveAgentSettings(LOREN.userId, apiKey === undefined ? { model: "gpt-5" } : { model: "gpt-5", apiKey });
+    expect(sent[0]?.body).toEqual({ model: "gpt-5" });
+  });
+
+  test("11. removeAgentApiKey sends DELETE …/api-key and resolves on 204", async () => {
+    const { client, sent } = clientReturning(204);
+    await client.removeAgentApiKey(LOREN.userId);
+    expect(sent).toEqual([{ method: "DELETE", url: `${BASE}/users/agent-settings/${LOREN.userId}/api-key`, body: undefined }]);
+  });
+
+  test("11. a failed save throws UserServiceError with the status and field message", async () => {
+    const { client } = clientReturning(400, {
+      error: { code: "validation_failed", message: "apiKey is required when no key is saved", field: "apiKey" },
+    });
+    const error = await rejection(client.saveAgentSettings(LOREN.userId, { model: "gpt-5" }));
+    expect(error).toBeInstanceOf(UserServiceError);
+    expect((error as UserServiceError).status).toBe(400);
+  });
+});

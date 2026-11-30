@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider, theme } from "antd";
 import { FOOTER_PADDING, getThemeConfig, HEADER_THEME } from "../theme.ts";
 import { createMockUserClient } from "../../services/user/mock-user-client.ts";
-import { ANALYST, renderWithProviders } from "../../../test/helpers.tsx";
+import { ANALYST, renderWithProviders } from "../../../tests/helpers/helpers.tsx";
 
 /** Prints the active container background token so tests can read it. */
 function TokenProbe(): React.JSX.Element {

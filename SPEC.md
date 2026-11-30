@@ -140,11 +140,11 @@ ES Lint
 - [ ] Implmenet trino config export button and service
 
 ### Agent Service (BYOA)
-- [ ] Create agent service SPEC.md
-- [ ] Implmenet agent service test suite
+- [x] Create agent service SPEC.md
+- [x] Implmenet agent service test suite
 - [ ] Implmenet agent service frontend integration + test suite
-- [ ] Update 'Service Health' developer app view
-- [ ] Add user config for Open AI key storrage
+- [x] Update 'Service Health' developer app view
+- [x] Add user config for Open AI key storrage
 - [ ] Add floating agent interface (chat window)
 - [ ] Update trino service with config validation and config CRUD for agent use
 - [ ] Massage prompt engineering to get workable transform results

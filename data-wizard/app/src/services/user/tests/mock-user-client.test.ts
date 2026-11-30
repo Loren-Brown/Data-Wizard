@@ -7,7 +7,7 @@ import {
   LOREN_SEED,
 } from "../mock-user-client.ts";
 import { DEFAULT_USER_EMAIL } from "../default-user.ts";
-import { captureRejection } from "../../../../test/helpers.tsx";
+import { captureRejection } from "../../../../tests/helpers/helpers.tsx";
 
 describe("mock UserClient", () => {
   test("1. findByEmail matches ignoring case and surrounding whitespace, and returns userId", async () => {
@@ -75,5 +75,44 @@ describe("mock UserClient", () => {
     const second = createMockUserClient();
     await first.updatePreferences(analyst.userId, { darkMode: true });
     expect((await second.getPreferences(analyst.userId)).darkMode).toBe(false);
+  });
+});
+
+describe("mock UserClient: agent settings", () => {
+  test("11. nothing saved returns empty settings", async () => {
+    const client = createMockUserClient();
+    expect(await client.getAgentSettings(LOREN_SEED.userId)).toEqual({
+      userId: LOREN_SEED.userId,
+      model: null,
+      hasApiKey: false,
+      apiKeyHint: null,
+      updatedAt: null,
+    });
+  });
+
+  test("11. saving a key shows a hint, never the key; a model-only save keeps it", async () => {
+    const client = createMockUserClient();
+    const saved = await client.saveAgentSettings(LOREN_SEED.userId, { model: "gpt-5", apiKey: "sk-proj-1234567890wxyz" });
+    expect(saved).toMatchObject({ model: "gpt-5", hasApiKey: true, apiKeyHint: "wxyz" });
+    expect(JSON.stringify(saved)).not.toContain("1234567890");
+    const modelOnly = await client.saveAgentSettings(LOREN_SEED.userId, { model: "gpt-5-mini" });
+    expect(modelOnly).toMatchObject({ model: "gpt-5-mini", hasApiKey: true, apiKeyHint: "wxyz" });
+  });
+
+  test("11. a model-only save with no key rejects; removing the key keeps the model", async () => {
+    const client = createMockUserClient();
+    expect(await captureRejection(client.saveAgentSettings(LOREN_SEED.userId, { model: "gpt-5" }))).toBeInstanceOf(Error);
+    await client.saveAgentSettings(LOREN_SEED.userId, { model: "gpt-5", apiKey: "sk-proj-1234567890wxyz" });
+    await client.removeAgentApiKey(LOREN_SEED.userId);
+    expect(await client.getAgentSettings(LOREN_SEED.userId)).toMatchObject({
+      model: "gpt-5",
+      hasApiKey: false,
+      apiKeyHint: null,
+    });
+  });
+
+  test("11. agent settings calls reject for an unknown user", async () => {
+    const client = createMockUserClient();
+    expect(await captureRejection(client.getAgentSettings("00000000-0000-4000-8000-0000000000ff"))).toBeInstanceOf(Error);
   });
 });

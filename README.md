@@ -19,3 +19,5 @@ A no-code agentic web application for creating and managing data transforms.
 - Agent window needs input sanitization
 - Cross service comunication needs auth and sanitization
 - Warehouse qualires need strong READ ONLY protections
+- Agent query sanitization
+- Agent warehouse user permission passthrough?

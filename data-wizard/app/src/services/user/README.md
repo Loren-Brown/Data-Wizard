@@ -30,7 +30,15 @@ Other failures reject with `UserServiceError`, which carries:
 - `code`: the service's error code, or `network_error`
 - `field`: for validation errors, the field that failed
 
-The OpenAI API key is **not** part of this client. It's stored in the browser only; see `state/open-ai-key-storage.ts`.
+### Agent settings
+
+| Method | Calls | Notes |
+|---|---|---|
+| `getAgentSettings(userId)` | `GET /users/agent-settings/{userId}` | `{model, hasApiKey, apiKeyHint, updatedAt}`; the key itself is never returned. |
+| `saveAgentSettings(userId, {model, apiKey?})` | `PUT /users/agent-settings/{userId}` | A blank or missing `apiKey` is left out of the body, which keeps the saved key. |
+| `removeAgentApiKey(userId)` | `DELETE /users/agent-settings/{userId}/api-key` | Keeps the model. |
+
+The service stores the key encrypted. The app never calls the internal `/secret` endpoint. The mock keeps keys in memory and, like the service, only ever returns the hint.
 
 ## Implementations
 

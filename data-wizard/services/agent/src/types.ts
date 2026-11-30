@@ -1,0 +1,68 @@
+/**
+ * Data types shared across the agent service. API bodies are camelCase, as
+ * sent over HTTP; see `openapi.yaml`.
+ */
+
+/** Warehouse connection environments (matches the users service). */
+export const ENVIRONMENTS = ["demo", "developer", "test", "production"] as const;
+
+/** A warehouse connection environment. */
+export type Environment = (typeof ENVIRONMENTS)[number];
+
+/** A warehouse connection, as returned by the users service. */
+export interface Connection {
+  id: string;
+  userId: string;
+  name: string;
+  environment: Environment;
+  /** Postgres URI. May hold credentials: never returned or logged by this service. */
+  address: string;
+}
+
+/** A user's model and decrypted OpenAI key, from the users service's internal `/secret` endpoint. */
+export interface AgentSecret {
+  model: string;
+  apiKey: string;
+}
+
+/** A warehouse column (from the warehouse service's description). */
+export interface Column {
+  name: string;
+  type: string;
+  nullable: boolean;
+  primaryKey: boolean;
+}
+
+/** A warehouse table or view. */
+export interface Table {
+  name: string;
+  kind: "table" | "view";
+  columns: Column[];
+}
+
+/** A warehouse schema and its tables. */
+export interface Schema {
+  name: string;
+  tables: Table[];
+}
+
+/** Body of the warehouse service's `GET /warehouse/description/{warehouseConnectionId}`. */
+export interface WarehouseDescription {
+  warehouseConnectionId: string;
+  name: string;
+  schemas: Schema[];
+}
+
+/** One entry of a session's chat history, as returned by `GET …/messages`. */
+export type ChatMessage =
+  | { role: "user" | "assistant"; text: string }
+  | { role: "tool"; callId: string; name: string; arguments: string; output: string };
+
+/** Body of `POST /agent/session` (201). */
+export interface SessionInfo {
+  sessionId: string;
+  warehouseConnectionId: string;
+  model: string;
+  /** ISO timestamp. */
+  createdAt: string;
+}

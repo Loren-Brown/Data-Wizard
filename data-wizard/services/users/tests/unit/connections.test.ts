@@ -1,7 +1,7 @@
 /** Tests for the connection endpoints (plan cases 13–16). */
 import { describe, expect, test } from "bun:test";
-import { createTestApp, errorCode } from "../../test/http-helpers.ts";
-import { DEMO_CONNECTION, LOREN, SAM } from "../../test/in-memory-repository.ts";
+import { createTestApp, errorCode } from "../helpers/http-helpers.ts";
+import { DEMO_CONNECTION, LOREN, SAM } from "../helpers/in-memory-repository.ts";
 
 const UNKNOWN = "00000000-0000-4000-8000-0000000000ff";
 const VALID_FIELDS = { name: "Prod", environment: "production", address: "postgresql://prod/db" };

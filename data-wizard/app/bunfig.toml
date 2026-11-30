@@ -1,12 +1,12 @@
 # Bun configuration for the Data Wizard app.
 
 # Never auto-load .env files: scripts pass --env-file explicitly, and tests
-# load only .env.example (test/setup-env.ts), so a personal .env can't leak in.
+# load only .env.example (tests/helpers/setup-env.ts), so a personal .env can't leak in.
 env = false
 
 [test]
 # Order matters: env defaults first, then the DOM, then Testing Library.
-preload = ["./test/setup-env.ts", "./test/setup-dom.ts", "./test/setup-testing-library.ts"]
+preload = ["./tests/helpers/setup-env.ts", "./tests/helpers/setup-dom.ts", "./tests/helpers/setup-testing-library.ts"]
 
 [serve.static]
 # Only env vars with this prefix are inlined into the browser bundle.

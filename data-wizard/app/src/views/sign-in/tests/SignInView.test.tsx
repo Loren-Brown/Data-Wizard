@@ -4,7 +4,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMockUserClient } from "../../../services/user/mock-user-client.ts";
 import { DEFAULT_USER_EMAIL } from "../../../services/user/default-user.ts";
-import { ANALYST, renderApp } from "../../../../test/helpers.tsx";
+import { ANALYST, renderApp } from "../../../../tests/helpers/helpers.tsx";
 
 /**
  * Fills the sign-in form and submits it.

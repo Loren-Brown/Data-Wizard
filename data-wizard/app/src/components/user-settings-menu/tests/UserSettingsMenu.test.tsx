@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ANALYST, LOREN, renderApp } from "../../../../test/helpers.tsx";
+import { ANALYST, LOREN, renderApp } from "../../../../tests/helpers/helpers.tsx";
 
 /** Opens the settings dropdown and returns the user-event instance. */
 async function openMenu(): Promise<ReturnType<typeof userEvent.setup>> {

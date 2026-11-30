@@ -25,6 +25,17 @@ No runtime dependencies: HTTP is `Bun.serve` and Postgres is `Bun.sql`. Dev pack
 
 No runtime dependencies: HTTP is `Bun.serve`, the users service is called with `fetch`, and warehouses are read with `Bun.sql`. Dev packages are the same as the users service's, at the same versions.
 
+## Backend: `data-wizard/services/agent`
+
+HTTP and WebSockets are `Bun.serve`, the users and warehouse services are called with `fetch`, and `getData` queries use `Bun.sql`. Dev packages are the same as the users service's, at the same versions.
+
+| Name | Version | Links | What it does / how it's used | Approval |
+|---|---|---|---|---|
+| @openai/agents | 0.22.0 | [code](https://github.com/openai/openai-agents-js) · [site](https://openai.github.io/openai-agents-js/) | OpenAI Agents SDK: the Gandolf agent, streamed runs, session memory, the MCP client, and the scripted test model (`@openai/agents/testing`). Pointed at OpenRouter's Chat Completions API. Brings in `@openai/agents-core`, `-openai`, `-realtime`, and `openai`. MIT. | Approved |
+| zod | 4.6.7 | [code](https://github.com/colinhacks/zod) · [site](https://zod.dev) | Tool input schemas for the MCP server; a required peer dependency of the Agents SDK. MIT. | Approved |
+| @modelcontextprotocol/server | 2.4.0 | [code](https://github.com/modelcontextprotocol/typescript-sdk) · [site](https://modelcontextprotocol.io) | The internal MCP tool server (`McpServer`, `createMcpHandler`, fetch-based). Brings in `@modelcontextprotocol/core`. Apache-2.0. | Approved |
+| @modelcontextprotocol/client | 2.4.0 | [code](https://github.com/modelcontextprotocol/typescript-sdk) · [site](https://modelcontextprotocol.io) | Optional peer dependency of the Agents SDK, required by its `MCPServerStreamableHttp` client. Brings in `jose`, `eventsource`, `cross-spawn`, `pkce-challenge`. Apache-2.0. | Approved |
+
 ## Frontend: `data-wizard/app`
 
 ### Runtime

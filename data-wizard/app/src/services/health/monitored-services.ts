@@ -38,4 +38,19 @@ export const MONITORED_SERVICES: readonly MonitoredService[] = [
       return { status: health.status, dependencies: [{ name: "Users service", state: health.usersService }] };
     },
   },
+  {
+    key: "agent",
+    name: "Agent service",
+    description: "Gandolf, the data-readiness agent (chat, warehouse tools, models through OpenRouter)",
+    check: async ({ agentClient }) => {
+      const health = await agentClient.checkHealth();
+      return {
+        status: health.status,
+        dependencies: [
+          { name: "Users service", state: health.usersService },
+          { name: "Warehouse service", state: health.warehouseService },
+        ],
+      };
+    },
+  },
 ];
