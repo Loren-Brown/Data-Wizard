@@ -1,113 +1,160 @@
 /**
- * In-memory UserClient used until the User Service exists.
+ * In-memory UserClient, used by tests and when PUBLIC_USE_MOCK_SERVICES=true.
+ * It behaves like the users service (case-insensitive email, preference
+ * defaults, connection CRUD) without a network.
  *
  * Each client instance owns its own copy of the seed data, so tests and page
- * reloads start from a clean state. API keys are held in memory only and are
- * never written to browser storage.
+ * reloads start from a clean state.
  */
-import type { User, UserClient, UserPreferences } from "./types.ts";
+import { DEFAULT_USER_EMAIL } from "./default-user.ts";
+import type {
+  Connection,
+  Preferences,
+  User,
+  UserClient,
+  UserPreferences,
+} from "./types.ts";
 
-/** Seed user with dev mode off. */
-export const ANALYST_SEED: User = {
-  id: "u-analyst",
-  email: "analyst@datawizard.dev",
-  displayName: "Avery Analyst",
+/** A seed user with their starting preferences. */
+export interface SeedUser extends User {
+  preferences: UserPreferences;
+}
+
+/** The database's default user (same UUID as the `data-wizard` seed). */
+export const LOREN_SEED: SeedUser = {
+  userId: "00000000-0000-4000-8000-000000000001",
+  firstName: "Loren",
+  lastName: "Brown",
+  email: DEFAULT_USER_EMAIL,
+  preferences: { darkMode: true, devMode: false },
+};
+
+/** Mock-only user with dev mode off. */
+export const ANALYST_SEED: SeedUser = {
+  userId: "00000000-0000-4000-8000-0000000000a1",
+  firstName: "Avery",
+  lastName: "Analyst",
+  email: "analyst@data-wizard.demo",
   preferences: { darkMode: false, devMode: false },
 };
 
-/** Seed user with dev mode on. */
-export const ENGINEER_SEED: User = {
-  id: "u-engineer",
-  email: "engineer@datawizard.dev",
-  displayName: "Emery Engineer",
+/** Mock-only user with dev mode on. */
+export const ENGINEER_SEED: SeedUser = {
+  userId: "00000000-0000-4000-8000-0000000000e1",
+  firstName: "Emery",
+  lastName: "Engineer",
+  email: "engineer@data-wizard.demo",
   preferences: { darkMode: false, devMode: true },
 };
 
-/** Seed user with dark and dev mode on. */
-export const ADMIN_SEED: User = {
-  id: "u-admin",
-  email: "admin@datawizard.dev",
-  displayName: "Addison Admin",
-  preferences: { darkMode: true, devMode: true },
+/** All seed users. */
+export const SEED_USERS: readonly SeedUser[] = [LOREN_SEED, ANALYST_SEED, ENGINEER_SEED];
+
+/** Loren's seeded connection to the local demo warehouse. */
+export const DEMO_CONNECTION_SEED: Connection = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  userId: LOREN_SEED.userId,
+  name: "Demo Warehouse",
+  environment: "demo",
+  address: "postgresql://admin@127.0.0.1:5432/demo-warehouse",
 };
 
-/** Seed users. The same ids should be reused by the future `users` DB seed. */
-export const SEED_USERS: readonly User[] = [ANALYST_SEED, ENGINEER_SEED, ADMIN_SEED];
-
-/** Mock client with a test-only accessor for the stored key. */
-export interface MockUserClient extends UserClient {
-  /**
-   * Returns the API key saved for a user, for test assertions.
-   * @param id - User id.
-   */
-  getStoredApiKey(id: string): string | undefined;
-}
-
 /**
- * Normalizes an email for lookups.
- * @param email - Raw email text.
+ * Strips the preferences from a seed user.
+ * @param seed - Seed user.
  */
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+function toUser({ userId, firstName, lastName, email }: SeedUser): User {
+  return { userId, firstName, lastName, email };
 }
 
 /**
- * Deep-copies a user so callers can't mutate the client's internal state.
- * @param user - User to copy.
- */
-function copyUser(user: User): User {
-  return { ...user, preferences: { ...user.preferences } };
-}
-
-/**
- * Creates a mock UserClient seeded with {@link SEED_USERS}.
+ * Creates a mock UserClient.
  * @param seed - Users to start with. Defaults to {@link SEED_USERS}.
  * @returns A fresh client with isolated state.
  */
-export function createMockUserClient(seed: readonly User[] = SEED_USERS): MockUserClient {
-  const users = new Map<string, User>(seed.map((user) => [user.id, copyUser(user)]));
-  const apiKeys = new Map<string, string>();
+export function createMockUserClient(seed: readonly SeedUser[] = SEED_USERS): UserClient {
+  const users = new Map<string, User>(seed.map((user) => [user.userId, toUser(user)]));
+  const preferences = new Map<string, Preferences>(
+    seed.map((user) => [user.userId, { userId: user.userId, ...user.preferences }]),
+  );
+  const connections = new Map<string, Connection>(
+    seed.some((user) => user.userId === LOREN_SEED.userId)
+      ? [[DEMO_CONNECTION_SEED.id, { ...DEMO_CONNECTION_SEED }]]
+      : [],
+  );
 
   /**
-   * Returns the stored user or throws when the id is unknown.
-   * @param id - User id.
+   * Returns the user id or rejects when the user is unknown.
+   * @param userId - User UUID.
    */
-  function requireUser(id: string): User {
-    const user = users.get(id);
-    if (!user) throw new Error(`Unknown user id: ${id}`);
-    return user;
-  }
+  const requireUser = (userId: string): string => {
+    if (!users.has(userId)) throw new Error(`Unknown user id: ${userId}`);
+    return userId;
+  };
 
+  // `Promise.resolve().then(...)` turns a thrown error into a rejection.
   return {
+    checkHealth() {
+      return Promise.resolve({ status: "ok", database: "ok" });
+    },
+
     findByEmail(email) {
-      const wanted = normalizeEmail(email);
-      const match = [...users.values()].find((user) => normalizeEmail(user.email) === wanted);
-      return Promise.resolve(match ? copyUser(match) : null);
+      const wanted = email.trim().toLowerCase();
+      const match = [...users.values()].find((user) => user.email.toLowerCase() === wanted);
+      return Promise.resolve(match ? { ...match } : null);
     },
 
-    getUser(id) {
-      const user = users.get(id);
-      return Promise.resolve(user ? copyUser(user) : null);
-    },
-
-    // `Promise.resolve().then` turns a thrown error into a rejection.
-    updatePreferences(id, preferences: Partial<UserPreferences>) {
+    getPreferences(userId) {
       return Promise.resolve().then(() => {
-        const user = requireUser(id);
-        user.preferences = { ...user.preferences, ...preferences };
-        return copyUser(user);
+        requireUser(userId);
+        return { ...(preferences.get(userId) ?? { userId, darkMode: false, devMode: false }) };
       });
     },
 
-    saveApiKey(id, apiKey) {
+    updatePreferences(userId, update) {
       return Promise.resolve().then(() => {
-        requireUser(id);
-        apiKeys.set(id, apiKey);
+        requireUser(userId);
+        const current = preferences.get(userId) ?? { userId, darkMode: false, devMode: false };
+        const next = { ...current, ...update };
+        preferences.set(userId, next);
+        return { ...next };
       });
     },
 
-    getStoredApiKey(id) {
-      return apiKeys.get(id);
+    listConnections(userId) {
+      return Promise.resolve().then(() => {
+        requireUser(userId);
+        return [...connections.values()]
+          .filter((connection) => connection.userId === userId)
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((connection) => ({ ...connection }));
+      });
+    },
+
+    getConnection(id) {
+      const connection = connections.get(id);
+      return Promise.resolve(connection ? { ...connection } : null);
+    },
+
+    createConnection(input) {
+      return Promise.resolve().then(() => {
+        requireUser(input.userId);
+        const connection = { ...input, id: crypto.randomUUID() };
+        connections.set(connection.id, connection);
+        return { ...connection };
+      });
+    },
+
+    updateConnection(id, fields) {
+      const current = connections.get(id);
+      if (!current) return Promise.resolve(null);
+      const next = { ...current, ...fields };
+      connections.set(id, next);
+      return Promise.resolve({ ...next });
+    },
+
+    deleteConnection(id) {
+      return Promise.resolve(connections.delete(id));
     },
   };
 }

@@ -54,7 +54,7 @@ describe("theme", () => {
 
   test("27. dark mode reaches ConfigProvider for a signed-in user", async () => {
     const client = createMockUserClient();
-    await client.updatePreferences(ANALYST.id, { darkMode: true });
+    await client.updatePreferences(ANALYST.userId, { darkMode: true });
     renderWithProviders(<TokenProbe />, { signedInAs: ANALYST, client });
     const darkBg = theme.getDesignToken({ algorithm: theme.darkAlgorithm }).colorBgContainer;
     await waitFor(() => {

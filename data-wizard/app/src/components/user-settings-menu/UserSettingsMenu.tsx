@@ -1,6 +1,6 @@
 /**
  * Header dropdown with the user's settings. Toggles keep the dropdown open;
- * actions (Open API Key, Sign out) close it.
+ * actions (Open AI Key, Sign out) close it.
  */
 import { useState } from "react";
 import { Button, Dropdown } from "antd";
@@ -10,19 +10,26 @@ import { useSettingsMenu } from "./useSettingsMenu.tsx";
 
 /** Props for {@link UserSettingsMenu}. */
 export interface UserSettingsMenuProps {
-  /** Opens the API key form. */
-  onOpenApiKey: () => void;
+  /** Opens the Connections view. */
+  onOpenConnections: () => void;
+  /** Opens the Open AI key form. */
+  onOpenOpenAiKey: () => void;
 }
 
 /**
  * Renders the settings trigger button and its dropdown.
- * @param props - Callback that opens the API key form.
+ * @param props - Callback that opens the Open AI key form.
  */
-export function UserSettingsMenu({ onOpenApiKey }: UserSettingsMenuProps): React.JSX.Element {
+export function UserSettingsMenu({
+  onOpenConnections,
+  onOpenOpenAiKey,
+}: UserSettingsMenuProps): React.JSX.Element {
   const { user } = useSession();
+  const name = user ? `${user.firstName} ${user.lastName}` : "";
   const [open, setOpen] = useState(false);
   const menu = useSettingsMenu({
-    onOpenApiKey,
+    onOpenConnections,
+    onOpenOpenAiKey,
     onClose: () => {
       setOpen(false);
     },
@@ -43,7 +50,7 @@ export function UserSettingsMenu({ onOpenApiKey }: UserSettingsMenuProps): React
         ghost
         shape="circle"
         icon={<UserOutlined />}
-        aria-label={`User settings for ${user?.displayName ?? ""}`}
+        aria-label={`User settings for ${name}`}
       />
     </Dropdown>
   );

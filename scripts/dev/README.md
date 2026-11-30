@@ -10,9 +10,12 @@ Local development scripts, one folder per component. The root [`SETUP.sh`](../..
 | Order | Step | What it sets up | Docs |
 |---|---|---|---|
 | 1 | `databases/setup.sh` | Postgres container with `data-wizard` and `demo-warehouse` (needs Docker Desktop running) | [databases](databases/README.md) |
-| 2 | `frontend/setup.sh` | `data-wizard/app` dependencies and `.env` | [frontend](frontend/README.md) |
+| 2 | `services/users/setup.sh` | Users service dependencies and `.env` | [users](services/users/README.md) |
+| 3 | `frontend/setup.sh` | `data-wizard/app` dependencies and `.env` | [frontend](frontend/README.md) |
 
-Backend services will go between the databases and the frontend, under `services/<name>/`.
+Backend services go between the databases and the frontend, under `services/<name>/`.
+
+To run everything after setup, start each in its own terminal: `services/users/run.sh`, then `frontend/run.sh`.
 
 `SETUP.sh` stops at the first failing step. It also refuses to run if any `scripts/dev/**/setup.sh` is missing from its `STEPS` list, so a new component can't be left out.
 

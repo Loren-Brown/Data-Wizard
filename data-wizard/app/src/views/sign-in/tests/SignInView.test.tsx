@@ -3,6 +3,7 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMockUserClient } from "../../../services/user/mock-user-client.ts";
+import { DEFAULT_USER_EMAIL } from "../../../services/user/default-user.ts";
 import { ANALYST, renderApp } from "../../../../test/helpers.tsx";
 
 /**
@@ -51,6 +52,25 @@ describe("SignInView", () => {
     await screen.findByRole("button", { name: /sign in/i });
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).toBeNull();
     expect(screen.queryByRole("contentinfo")).toBeNull();
+  });
+
+  test("the helper text shows the default user's email", async () => {
+    renderApp({ route: "/sign-in" });
+    await screen.findByRole("button", { name: /sign in/i });
+    expect(DEFAULT_USER_EMAIL).toBe("loren.brown@data-wizard.demo");
+    expect(screen.getByText(DEFAULT_USER_EMAIL)).toBeTruthy();
+    expect(screen.getByText(/default user/i)).toBeTruthy();
+  });
+
+  test("signing in with the default user's email looks the user up through the client", async () => {
+    const client = createMockUserClient();
+    const findSpy = spyOn(client, "findByEmail");
+    const { router } = renderApp({ route: "/sign-in", client });
+    await submit(DEFAULT_USER_EMAIL);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    expect(findSpy).toHaveBeenCalledWith(DEFAULT_USER_EMAIL);
   });
 
   test("edge: a client failure shows an error instead of crashing", async () => {

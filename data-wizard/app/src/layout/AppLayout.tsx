@@ -18,7 +18,8 @@ import {
   type MenuProps,
 } from "antd";
 import { MenuOutlined } from "@ant-design/icons";
-import { ApiKeyModal } from "../components/api-key-modal/ApiKeyModal.tsx";
+import { OpenAiKeyModal } from "../components/open-ai-key-modal/OpenAiKeyModal.tsx";
+import { ConnectionsModal } from "../components/connections-modal/ConnectionsModal.tsx";
 import { UserSettingsMenu } from "../components/user-settings-menu/UserSettingsMenu.tsx";
 import { useSettingsMenu } from "../components/user-settings-menu/useSettingsMenu.tsx";
 import { useSession } from "../state/SessionContext.tsx";
@@ -43,7 +44,8 @@ export function AppLayout(): React.JSX.Element {
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [apiKeyOpen, setApiKeyOpen] = useState(false);
+  const [openAiKeyOpen, setOpenAiKeyOpen] = useState(false);
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
 
   // `md` is undefined before the first measurement; treat that as desktop.
   const isMobile = screens.md === false;
@@ -57,8 +59,11 @@ export function AppLayout(): React.JSX.Element {
     void navigate(key);
   };
 
-  const openApiKey = (): void => {
-    setApiKeyOpen(true);
+  const openOpenAiKey = (): void => {
+    setOpenAiKeyOpen(true);
+  };
+  const openConnections = (): void => {
+    setConnectionsOpen(true);
   };
 
   return (
@@ -92,7 +97,7 @@ export function AppLayout(): React.JSX.Element {
                     disabledOverflow
                   />
                 </nav>
-                <UserSettingsMenu onOpenApiKey={openApiKey} />
+                <UserSettingsMenu onOpenConnections={openConnections} onOpenOpenAiKey={openOpenAiKey} />
               </>
             )}
           </Flex>
@@ -114,14 +119,22 @@ export function AppLayout(): React.JSX.Element {
           tabItems={tabItems}
           selectedKeys={selectedKeys}
           onTabClick={onTabClick}
-          onOpenApiKey={openApiKey}
+          onOpenConnections={openConnections}
+          onOpenOpenAiKey={openOpenAiKey}
         />
       )}
 
-      <ApiKeyModal
-        open={apiKeyOpen}
+      <ConnectionsModal
+        open={connectionsOpen}
         onClose={() => {
-          setApiKeyOpen(false);
+          setConnectionsOpen(false);
+        }}
+      />
+
+      <OpenAiKeyModal
+        open={openAiKeyOpen}
+        onClose={() => {
+          setOpenAiKeyOpen(false);
         }}
       />
     </Layout>
@@ -135,16 +148,21 @@ interface MobileDrawerProps {
   tabItems: TabItems;
   selectedKeys: string[];
   onTabClick: TabClickHandler;
-  onOpenApiKey: () => void;
+  onOpenConnections: () => void;
+  onOpenOpenAiKey: () => void;
 }
 
 /**
  * Hamburger drawer with the tabs and the user settings (mobile only).
  * Unmounted with the mobile layout, so widening the window closes it.
- * @param props - Drawer state, tab menu props, and the API key callback.
+ * @param props - Drawer state, tab menu props, and the Connections and Open AI Key callbacks.
  */
 function MobileDrawer(props: MobileDrawerProps): React.JSX.Element {
-  const settingsMenu = useSettingsMenu({ onOpenApiKey: props.onOpenApiKey, onClose: props.onClose });
+  const settingsMenu = useSettingsMenu({
+    onOpenConnections: props.onOpenConnections,
+    onOpenOpenAiKey: props.onOpenOpenAiKey,
+    onClose: props.onClose,
+  });
   return (
     <Drawer title="Data Wizard" placement="left" open={props.open} onClose={props.onClose}>
       <Menu

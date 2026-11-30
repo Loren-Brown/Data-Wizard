@@ -1,0 +1,9 @@
+# Bun configuration for the users service.
+
+# Never auto-load .env files: scripts pass --env-file explicitly, and tests
+# load only .env.example (test/setup-env.ts), so a personal .env can't leak in.
+env = false
+
+[test]
+# Load the committed defaults from .env.example before any test runs.
+preload = ["./test/setup-env.ts"]

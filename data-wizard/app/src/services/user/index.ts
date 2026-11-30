@@ -1,12 +1,13 @@
 /**
- * User Service integration entry point: picks the mock or HTTP client.
+ * Users service integration entry point: picks the mock or HTTP client.
  */
 import type { AppConfig } from "../../config.ts";
 import { createHttpUserClient } from "./http-user-client.ts";
 import { createMockUserClient } from "./mock-user-client.ts";
 import type { UserClient } from "./types.ts";
 
-export type { User, UserClient, UserPreferences } from "./types.ts";
+export type * from "./types.ts";
+export { UserServiceError } from "./http-user-client.ts";
 
 /**
  * Builds the UserClient selected by configuration.

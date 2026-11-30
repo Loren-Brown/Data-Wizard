@@ -17,6 +17,10 @@ Every package, toolchain, container image, or external service the project uses.
 |---|---|---|---|---|
 | postgres (official) | 18.7-alpine | [code](https://github.com/docker-library/postgres) · [site](https://hub.docker.com/_/postgres) | Local dev database. Hosts `data-wizard` (app data) and `demo-warehouse` (example CSVs). See `scripts/dev/databases/`. | Approved |
 
+## Backend: `data-wizard/services/users`
+
+No runtime dependencies: HTTP is `Bun.serve` and Postgres is `Bun.sql`. Dev packages are shared with the app at the same versions: typescript 6.0.3, eslint 10.16.0, typescript-eslint 8.74.0, @eslint/js 10.0.1, globals 17.14.0 and @types/bun 1.4.5. Their approval status is in the app tables below.
+
 ## Frontend: `data-wizard/app`
 
 ### Runtime
