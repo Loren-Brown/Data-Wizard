@@ -5,8 +5,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Server } from "bun";
 import { createApp } from "../../src/app.ts";
-import { createSqlWarehouseGateway } from "../../src/sql-warehouse-gateway.ts";
-import { createHttpUsersClient } from "../../src/users-client.ts";
+import { createSqlWarehouseGateway } from "../../src/gateway/sql-warehouse-gateway.ts";
+import { createHttpUsersClient } from "../../src/clients/users-client.ts";
 import { config, LOREN_ID, requireUsersService, requireWarehouse } from "../helpers/integration-helpers.ts";
 
 const warehouses = createSqlWarehouseGateway(config.warehouse);

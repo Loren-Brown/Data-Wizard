@@ -1,6 +1,6 @@
 /** Shared handler types. */
-import type { UsersClient } from "../users-client.ts";
-import type { WarehouseGateway } from "../warehouse-gateway.ts";
+import type { UsersClient } from "../clients/users-client.ts";
+import type { WarehouseGateway } from "../gateway/warehouse-gateway.ts";
 
 /** What a handler receives. */
 export interface HandlerContext {

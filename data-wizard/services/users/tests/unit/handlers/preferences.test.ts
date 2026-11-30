@@ -1,7 +1,7 @@
 /** Tests for /users/app-preferences/{userId} (plan cases 9–12). */
 import { describe, expect, test } from "bun:test";
-import { createTestApp, errorCode } from "../helpers/http-helpers.ts";
-import { LOREN, SAM } from "../helpers/in-memory-repository.ts";
+import { createTestApp, errorCode } from "../../helpers/http-helpers.ts";
+import { LOREN, SAM } from "../../helpers/in-memory-repository.ts";
 
 const UNKNOWN = "00000000-0000-4000-8000-0000000000ff";
 const path = (userId: string): string => `/users/app-preferences/${userId}`;

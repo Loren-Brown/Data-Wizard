@@ -10,7 +10,7 @@ import * as preferences from "./handlers/preferences.ts";
 import type { Handler } from "./handlers/types.ts";
 import { getUserByEmail } from "./handlers/user.ts";
 import { corsHeaders, errorBody, HttpError, respond } from "./http.ts";
-import type { UsersRepository } from "./repository.ts";
+import type { UsersRepository } from "./storage/repository.ts";
 import type { SecretBox } from "./secret-box.ts";
 
 /** HTTP methods used by the routes. */

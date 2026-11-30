@@ -1,5 +1,5 @@
 /** Shared handler types. */
-import type { UsersRepository } from "../repository.ts";
+import type { UsersRepository } from "../storage/repository.ts";
 import type { SecretBox } from "../secret-box.ts";
 
 /** What a handler receives. */

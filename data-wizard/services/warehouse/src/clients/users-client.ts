@@ -3,8 +3,8 @@
  * each user's warehouse connections. Handlers depend on the `UsersClient`
  * interface; `createHttpUsersClient` is the real implementation.
  */
-import { HttpError } from "./http.ts";
-import { ENVIRONMENTS, type Connection } from "./types.ts";
+import { HttpError } from "../http.ts";
+import { ENVIRONMENTS, type Connection } from "../types.ts";
 
 /** What the warehouse service needs from the users service. */
 export interface UsersClient {

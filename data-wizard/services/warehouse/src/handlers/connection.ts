@@ -1,7 +1,7 @@
 /** Shared step for the warehouse endpoints: load a connection the service can use. */
 import { notFound } from "../http.ts";
 import type { Connection } from "../types.ts";
-import type { UsersClient } from "../users-client.ts";
+import type { UsersClient } from "../clients/users-client.ts";
 import { requirePostgresAddress } from "../validation.ts";
 
 /**

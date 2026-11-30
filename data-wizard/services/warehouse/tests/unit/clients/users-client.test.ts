@@ -1,8 +1,8 @@
 /** Tests for the HTTP users client (fetch stubbed). */
 import { describe, expect, test } from "bun:test";
-import { HttpError } from "../../src/http.ts";
-import { createHttpUsersClient } from "../../src/users-client.ts";
-import { DEMO_CONNECTION, LOREN_ID } from "../helpers/fakes.ts";
+import { HttpError } from "../../../src/http.ts";
+import { createHttpUsersClient } from "../../../src/clients/users-client.ts";
+import { DEMO_CONNECTION, LOREN_ID } from "../../helpers/fakes.ts";
 
 /** A stubbed fetch that answers with a fixed status and body, recording URLs. */
 function stub(status: number, body: unknown): { urls: string[]; fetchFn: (input: string) => Promise<Response> } {

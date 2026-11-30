@@ -9,8 +9,8 @@ import { getHealth } from "./handlers/health.ts";
 import type { Handler } from "./handlers/types.ts";
 import { listWarehouses } from "./handlers/warehouses.ts";
 import { corsHeaders, errorBody, HttpError, respond } from "./http.ts";
-import type { UsersClient } from "./users-client.ts";
-import type { WarehouseGateway } from "./warehouse-gateway.ts";
+import type { UsersClient } from "./clients/users-client.ts";
+import type { WarehouseGateway } from "./gateway/warehouse-gateway.ts";
 
 /** HTTP methods used by the routes. */
 export type HttpMethod = "GET" | "POST";

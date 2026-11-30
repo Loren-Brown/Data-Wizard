@@ -1,8 +1,8 @@
 /** Tests for /users/agent-settings/{userId} (agent plan cases 4–9). */
 import { describe, expect, test } from "bun:test";
-import { createTestApp, errorCode, TEST_ENCRYPTION_KEY } from "../helpers/http-helpers.ts";
-import { LOREN, SAM } from "../helpers/in-memory-repository.ts";
-import { createSecretBox } from "../../src/secret-box.ts";
+import { createTestApp, errorCode, TEST_ENCRYPTION_KEY } from "../../helpers/http-helpers.ts";
+import { LOREN, SAM } from "../../helpers/in-memory-repository.ts";
+import { createSecretBox } from "../../../src/secret-box.ts";
 
 const UNKNOWN = "00000000-0000-4000-8000-0000000000ff";
 const KEY = "sk-proj-abcdefghijklmnop1234";

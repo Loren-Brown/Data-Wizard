@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Blocks a commit when a changed component fails to typecheck, lint, pass its
+# unit tests, or build.
+#
+# A component is any Bun package under data-wizard/ (a folder with a
+# package.json, outside node_modules); new services are picked up on their own.
+# For each component with staged changes it runs:
+#   bun run check   typecheck + lint + unit tests (no database or services needed)
+#   bun run build   only when the package has a "build" script (the app)
+# Integration tests are not run: they need the Postgres container and running
+# services. Run them with `bun run test:integration` in a service folder.
+#
+#   DW_HOOK_ALL=1 git commit …    check every component, not only changed ones
+#   git commit --no-verify …      skip this hook (not recommended)
+#
+# Checks run on the working tree, so unstaged edits in a changed component are
+# included; the hook warns when there are some.
+#
+# Installed by scripts/dev/git/setup.sh (git config core.hooksPath .githooks).
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+# Prints a message prefixed with the hook name.
+log() {
+  echo "[pre-commit] $*"
+}
+
+# Prints every component folder (relative to the repo root), sorted.
+all_components() {
+  find data-wizard -name package.json -not -path "*/node_modules/*" -print |
+    sed 's|/package.json$||' | sort
+}
+
+# Prints the components that contain at least one staged file.
+#   $@ component folders
+changed_components() {
+  local staged component
+  staged="$(git diff --cached --name-only --diff-filter=ACMRD)"
+  for component in "$@"; do
+    if grep -q "^$component/" <<<"$staged"; then echo "$component"; fi
+  done
+}
+
+# Runs one command in a component, quietly; prints its output when it fails.
+#   $1 component folder, $2… command
+run_step() {
+  local component="$1" output
+  shift
+  if ! output="$(cd "$ROOT/$component" && "$@" 2>&1)"; then
+    echo "$output" | tail -n 60
+    log "FAILED in $component: $*"
+    return 1
+  fi
+}
+
+if ! command -v bun >/dev/null 2>&1; then
+  log "Bun is required: https://bun.sh"
+  exit 1
+fi
+
+# Plain while-read loops: macOS ships bash 3.2 (no mapfile).
+COMPONENTS=()
+while IFS= read -r line; do COMPONENTS+=("$line"); done < <(all_components)
+TARGETS=()
+if [[ "${DW_HOOK_ALL:-}" == "1" ]]; then
+  TARGETS=("${COMPONENTS[@]}")
+else
+  while IFS= read -r line; do TARGETS+=("$line"); done < <(changed_components "${COMPONENTS[@]}")
+fi
+
+if ((${#TARGETS[@]} == 0)); then
+  log "No component changes staged; nothing to check."
+  exit 0
+fi
+
+failed=()
+for component in "${TARGETS[@]}"; do
+  if [[ ! -d "$component/node_modules" ]]; then
+    log "$component has no node_modules. Run ./setup.sh first."
+    failed+=("$component")
+    continue
+  fi
+  if [[ -n "$(git status --porcelain -- "$component" | grep -v '^[MADRC] ' || true)" ]]; then
+    log "warning: $component has unstaged or untracked changes; they are checked too."
+  fi
+
+  started=$SECONDS
+  log "$component: check (typecheck, lint, unit tests)…"
+  if ! run_step "$component" bun run check; then
+    failed+=("$component")
+    continue
+  fi
+  if grep -q '"build"[[:space:]]*:' "$component/package.json"; then
+    log "$component: build…"
+    if ! run_step "$component" bun run build; then
+      failed+=("$component")
+      continue
+    fi
+  fi
+  log "$component: ok ($((SECONDS - started)) s)"
+done
+
+if ((${#failed[@]} > 0)); then  # bash 3.2: ${#arr[@]} is safe on an empty array
+  log "Commit blocked. Failed: ${failed[*]}"
+  log "Fix the errors above, or run 'bun run check' in the folder for details."
+  exit 1
+fi
+log "All checks passed."

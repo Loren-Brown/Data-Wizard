@@ -29,12 +29,13 @@ flowchart LR
 
 | Order | Step | What it sets up | Docs |
 |---|---|---|---|
-| 1 | `databases/setup.sh` | Postgres container with `data-wizard` and `demo-warehouse` (needs Docker Desktop running) | [databases](databases/README.md) |
-| 2 | `services/users/setup.sh` | Users service dependencies and `.env` (with a random `AGENT_SETTINGS_ENCRYPTION_KEY`) | [users](services/users/README.md) |
-| 3 | `services/warehouse/setup.sh` | Warehouse service dependencies and `.env` | [warehouse](services/warehouse/README.md) |
-| 4 | `services/agent/setup.sh` | Agent service dependencies and `.env` | [agent](services/agent/README.md) |
-| 5 | `services/data-quality/setup.sh` | Data quality service dependencies and `.env` | [data quality](services/data-quality/README.md) |
-| 6 | `frontend/setup.sh` | `data-wizard/app` dependencies and `.env` | [frontend](frontend/README.md) |
+| 1 | `git/setup.sh` | Turns on the committed git hooks (`core.hooksPath = .githooks`): the pre-commit hook runs typecheck, lint, unit tests, and the app build for changed components | [git hooks](git/README.md) |
+| 2 | `databases/setup.sh` | Postgres container with `data-wizard` and `demo-warehouse` (needs Docker Desktop running) | [databases](databases/README.md) |
+| 3 | `services/users/setup.sh` | Users service dependencies and `.env` (with a random `AGENT_SETTINGS_ENCRYPTION_KEY`) | [users](services/users/README.md) |
+| 4 | `services/warehouse/setup.sh` | Warehouse service dependencies and `.env` | [warehouse](services/warehouse/README.md) |
+| 5 | `services/agent/setup.sh` | Agent service dependencies and `.env` | [agent](services/agent/README.md) |
+| 6 | `services/data-quality/setup.sh` | Data quality service dependencies and `.env` | [data quality](services/data-quality/README.md) |
+| 7 | `frontend/setup.sh` | `data-wizard/app` dependencies and `.env` | [frontend](frontend/README.md) |
 
 > **Local development only.** The services have no authentication (POC). Keep every host on `127.0.0.1`.
 

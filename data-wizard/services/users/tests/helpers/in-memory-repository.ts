@@ -4,7 +4,7 @@
  * connection storage) without a database.
  */
 import { notFound } from "../../src/http.ts";
-import type { UsersRepository } from "../../src/repository.ts";
+import type { UsersRepository } from "../../src/storage/repository.ts";
 import type { Connection, Preferences, StoredAgentSettings, User } from "../../src/types.ts";
 
 /** Seeded user matching the database seed. */
