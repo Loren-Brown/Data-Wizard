@@ -91,7 +91,7 @@ export async function runTurn(
     // Tracing is off: traces would go to OpenAI, with user data, and fail with an OpenRouter key.
     const runner = new Runner({ modelProvider: deps.modelProviderFor(secret.apiKey), tracingDisabled: true });
     const inspector = session.persona === "inspector";
-    const agent = inspector ? createInspector(session.mcp, secret.model) : createGandolf(session.mcp, secret.model);
+    const agent = inspector ? createInspector(session.mcp, secret.model, session.outputSchema) : createGandolf(session.mcp, secret.model);
     const result = await runner.run(agent, text, {
       stream: true,
       session: session.history,
@@ -113,7 +113,13 @@ export async function runTurn(
       throw failure instanceof Error ? failure : new Error("The run failed");
     }
     const output: unknown = result.finalOutput;
-    send({ type: "done", finalOutput: typeof output === "string" ? output : JSON.stringify(output ?? "") });
+    // Structured output arrives as an object; it is sent as JSON text.
+    const { requests, inputTokens, outputTokens } = result.state.usage;
+    send({
+      type: "done",
+      finalOutput: typeof output === "string" ? output : JSON.stringify(output ?? ""),
+      usage: { requests, inputTokens, outputTokens },
+    });
   } catch (error) {
     if (isAborted(signal)) {
       send({ type: "cancelled" });

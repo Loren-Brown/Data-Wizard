@@ -37,7 +37,8 @@ beforeAll(async () => {
     warehouse,
     agent: agentClient,
     repository,
-    limits: { timeoutMs: 5000, fixAttempts: 1, maxColumns: 10 },
+    // Batches of 2: employee.messy (3 columns) runs as 2 parallel sessions.
+    limits: { timeoutMs: 5000, fixAttempts: 1, maxColumns: 10, sampleRows: 20, batchColumns: 2, concurrency: 3, sampleValueChars: 60 },
   });
   const app = createApp({ evaluator, repository, users, warehouse, agent: agentClient, corsOrigin: "http://localhost:3000" });
   server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: app.handle });
@@ -51,20 +52,23 @@ afterAll(async () => {
   await admin.close();
 });
 
-test("a table check over HTTP is stored, and a re-check of one column marks its old issue stale", async () => {
-  agent.script.push(
-    {
-      kind: "reply",
-      text: replyFor({ status: [{ issueId: "status_synonymous_values" }], email: [], remote_work: [{ issueId: "boolean_as_text" }] }),
-    },
-    { kind: "reply", text: replyFor({ remote_work: [] }) },
-  );
+test("a table check over HTTP (two parallel batches) is stored once, and a re-check of one column marks its old issue stale", async () => {
+  // The table check's batches are [status, email] and [remote_work]; the column re-check finds nothing.
+  let remoteWorkChecks = 0;
+  agent.respond = (text) => {
+    if (text.includes('Check only these columns: "status", "email"')) {
+      return { kind: "reply", text: replyFor({ status: [{ issueId: "status_synonymous_values" }], email: [] }) };
+    }
+    remoteWorkChecks += 1;
+    return { kind: "reply", text: replyFor({ remote_work: remoteWorkChecks === 1 ? [{ issueId: "boolean_as_text" }] : [] }) };
+  };
   const post = (path: string, body: unknown) =>
     fetch(new URL(path, server.url), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
   const table = await post("/data-quality/evaluate/table", { warehouseConnectionId: connectionId, schema: "employee", table: "messy" });
   expect(table.status).toBe(200);
   expect(((await table.json()) as EvaluationResult).columns.map((c) => c.status)).toEqual([1.5, 0, 1]);
+  expect(agent.sessionsCreated).toHaveLength(2);
 
   const column = await post("/data-quality/evaluate/column", {
     warehouseConnectionId: connectionId,

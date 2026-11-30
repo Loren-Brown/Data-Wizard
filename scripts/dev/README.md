@@ -4,6 +4,8 @@ Local development scripts, one folder per component. Two root scripts drive them
 - [`setup.sh`](../../setup.sh) sets up (or resets) everything: it runs every component's `setup.sh` in dependency order.
 - [`start.sh`](../../start.sh) starts everything: the backend services in the background, then the frontend.
 
+[`stop.sh`](../../stop.sh) stops leftover project processes, and [`restart.sh`](../../restart.sh) runs `stop.sh`, then `start.sh`.
+
 ```sh
 ./setup.sh          # set up everything (re-running resets local state, including database data)
 ./setup.sh --list   # show the setup steps
@@ -11,6 +13,7 @@ Local development scripts, one folder per component. Two root scripts drive them
 ./start.sh --list   # show the start order
 ./stop.sh           # stop stale project processes (leftover or stuck dev servers)
 ./stop.sh --list    # show what would be stopped
+./restart.sh        # stop.sh, then start.sh (never resets data)
 ```
 
 ```mermaid
@@ -63,6 +66,10 @@ If a service is left running (a closed terminal, a crashed `start.sh`, a stuck `
 Anything else on those ports is reported and left alone. Your shell, editors, VS Code's own node processes, and the Postgres container are never touched. Each process gets SIGTERM, then SIGKILL after 5 seconds. In VS Code it's the task **Stop stale Data Wizard processes** (Terminal → Run Task…, defined in `.vscode/tasks.json`).
 
 When a component with a new port is added, add it to `PORTS` in `stop.sh` as well as to `start.sh`.
+
+## Restarting
+
+[`restart.sh`](../../restart.sh) runs `stop.sh`, then replaces itself with `start.sh` (`exec`), so it behaves exactly like `start.sh`: services in the background, the frontend in the foreground, and Ctrl+C stops them all. Use it after changing a service's code or `.env`. It has no lists of its own, so adding a component never requires changing it.
 
 ## Checks
 

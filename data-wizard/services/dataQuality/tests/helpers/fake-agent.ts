@@ -1,13 +1,14 @@
 /**
  * A fake agent service for tests: the session REST endpoints and the chat
  * WebSocket, on a random port. Replies are scripted per message; it records
- * sessions created and deleted, messages received, and cancels.
+ * sessions created (with their output schema) and deleted, messages
+ * received, and cancels. `done` frames carry a fixed `usage`.
  */
 import type { Server, ServerWebSocket } from "bun";
 
 /** What the fake does with the next chat message. */
 export type ScriptedStep =
-  | { kind: "reply"; text: string; delayMs?: number }
+  | { kind: "reply"; text: string; delayMs?: number; toolCalls?: number; omitUsage?: boolean }
   | { kind: "error"; error: string; message: string }
   | { kind: "hang" }
   | { kind: "close" };
@@ -17,9 +18,14 @@ export interface FakeAgent {
   baseUrl: string;
   /** Steps for upcoming messages, consumed in order. */
   script: ScriptedStep[];
+  /**
+   * Picks the step for a message instead of the script (for parallel
+   * batches, whose order isn't fixed). Returning `undefined` falls back to the script.
+   */
+  respond: ((text: string, sessionId: string) => ScriptedStep | undefined) | null;
   /** Status for the next session create (default 201). */
   createStatus: number;
-  sessionsCreated: { id: string; warehouseConnectionId: string; persona: unknown }[];
+  sessionsCreated: { id: string; warehouseConnectionId: string; persona: unknown; outputSchema: unknown }[];
   sessionsDeleted: string[];
   messages: string[];
   cancels: number;
@@ -35,6 +41,7 @@ export function startFakeAgent(): FakeAgent {
   const fake: FakeAgent = {
     baseUrl: "",
     script: [],
+    respond: null,
     createStatus: 201,
     sessionsCreated: [],
     sessionsDeleted: [],
@@ -63,12 +70,12 @@ export function startFakeAgent(): FakeAgent {
         return Response.json({ status: fake.healthy ? "ok" : "unavailable" }, { status: fake.healthy ? 200 : 503 });
       }
       if (url.pathname === "/agent/session" && request.method === "POST") {
-        const body = (await request.json()) as { warehouseConnectionId: string; persona?: unknown };
+        const body = (await request.json()) as { warehouseConnectionId: string; persona?: unknown; outputSchema?: unknown };
         if (fake.createStatus !== 201) {
           return Response.json({ error: { code: "x", message: `create failed (${String(fake.createStatus)})` } }, { status: fake.createStatus });
         }
         const id = crypto.randomUUID();
-        fake.sessionsCreated.push({ id, warehouseConnectionId: body.warehouseConnectionId, persona: body.persona });
+        fake.sessionsCreated.push({ id, warehouseConnectionId: body.warehouseConnectionId, persona: body.persona, outputSchema: body.outputSchema });
         return Response.json({ sessionId: id, warehouseConnectionId: body.warehouseConnectionId, persona: body.persona, model: "m", createdAt: "" }, { status: 201 });
       }
       const match = /^\/agent\/session\/([^/]+)(\/socket)?$/.exec(url.pathname);
@@ -96,7 +103,7 @@ export function startFakeAgent(): FakeAgent {
           return;
         }
         fake.messages.push(frame.text ?? "");
-        const step = fake.script.shift() ?? { kind: "reply", text: "{}" };
+        const step = fake.respond?.(frame.text ?? "", ws.data.id) ?? fake.script.shift() ?? { kind: "reply", text: "{}" };
         if (step.kind === "hang") return;
         if (step.kind === "close") {
           ws.close(1011, "boom");
@@ -106,9 +113,15 @@ export function startFakeAgent(): FakeAgent {
           send(ws, { type: "error", error: step.error, message: step.message });
           return;
         }
+        const toolCalls = step.toolCalls ?? 0;
         setTimeout(() => {
+          for (let call = 0; call < toolCalls; call += 1) {
+            send(ws, { type: "tool-call", callId: `c${String(call)}`, name: "getData", arguments: "{}" });
+            send(ws, { type: "tool-result", callId: `c${String(call)}`, name: "getData", output: "[]" });
+          }
           send(ws, { type: "text-delta", text: step.text });
-          send(ws, { type: "done", finalOutput: step.text });
+          const usage = { requests: toolCalls > 0 ? 2 : 1, inputTokens: 100, outputTokens: 20 };
+          send(ws, step.omitUsage === true ? { type: "done", finalOutput: step.text } : { type: "done", finalOutput: step.text, usage });
         }, step.delayMs ?? 0);
       },
     },
@@ -121,11 +134,23 @@ export function startFakeAgent(): FakeAgent {
 }
 
 /**
- * Builds a valid Inspector reply.
- * @param columns - Column name → findings.
+ * Builds a valid Inspector reply in the structured-output format: columns
+ * with issues (attributes as name/value pairs with JSON-text values), and
+ * `clean` for the rest.
+ * @param columns - Column name → findings (an empty list means clean).
  */
 export function replyFor(columns: Record<string, { issueId: string; attributes?: Record<string, unknown> }[]>): string {
+  const entries = Object.entries(columns);
   return JSON.stringify({
-    columns: Object.entries(columns).map(([column, issues]) => ({ column, kinds: [], issues })),
+    columns: entries
+      .filter(([, issues]) => issues.length > 0)
+      .map(([column, issues]) => ({
+        column,
+        issues: issues.map((issue) => ({
+          issueId: issue.issueId,
+          attributes: Object.entries(issue.attributes ?? {}).map(([name, value]) => ({ name, value: JSON.stringify(value) })),
+        })),
+      })),
+    clean: entries.filter(([, issues]) => issues.length === 0).map(([column]) => column),
   });
 }

@@ -64,6 +64,17 @@ export const PERSONAS = ["gandolf", "inspector"] as const;
 /** `gandolf`: the snarky chat wizard (default). `inspector`: neutral, JSON-only, for other services. */
 export type Persona = (typeof PERSONAS)[number];
 
+/**
+ * A caller-supplied JSON schema for the Inspector's final reply (structured
+ * output). Sent to the model provider as a strict `json_schema` response format.
+ */
+export interface OutputSchema {
+  /** Schema name (letters, digits, `_`, `-`; at most 64). */
+  name: string;
+  /** JSON Schema object for the reply. */
+  schema: Record<string, unknown>;
+}
+
 /** Body of `POST /agent/session` (201). */
 export interface SessionInfo {
   sessionId: string;

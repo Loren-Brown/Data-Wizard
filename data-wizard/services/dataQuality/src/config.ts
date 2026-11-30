@@ -20,6 +20,14 @@ export interface EvaluationLimits {
   fixAttempts: number;
   /** Most columns one table check may cover. */
   maxColumns: number;
+  /** Sample rows fetched once per check and sent to the agent. */
+  sampleRows: number;
+  /** Most columns per agent session; wider checks are split into batches. */
+  batchColumns: number;
+  /** Most agent sessions running at once for one check. */
+  concurrency: number;
+  /** Longest sample or top value sent to the agent (longer text is cut). */
+  sampleValueChars: number;
 }
 
 /** Resolved service configuration. */
@@ -118,6 +126,10 @@ export function loadConfig(env: Env): ServiceConfig {
       timeoutMs: requireInteger(env, "DQ_TIMEOUT_MS", 1, 3_600_000),
       fixAttempts: requireInteger(env, "DQ_FIX_ATTEMPTS", 0, 10),
       maxColumns: requireInteger(env, "DQ_MAX_COLUMNS", 1, 1000),
+      sampleRows: requireInteger(env, "DQ_SAMPLE_ROWS", 1, 100),
+      batchColumns: requireInteger(env, "DQ_BATCH_COLUMNS", 1, 40),
+      concurrency: requireInteger(env, "DQ_CONCURRENCY", 1, 10),
+      sampleValueChars: requireInteger(env, "DQ_SAMPLE_VALUE_CHARS", 10, 500),
     },
     database: {
       hostname: requireValue(env, "DB_HOST"),

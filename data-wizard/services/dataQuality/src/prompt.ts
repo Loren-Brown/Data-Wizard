@@ -1,61 +1,128 @@
 /**
  * Builds the messages sent to the agent's Inspector: the evaluation request
- * (checklist, catalog ids, columns, exact JSON format) and the fix-up request
- * for a malformed reply.
+ * and the fix-up request for a malformed reply.
+ *
+ * The evaluation request carries everything the Inspector needs up front, so
+ * it doesn't explore: the whole table's schema, the batch's columns, a data
+ * sample, two ready-made profiling queries, the steps to follow, the catalog
+ * ids, and the compact reply format (enforced by structured output).
  */
 import { CATALOG } from "./catalog.ts";
-import type { WarehouseColumn } from "./types.ts";
+import type { SampleRow, WarehouseColumn } from "./types.ts";
 
-/** What one prompt covers. */
-export interface PromptTarget {
+/** What one evaluation prompt covers. */
+export interface PromptInput {
   schema: string;
   table: string;
+  /** Every column of the table (context for table-level checks such as a currency column). */
+  tableColumns: readonly WarehouseColumn[];
+  /** The batch's columns: the only ones to check. */
   columns: readonly WarehouseColumn[];
+  /** Sample rows (the whole table's; only the batch's columns are shown). */
+  sample: readonly SampleRow[];
+  /** Longest sample value shown (longer text is cut with `…`). */
+  valueChars: number;
+  /** The profiling queries for the batch (see `profile-queries.ts`). */
+  queries: { aggregate: string; topValues: string };
 }
 
-/** Example reply shown to the agent. */
+/** Example reply shown to the agent (compact, one line). */
 const EXAMPLE_REPLY = {
   columns: [
     {
       column: "status",
-      kinds: ["status"],
-      issues: [{ issueId: "status_synonymous_values", attributes: { groups: [["Active", "active", "ACTIVE"]] } }],
+      issues: [
+        {
+          issueId: "status_synonymous_values",
+          attributes: [{ name: "groups", value: JSON.stringify([["Active", "active", "ACTIVE"]]) }],
+        },
+      ],
     },
-    { column: "employee_id", kinds: ["identifier"], issues: [] },
   ],
+  clean: ["employee_id"],
 };
 
 /**
- * Builds the evaluation prompt.
- * @param target - Schema, table, and the columns to check.
+ * Cuts text to a length, ending with `…` when cut.
+ * @param text - Text.
+ * @param max - Longest result.
  */
-export function buildEvaluationPrompt(target: PromptTarget): string {
-  const columnLines = target.columns.map((column) => `- "${column.name}" (${column.type})`).join("\n");
+function cut(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/**
+ * Formats one sample value: strings are cut, numbers, booleans and null are
+ * kept, anything else becomes (cut) JSON text.
+ * @param value - Value from a sample row.
+ * @param valueChars - Longest text kept.
+ */
+function sampleValue(value: unknown, valueChars: number): unknown {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number" || typeof value === "boolean") return value;
+  if (typeof value === "string") return cut(value, valueChars);
+  return cut(JSON.stringify(value), valueChars);
+}
+
+/**
+ * Formats sample rows as one JSON array per line, in the given column order.
+ * @param rows - Sample rows.
+ * @param columns - Column names to include.
+ * @param valueChars - Longest text kept per value.
+ */
+export function formatSample(rows: readonly SampleRow[], columns: readonly string[], valueChars: number): string {
+  return rows.map((row) => JSON.stringify(columns.map((column) => sampleValue(row[column], valueChars)))).join("\n");
+}
+
+/**
+ * Describes a column for the schema list, e.g. `- "id" integer, primary key, not null`.
+ * @param column - Column.
+ */
+function columnLine(column: WarehouseColumn): string {
+  const flags = [column.primaryKey ? "primary key" : null, column.nullable ? null : "not null"].filter((flag) => flag !== null);
+  return `- "${column.name}" ${column.type}${flags.length > 0 ? `, ${flags.join(", ")}` : ""}`;
+}
+
+/**
+ * Builds the evaluation prompt for one batch.
+ * @param input - Table, columns, sample, and queries.
+ */
+export function buildEvaluationPrompt(input: PromptInput): string {
+  const names = input.columns.map((column) => column.name);
+  const quotedNames = names.map((name) => `"${name}"`).join(", ");
+  const sample =
+    input.sample.length === 0
+      ? "The table has no rows in the sample."
+      : `Sample (first ${String(input.sample.length)} rows; values in the order ${quotedNames}):\n${formatSample(input.sample, names, input.valueChars)}`;
   const catalogLines = CATALOG.map(
-    (entry) =>
-      `- ${entry.issueId}: ${entry.check} Report it when the answer shows a problem.` +
-      (entry.attributes.length > 0 ? ` Attributes: ${entry.attributes.join(", ")}.` : ""),
+    (entry) => `- ${entry.issueId}: ${entry.check}${entry.attributes.length > 0 ? ` Attributes: ${entry.attributes.join(", ")}.` : ""}`,
   ).join("\n");
 
-  return `Evaluate the data quality of these columns of table "${target.schema}"."${target.table}":
-${columnLines}
+  return `Evaluate the data quality of table "${input.schema}"."${input.table}".
 
-For each column, decide what kind of data it holds, then answer the checks below using your
-tools (getTableSchema, getData). Measure rates with SQL; prefer one aggregate query that covers
-several columns. Only apply a check when it fits the column's kind (for example, the email check
-only applies to an email column). The missing-value checks apply only to columns that are
-likely required; report only the highest missing-value level that applies.
+Table columns (context; some checks need other columns, such as a currency column):
+${input.tableColumns.map(columnLine).join("\n")}
 
-Checks (report issues by these ids only):
+Check only these columns: ${quotedNames}
+
+${sample}
+
+Steps:
+1. Run query 1 and query 2 together, in one turn, with getData (call both tools at once).
+2. Only if the sample and those results can't decide a check, run at most one more getData query (for example, a count of values failing a pattern).
+3. Answer. Do not call getTableSchema: the schema is above.
+
+Query 1 (rows, nulls, blanks, distinct values per column):
+${input.queries.aggregate}
+
+Query 2 (most common values per column, with counts):
+${input.queries.topValues}
+
+Checks. First decide what kind of data each column holds, then apply a check only when it fits (the email check only applies to an email column). Missing-value checks apply only to columns that are likely required; report only the highest missing-value level. Report issues by these ids only:
 ${catalogLines}
 
-Reply with JSON only, in exactly this format (one entry per column listed above, every column
-included even when it has no issues):
-${JSON.stringify(EXAMPLE_REPLY, null, 2)}
-
-"kinds" are short labels such as status, email, required, date, money, boolean, phone, list,
-identifier, name, number, or text. "attributes" hold the evidence the check asks for (counts,
-rates as fractions, a few example values, suggestions).`;
+Reply with JSON only. Put columns with issues in "columns" and every other checked column in "clean". Attributes are name/value pairs; each value is JSON text (rates as fractions, at most 3 example values). Example:
+${JSON.stringify(EXAMPLE_REPLY)}`;
 }
 
 /**

@@ -52,6 +52,10 @@ describe("loadConfig", () => {
     expect(() => loadConfig(process.env)).not.toThrow();
   });
 
+  test("the committed Inspector turn limit is 8 (speed-up plan)", () => {
+    expect(loadConfig(process.env).inspectorMaxTurns).toBe(8);
+  });
+
   test.each(Object.keys(VALID))("17. a missing %s throws an error naming it", (name) => {
     expect(configError({ ...VALID, [name]: undefined })).toContain(`${name} is not set`);
   });

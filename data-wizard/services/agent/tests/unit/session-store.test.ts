@@ -15,6 +15,7 @@ function session(id: string, now: number): AgentSession {
     userId: LOREN_ID,
     connection: CONNECTION,
     persona: "gandolf",
+    outputSchema: null,
     model: "openai/gpt-5",
     createdAt: now,
     lastUsedAt: now,

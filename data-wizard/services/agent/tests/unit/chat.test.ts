@@ -3,6 +3,11 @@ import { describe, expect, test } from "bun:test";
 import { RunItemStreamEvent, RunRawModelStreamEvent, RunToolCallItem, RunToolCallOutputItem, Agent, type AgentInputItem } from "@openai/agents";
 import { toFrames } from "../../src/chat/events.ts";
 import { MAX_MESSAGE_CHARS, parseClientFrame } from "../../src/chat/protocol.ts";
+
+test("the message limit fits a data quality prompt with a sample (speed-up plan)", () => {
+  expect(MAX_MESSAGE_CHARS).toBeGreaterThanOrEqual(32_000);
+  expect(parseClientFrame(JSON.stringify({ type: "message", text: "x".repeat(32_000) })).ok).toBe(true);
+});
 import { toChatMessages } from "../../src/history.ts";
 
 describe("parseClientFrame", () => {
