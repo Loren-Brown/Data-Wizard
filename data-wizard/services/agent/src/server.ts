@@ -41,6 +41,7 @@ const app = createApp({
   modelProviderFor: createChatCompletionsProviderFactory(config.modelApiBaseUrl),
   corsOrigin: config.corsOrigin,
   maxTurns: config.maxTurns,
+  inspectorMaxTurns: config.inspectorMaxTurns,
   sessionTtlMinutes: config.sessionTtlMinutes,
   toolOutputMaxChars: config.tools.toolOutputMaxChars,
   internalToken: crypto.randomUUID() + crypto.randomUUID(),

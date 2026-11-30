@@ -47,8 +47,9 @@ export interface Harness {
  * Starts the app on a random port.
  * @param options - Optional limits.
  * @param options.maxTurns - Most model turns per message (default 5).
+ * @param options.inspectorMaxTurns - Most turns for Inspector sessions (default 8).
  */
-export function startHarness(options: { maxTurns?: number } = {}): Harness {
+export function startHarness(options: { maxTurns?: number; inspectorMaxTurns?: number } = {}): Harness {
   const users = createFakeUsersClient();
   const warehouse = createFakeWarehouseClient();
   const sql = createFakeSqlRunner();
@@ -74,6 +75,7 @@ export function startHarness(options: { maxTurns?: number } = {}): Harness {
     },
     corsOrigin: TEST_ORIGIN,
     maxTurns: options.maxTurns ?? 5,
+    inspectorMaxTurns: options.inspectorMaxTurns ?? 8,
     sessionTtlMinutes: 60,
     toolOutputMaxChars: 20_000,
     internalToken: "harness-token",
@@ -130,9 +132,11 @@ export async function call(harness: Harness, method: string, path: string, body?
  * Creates a session for a connection and returns its id.
  * @param harness - Running harness.
  * @param connectionId - Warehouse connection id.
+ * @param persona - Optional persona (`gandolf` when left out).
  */
-export async function createSession(harness: Harness, connectionId: string): Promise<string> {
-  const result = await call(harness, "POST", "/agent/session", { warehouseConnectionId: connectionId });
+export async function createSession(harness: Harness, connectionId: string, persona?: string): Promise<string> {
+  const body = persona === undefined ? { warehouseConnectionId: connectionId } : { warehouseConnectionId: connectionId, persona };
+  const result = await call(harness, "POST", "/agent/session", body);
   if (result.status !== 201) throw new Error(`Session create failed: ${result.text}`);
   return (result.body as { sessionId: string }).sessionId;
 }

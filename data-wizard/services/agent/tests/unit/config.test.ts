@@ -11,6 +11,7 @@ const VALID = {
   MODEL_API_BASE_URL: "https://openrouter.ai/api/v1/",
   UPSTREAM_TIMEOUT_MS: "5000",
   AGENT_MAX_TURNS: "10",
+  AGENT_INSPECTOR_MAX_TURNS: "20",
   AGENT_SESSION_TTL_MINUTES: "60",
   AGENT_QUERY_ROW_LIMIT: "200",
   AGENT_QUERY_TIMEOUT_MS: "10000",
@@ -41,6 +42,7 @@ describe("loadConfig", () => {
       modelApiBaseUrl: "https://openrouter.ai/api/v1",
       upstreamTimeoutMs: 5000,
       maxTurns: 10,
+      inspectorMaxTurns: 20,
       sessionTtlMinutes: 60,
       tools: { queryRowLimit: 200, queryTimeoutMs: 10000, toolOutputMaxChars: 20000 },
     });

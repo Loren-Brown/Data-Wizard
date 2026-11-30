@@ -5,7 +5,7 @@
  * removed by {@link SessionStore.removeExpired}; all are lost on restart.
  */
 import type { MCPServer, Session as HistorySession } from "@openai/agents";
-import type { Connection, WarehouseDescription } from "./types.ts";
+import type { Connection, Persona, WarehouseDescription } from "./types.ts";
 
 /** The open chat socket of a session (only what the session code uses). */
 export interface ChatSocket {
@@ -28,6 +28,8 @@ export interface AgentSession {
   userId: string;
   /** The session's warehouse connection (its address may hold credentials). */
   connection: Connection;
+  /** Which agent answers: Gandolf (chat) or the Inspector (JSON, for services). */
+  persona: Persona;
   /** Model saved when the session was created (each run re-reads it). */
   model: string;
   /** Epoch milliseconds. */

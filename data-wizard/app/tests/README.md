@@ -21,7 +21,7 @@ bun run check            # typecheck + lint + tests
 
 | Helper | Use |
 |---|---|
-| `renderApp({ route, signedInAs, client, warehouseClient, agentClient })` | Renders the full route table in a memory router with all providers. Returns the router (for checking the current path) and the mock clients. |
+| `renderApp({ route, signedInAs, client, warehouseClient, agentClient, dataQualityClient })` | Renders the full route table in a memory router with all providers. Returns the router (for checking the current path) and the mock clients. |
 | `renderWithProviders(element, options)` | Renders one element inside the providers and a router. |
 | `setViewportWidth(width)`, `MOBILE_WIDTH` | Resizes the viewport. Ant Design's breakpoint hook reacts to it, so no mocking is needed. |
 | `ANALYST`, `ENGINEER` | Mock seed users with dev mode off and on |
@@ -48,9 +48,12 @@ The helpers render with `motion={false}` because happy-dom never fires animation
 | `src/components/open-ai-key-modal/tests/OpenAiKeyModal.test.tsx` | Open AI Key form: model picker, key saved through the users service, hint, remove, load and save errors (agent plan cases 12–16) |
 | `src/tests/config.test.ts` | Env defaults and explicit values |
 | `src/services/health/tests/useServiceHealth.test.tsx` | Health polling and toasts |
-| `src/views/status/tests/StatusView.test.tsx` | Status page lines, dots, and interval; warehouse plan 20; the agent service line and outage |
+| `src/views/status/tests/StatusView.test.tsx` | Status page lines, dots, and interval; warehouse plan 20; the agent service line and outage; the data quality line (data quality plan 31) |
 | `src/services/agent/tests/http-agent-client.test.ts` | Agent health: URL, 200 and 503, never rejects |
 | `src/services/agent/tests/mock-agent-client.test.ts` | Mock agent health |
+| `src/services/data-quality/tests/http-data-quality-client.test.ts` | Data quality plan 31 (client paths, errors, health) |
+| `src/services/data-quality/tests/mock-data-quality-client.test.ts` | Mock data quality results |
+| `src/views/explorer/tests/ExplorerQuality.test.tsx` | Data quality plan 3 and 25–30 (stored results, right-click Evaluate, spinners, colours, hover, errors, switching tables) |
 | `src/services/warehouse/tests/http-warehouse-client.test.ts` | Warehouse plan 19 |
 | `src/services/warehouse/tests/mock-warehouse-client.test.ts` | Mock warehouse fixtures and 404s |
 | `src/views/explorer/tests/ExplorerView.test.tsx` | Warehouse plan 21–24, stale replies |

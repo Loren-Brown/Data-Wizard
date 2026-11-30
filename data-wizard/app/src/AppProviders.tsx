@@ -5,17 +5,20 @@
 import type { ReactNode } from "react";
 import { App as AntApp, ConfigProvider } from "antd";
 import { ServicesProvider } from "./services/ServicesContext.tsx";
+import { QualityProvider } from "./state/QualityContext.tsx";
 import { SessionProvider, useSession } from "./state/SessionContext.tsx";
 import { getThemeConfig } from "./theme/theme.ts";
 import type { UserClient } from "./services/user/types.ts";
 import type { WarehouseClient } from "./services/warehouse/types.ts";
 import type { AgentClient } from "./services/agent/types.ts";
+import type { DataQualityClient } from "./services/data-quality/types.ts";
 
 /** Props for {@link AppProviders}. */
 export interface AppProvidersProps {
   client: UserClient;
   warehouseClient: WarehouseClient;
   agentClient: AgentClient;
+  dataQualityClient: DataQualityClient;
   children: ReactNode;
   /**
    * Enable Ant Design animations. Defaults to `true`. Tests pass `false`
@@ -32,11 +35,17 @@ export function AppProviders({
   client,
   warehouseClient,
   agentClient,
+  dataQualityClient,
   children,
   motion = true,
 }: AppProvidersProps): React.JSX.Element {
   return (
-    <ServicesProvider userClient={client} warehouseClient={warehouseClient} agentClient={agentClient}>
+    <ServicesProvider
+      userClient={client}
+      warehouseClient={warehouseClient}
+      agentClient={agentClient}
+      dataQualityClient={dataQualityClient}
+    >
       <SessionProvider client={client}>
         <ThemedApp motion={motion}>{children}</ThemedApp>
       </SessionProvider>
@@ -55,7 +64,9 @@ function ThemedApp({
   const { user } = useSession();
   return (
     <ConfigProvider theme={getThemeConfig(user?.preferences.darkMode ?? false, { motion })}>
-      <AntApp>{children}</AntApp>
+      <AntApp>
+        <QualityProvider>{children}</QualityProvider>
+      </AntApp>
     </ConfigProvider>
   );
 }

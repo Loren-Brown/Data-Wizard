@@ -32,8 +32,10 @@ export interface ServiceConfig {
   modelApiBaseUrl: string;
   /** Timeout for each upstream call (and for warehouse connections). */
   upstreamTimeoutMs: number;
-  /** Most model turns per message. */
+  /** Most model turns per message (Gandolf). */
   maxTurns: number;
+  /** Most model turns per message for Inspector sessions. */
+  inspectorMaxTurns: number;
   /** Idle minutes before a session is removed. */
   sessionTtlMinutes: number;
   tools: ToolLimits;
@@ -117,6 +119,7 @@ export function loadConfig(env: Env): ServiceConfig {
     modelApiBaseUrl: requireHttpUrl(env, "MODEL_API_BASE_URL"),
     upstreamTimeoutMs: requireInteger(env, "UPSTREAM_TIMEOUT_MS", 1, 600_000),
     maxTurns: requireInteger(env, "AGENT_MAX_TURNS", 1, 100),
+    inspectorMaxTurns: requireInteger(env, "AGENT_INSPECTOR_MAX_TURNS", 1, 100),
     sessionTtlMinutes: requireInteger(env, "AGENT_SESSION_TTL_MINUTES", 1, 1440),
     tools: {
       queryRowLimit: requireInteger(env, "AGENT_QUERY_ROW_LIMIT", 1, 10_000),

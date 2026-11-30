@@ -24,6 +24,7 @@ STEPS=(
   "scripts/dev/services/users/setup.sh" # Users service dependencies and .env
   "scripts/dev/services/warehouse/setup.sh" # Warehouse service dependencies and .env
   "scripts/dev/services/agent/setup.sh" # Agent service dependencies and .env
+  "scripts/dev/services/data-quality/setup.sh" # Data quality service dependencies and .env
   "scripts/dev/frontend/setup.sh"    # data-wizard/app dependencies and .env
 )
 

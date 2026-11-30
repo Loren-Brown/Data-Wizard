@@ -25,7 +25,12 @@ describe("POST /agent/session", () => {
     expect(result.status).toBe(201);
     const body = result.body as { sessionId: string; warehouseConnectionId: string; model: string; createdAt: string };
     expect(body.sessionId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(body).toMatchObject({ warehouseConnectionId: CONNECTION.id, model: "gpt-5", createdAt: "2026-11-29T22:00:00.000Z" });
+    expect(body).toMatchObject({
+      warehouseConnectionId: CONNECTION.id,
+      persona: "gandolf",
+      model: "gpt-5",
+      createdAt: "2026-11-29T22:00:00.000Z",
+    });
     expect(harness.app.store.get(body.sessionId)).toBeDefined();
   });
 

@@ -19,6 +19,8 @@ import type { UserClient } from "../../src/services/user/types.ts";
 import { createMockWarehouseClient } from "../../src/services/warehouse/mock-warehouse-client.ts";
 import { createMockAgentClient } from "../../src/services/agent/mock-agent-client.ts";
 import type { AgentClient } from "../../src/services/agent/types.ts";
+import { createMockDataQualityClient } from "../../src/services/data-quality/mock-data-quality-client.ts";
+import type { DataQualityClient } from "../../src/services/data-quality/types.ts";
 import type { WarehouseClient } from "../../src/services/warehouse/types.ts";
 
 /** Seed user with dev mode off. */
@@ -40,6 +42,8 @@ export interface RenderOptions {
   warehouseClient?: WarehouseClient;
   /** Agent client to inject. Defaults to a fresh mock client. */
   agentClient?: AgentClient;
+  /** Data quality client to inject. Defaults to a fresh mock client. */
+  dataQualityClient?: DataQualityClient;
 }
 
 /** Result of a render helper, including the router for location checks. */
@@ -48,6 +52,7 @@ export interface AppRenderResult extends RenderResult {
   client: UserClient;
   warehouseClient: WarehouseClient;
   agentClient: AgentClient;
+  dataQualityClient: DataQualityClient;
 }
 
 /**
@@ -83,6 +88,7 @@ function renderRoutes(routeTable: RouteObject[], options: RenderOptions): AppRen
   const client = options.client ?? createMockUserClient();
   const warehouseClient = options.warehouseClient ?? createMockWarehouseClient();
   const agentClient = options.agentClient ?? createMockAgentClient();
+  const dataQualityClient = options.dataQualityClient ?? createMockDataQualityClient();
   if (options.signedInAs) {
     window.localStorage.setItem(SESSION_STORAGE_KEY, options.signedInAs.email);
   }
@@ -90,11 +96,17 @@ function renderRoutes(routeTable: RouteObject[], options: RenderOptions): AppRen
     initialEntries: [options.route ?? "/"],
   });
   const result = render(
-    <AppProviders client={client} warehouseClient={warehouseClient} agentClient={agentClient} motion={false}>
+    <AppProviders
+      client={client}
+      warehouseClient={warehouseClient}
+      agentClient={agentClient}
+      dataQualityClient={dataQualityClient}
+      motion={false}
+    >
       <RouterProvider router={router} />
     </AppProviders>,
   );
-  return { ...result, router, client, warehouseClient, agentClient };
+  return { ...result, router, client, warehouseClient, agentClient, dataQualityClient };
 }
 
 /**

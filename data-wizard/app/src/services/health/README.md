@@ -5,7 +5,7 @@ Background health polling for the dev-only **Status** page (`views/status/Status
 | File | Purpose |
 |---|---|
 | `types.ts` | The generic `ServiceHealth`: `{status: "ok" \| "unavailable", dependencies: [{name, state}]}`, where `state` is `ok`, `unreachable`, or `unknown`. |
-| `monitored-services.ts` | `MONITORED_SERVICES`: the services the Status page shows, in display order: the **users service** (dependency "Database") the **warehouse service** (dependency "Users service"), and the **agent service** (dependencies "Users service" and "Warehouse service"). Each entry has a `key`, a `name`, a `description` (shown on hover), and a `check(clients)` function. `check` calls the client's own `checkHealth()`, adapts the result to `ServiceHealth`, and never rejects. |
+| `monitored-services.ts` | `MONITORED_SERVICES`: the services the Status page shows, in display order: the **users service** (dependency "Database") the **warehouse service** (dependency "Users service"), the **agent service** (dependencies "Users service" and "Warehouse service"), and the **data quality service** (dependencies "Database", "Users service", "Warehouse service", and "Agent service"). Each entry has a `key`, a `name`, a `description` (shown on hover), and a `check(clients)` function. `check` calls the client's own `checkHealth()`, adapts the result to `ServiceHealth`, and never rejects. |
 | `useServiceHealth.ts` | `useServiceHealth(intervalMs = HEALTH_POLL_INTERVAL_MS)`: checks every service at once on mount, then every 5 seconds until unmount. It returns one `ServiceStatus` per service: `state` (`checking` / `ok` / `unavailable`), `dependencies`, and `checkedAt`. `describeDependencies()` formats the dependencies for the toast. |
 | `../ServicesContext.tsx` | `ServicesProvider` / `useServices()`: give the hook (and future views) the injected clients. |
 
@@ -45,3 +45,4 @@ sequenceDiagram
 - `services/user` (`UserClient.checkHealth`)
 - `services/warehouse` (`WarehouseClient.checkHealth`)
 - `services/agent` (`AgentClient.checkHealth`)
+- `services/data-quality` (`DataQualityClient.checkHealth`)

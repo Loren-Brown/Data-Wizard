@@ -109,6 +109,15 @@ describe("StatusView", () => {
     expect(await within(await serviceRow("Warehouse service")).findByText("Healthy")).toBeTruthy();
   });
 
+  test("31. lists the data quality service with its four dependencies", async () => {
+    renderApp({ route: "/status", signedInAs: ENGINEER });
+    const row = await serviceRow("Data quality service");
+    expect(await within(row).findByText("Healthy")).toBeTruthy();
+    for (const dependency of ["Database: ok", "Users service: ok", "Warehouse service: ok", "Agent service: ok"]) {
+      expect(within(row).getByText(dependency)).toBeTruthy();
+    }
+  });
+
   test("has no page title (the tab already names the view)", async () => {
     renderApp({ route: "/status", signedInAs: ENGINEER });
     await screen.findByText(/every 5 seconds/i);

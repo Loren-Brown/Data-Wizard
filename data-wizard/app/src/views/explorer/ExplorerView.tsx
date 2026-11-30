@@ -11,6 +11,9 @@
  * Tree levels: warehouse → schema → table/view. The first warehouse opens on
  * load; others load their description the first time they're expanded.
  * Selecting a table loads its sample immediately.
+ *
+ * Data quality (quality.tsx): right-click a table or a column → Evaluate.
+ * Checked columns get a colour dot (hover for details) and a status tag.
  */
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import {
@@ -50,6 +53,7 @@ import type {
   WarehouseTable,
 } from "../../services/warehouse/types.ts";
 import { useSession } from "../../state/SessionContext.tsx";
+import { ColumnQualityLabel, ColumnQualityTag, TableQualityTitle, useLoadQuality } from "./quality.tsx";
 
 /** Default rows per sample (matches the service default). */
 const DEFAULT_SAMPLE_SIZE = 25;
@@ -142,9 +146,18 @@ function useSwipeRight(onSwipeRight: () => void): {
   };
 }
 
-/** Columns of the column-list table. */
-const COLUMN_LIST_COLUMNS: TableColumnsType<WarehouseColumn> = [
-  { title: "Column", dataIndex: "name", key: "name" },
+/**
+ * Columns of the column-list table, with the quality label and tag.
+ * @param selection - The table (for the quality cache).
+ */
+const columnListColumns = (selection: TableSelection): TableColumnsType<WarehouseColumn> => [
+  {
+    title: "Column",
+    dataIndex: "name",
+    key: "name",
+    render: (_, column) => <ColumnQualityLabel target={selection} column={column.name} />,
+  },
+  { title: "Quality", key: "quality", render: (_, column) => <ColumnQualityTag target={selection} column={column.name} /> },
   { title: "Type", dataIndex: "type", key: "type" },
   { title: "Nullable", key: "nullable", render: (_, column) => (column.nullable ? "Yes" : "No") },
   {
@@ -185,6 +198,7 @@ function SampleViewer({
   const requestKey = `${String(sampleSize)}:${String(reloads)}`;
   const loading = loaded?.key !== requestKey;
   const label = `${selection.schema}.${selection.table}`;
+  useLoadQuality(selection);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,7 +225,11 @@ function SampleViewer({
 
   const sample = loaded?.result.state === "ready" ? loaded.result.value : null;
   const sampleColumns: TableColumnsType<SampleRow> = (sample?.columns ?? table.columns.map((c) => c.name)).map(
-    (name) => ({ title: name, key: name, render: (_, row) => formatCell(row.values[name]) }),
+    (name) => ({
+      title: <ColumnQualityLabel target={selection} column={name} />,
+      key: name,
+      render: (_, row) => formatCell(row.values[name]),
+    }),
   );
   const sampleRows: SampleRow[] = sample?.rows.map((values, index) => ({ key: index, values })) ?? [];
 
@@ -289,7 +307,7 @@ function SampleViewer({
                 aria-label={`Columns of ${label}`}
                 size="small"
                 rowKey="name"
-                columns={COLUMN_LIST_COLUMNS}
+                columns={columnListColumns(selection)}
                 dataSource={table.columns}
                 pagination={false}
               />
@@ -430,7 +448,7 @@ export function ExplorerView(): React.JSX.Element {
       selectable: false,
       children: schema.tables.map((table) => ({
         key: toKey(["table", id, schema.name, table.name]),
-        title: table.name,
+        title: <TableQualityTitle target={{ warehouseId: id, schema: schema.name, table: table.name }} name={table.name} />,
         icon: table.kind === "view" ? <EyeOutlined /> : <TableOutlined />,
         isLeaf: true,
       })),

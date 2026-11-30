@@ -53,4 +53,21 @@ export const MONITORED_SERVICES: readonly MonitoredService[] = [
       };
     },
   },
+  {
+    key: "data-quality",
+    name: "Data quality service",
+    description: "Checks warehouse columns for data quality issues with the agent and stores the results",
+    check: async ({ dataQualityClient }) => {
+      const health = await dataQualityClient.checkHealth();
+      return {
+        status: health.status,
+        dependencies: [
+          { name: "Database", state: health.database },
+          { name: "Users service", state: health.usersService },
+          { name: "Warehouse service", state: health.warehouseService },
+          { name: "Agent service", state: health.agentService },
+        ],
+      };
+    },
+  },
 ];
