@@ -18,7 +18,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Ordered setup steps, as paths relative to the repo root.
 STEPS=(
   "scripts/dev/databases/setup.sh"   # Postgres container: data-wizard + demo-warehouse
-  # Backend services go here, e.g. "scripts/dev/services/user/setup.sh"
+  "scripts/dev/services/users/setup.sh" # Users service dependencies and .env
   "scripts/dev/frontend/setup.sh"    # data-wizard/app dependencies and .env
 )
 
@@ -67,4 +67,6 @@ for i in "${!STEPS[@]}"; do
 done
 
 echo
-echo "Setup complete. Start the app with ./scripts/dev/frontend/run.sh"
+echo "Setup complete. Start the services and the app:"
+echo "  ./scripts/dev/services/users/run.sh"
+echo "  ./scripts/dev/frontend/run.sh"

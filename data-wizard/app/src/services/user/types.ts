@@ -1,11 +1,27 @@
 /**
- * Shared types for the User Service integration.
+ * Shared types for the users service integration. They mirror the service's
+ * API (`data-wizard/services/users/openapi.yaml`).
  *
  * The UI only depends on the `UserClient` interface, so the in-memory mock and
- * the future HTTP client are interchangeable.
+ * the HTTP client are interchangeable.
  */
 
-/** UI preferences stored per user. */
+/** Allowed warehouse connection environments. */
+export const ENVIRONMENTS = ["demo", "developer", "test", "production"] as const;
+
+/** A warehouse connection environment. */
+export type Environment = (typeof ENVIRONMENTS)[number];
+
+/** A user, as returned by `GET /users/user/{email}`. */
+export interface User {
+  /** The user's UUID; every other call takes it. */
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+/** UI preference values. */
 export interface UserPreferences {
   /** Render the app with Ant Design's dark algorithm. */
   darkMode: boolean;
@@ -13,44 +29,71 @@ export interface UserPreferences {
   devMode: boolean;
 }
 
-/** A user as returned by the User Service. */
-export interface User {
-  id: string;
-  email: string;
-  displayName: string;
-  preferences: UserPreferences;
+/** A user's stored preferences. */
+export interface Preferences extends UserPreferences {
+  userId: string;
 }
 
-/** Contract every User Service client implementation must satisfy. */
+/** Editable fields of a warehouse connection. */
+export interface ConnectionFields {
+  name: string;
+  environment: Environment;
+  address: string;
+}
+
+/** Input for creating a connection. */
+export interface ConnectionCreate extends ConnectionFields {
+  userId: string;
+}
+
+/** A stored warehouse connection. */
+export interface Connection extends ConnectionCreate {
+  id: string;
+}
+
+/** Result of a health check. Never thrown: an unreachable service is `unavailable`. */
+export interface ServiceHealth {
+  status: "ok" | "unavailable";
+  /** `unknown` when the service itself could not be reached. */
+  database: "ok" | "unreachable" | "unknown";
+}
+
+/** Contract every users service client implementation must satisfy. */
 export interface UserClient {
+  /** Checks the service and its database. Never rejects. */
+  checkHealth(): Promise<ServiceHealth>;
+
   /**
    * Looks up a user by email. Matching ignores case and surrounding whitespace.
-   * @param email - Email address entered by the user.
-   * @returns The matching user, or `null` when none exists.
+   * @returns The user (including `userId`), or `null` when none exists.
    */
   findByEmail(email: string): Promise<User | null>;
 
   /**
-   * Fetches a user by id.
-   * @param id - User id.
-   * @returns The user, or `null` when the id is unknown.
-   */
-  getUser(id: string): Promise<User | null>;
-
-  /**
-   * Saves a partial set of UI preferences.
-   * @param id - User id.
-   * @param preferences - Preference fields to change.
-   * @returns The updated user.
+   * Returns a user's preferences (defaults if none are stored).
    * @throws When the user does not exist.
    */
-  updatePreferences(id: string, preferences: Partial<UserPreferences>): Promise<User>;
+  getPreferences(userId: string): Promise<Preferences>;
 
   /**
-   * Saves the user's private API key for the agent integration.
-   * @param id - User id.
-   * @param apiKey - Raw key text as pasted by the user.
+   * Saves a partial preference update.
+   * @returns The full, updated preferences.
    * @throws When the user does not exist.
    */
-  saveApiKey(id: string, apiKey: string): Promise<void>;
+  updatePreferences(userId: string, update: Partial<UserPreferences>): Promise<Preferences>;
+
+  /** Lists a user's warehouse connections. @throws When the user does not exist. */
+  listConnections(userId: string): Promise<Connection[]>;
+
+  /** Returns one connection, or `null` when it does not exist. */
+  getConnection(id: string): Promise<Connection | null>;
+
+  /** Creates a connection. @throws When the user does not exist or a field is invalid. */
+  createConnection(input: ConnectionCreate): Promise<Connection>;
+
+  /** Replaces a connection's fields. @returns The connection, or `null` when it does not exist. */
+  updateConnection(id: string, fields: ConnectionFields): Promise<Connection | null>;
+
+  /** Deletes a connection. @returns `true` if deleted, `false` if it did not exist. */
+  deleteConnection(id: string): Promise<boolean>;
 }

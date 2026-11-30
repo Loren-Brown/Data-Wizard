@@ -12,17 +12,23 @@ export const SETTINGS_KEYS = {
   darkMode: "dark-mode",
   devMode: "dev-mode",
   connections: "connections",
-  apiKey: "api-key",
+  openAiKey: "open-ai-key",
   signOut: "sign-out",
 } as const;
 
 /** Keys whose click should close the surrounding dropdown or drawer. */
-const CLOSING_KEYS: ReadonlySet<string> = new Set([SETTINGS_KEYS.apiKey, SETTINGS_KEYS.signOut]);
+const CLOSING_KEYS: ReadonlySet<string> = new Set([
+  SETTINGS_KEYS.connections,
+  SETTINGS_KEYS.openAiKey,
+  SETTINGS_KEYS.signOut,
+]);
 
 /** Options for {@link useSettingsMenu}. */
 export interface SettingsMenuOptions {
-  /** Opens the API key form. */
-  onOpenApiKey: () => void;
+  /** Opens the Connections view. */
+  onOpenConnections: () => void;
+  /** Opens the Open AI key form. */
+  onOpenOpenAiKey: () => void;
   /** Called after a click that should close the container. */
   onClose: () => void;
 }
@@ -32,9 +38,13 @@ export interface SettingsMenuOptions {
  *
  * Toggle rows hold a display-only Switch; the click bubbles to the menu item,
  * which flips the preference once and leaves the container open.
- * @param options - Callbacks for the API key form and closing the container.
+ * @param options - Callbacks for the Open AI key form and closing the container.
  */
-export function useSettingsMenu({ onOpenApiKey, onClose }: SettingsMenuOptions): MenuProps {
+export function useSettingsMenu({
+  onOpenConnections,
+  onOpenOpenAiKey,
+  onClose,
+}: SettingsMenuOptions): MenuProps {
   const session = useSession();
   const navigate = useNavigate();
   const { message } = App.useApp();
@@ -65,10 +75,9 @@ export function useSettingsMenu({ onOpenApiKey, onClose }: SettingsMenuOptions):
     {
       key: SETTINGS_KEYS.connections,
       icon: <ApiOutlined />,
-      label: "Connections (coming soon)",
-      disabled: true,
+      label: "Connections",
     },
-    { key: SETTINGS_KEYS.apiKey, icon: <KeyOutlined />, label: "Open API Key" },
+    { key: SETTINGS_KEYS.openAiKey, icon: <KeyOutlined />, label: "Open AI Key" },
     { type: "divider" },
     { key: SETTINGS_KEYS.signOut, icon: <LogoutOutlined />, label: "Sign out", danger: true },
   ];
@@ -82,8 +91,11 @@ export function useSettingsMenu({ onOpenApiKey, onClose }: SettingsMenuOptions):
       case SETTINGS_KEYS.devMode:
         savePreference(session.setDevMode(!preferences.devMode));
         break;
-      case SETTINGS_KEYS.apiKey:
-        onOpenApiKey();
+      case SETTINGS_KEYS.connections:
+        onOpenConnections();
+        break;
+      case SETTINGS_KEYS.openAiKey:
+        onOpenOpenAiKey();
         break;
       case SETTINGS_KEYS.signOut:
         session.signOut();

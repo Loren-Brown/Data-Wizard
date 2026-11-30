@@ -12,29 +12,32 @@ import {
   ANALYST_SEED,
   createMockUserClient,
   ENGINEER_SEED,
-  type MockUserClient,
+  LOREN_SEED,
+  type SeedUser,
 } from "../src/services/user/mock-user-client.ts";
-import type { User } from "../src/services/user/types.ts";
+import type { UserClient } from "../src/services/user/types.ts";
 
 /** Seed user with dev mode off. */
-export const ANALYST: User = ANALYST_SEED;
+export const ANALYST: SeedUser = ANALYST_SEED;
 /** Seed user with dev mode on. */
-export const ENGINEER: User = ENGINEER_SEED;
+export const ENGINEER: SeedUser = ENGINEER_SEED;
+/** The database's default user (dark mode on, dev mode off). */
+export const LOREN: SeedUser = LOREN_SEED;
 
 /** Options for {@link renderApp} and {@link renderWithProviders}. */
 export interface RenderOptions {
   /** Starting URL. Defaults to `/`. */
   route?: string;
   /** User to restore as signed in. Omit to start signed out. */
-  signedInAs?: User;
+  signedInAs?: SeedUser;
   /** Client to inject. Defaults to a fresh mock client. */
-  client?: MockUserClient;
+  client?: UserClient;
 }
 
 /** Result of a render helper, including the router for location checks. */
 export interface AppRenderResult extends RenderResult {
   router: ReturnType<typeof createMemoryRouter>;
-  client: MockUserClient;
+  client: UserClient;
 }
 
 /**
@@ -69,7 +72,7 @@ export function renderWithProviders(
 function renderRoutes(routeTable: RouteObject[], options: RenderOptions): AppRenderResult {
   const client = options.client ?? createMockUserClient();
   if (options.signedInAs) {
-    window.localStorage.setItem(SESSION_STORAGE_KEY, options.signedInAs.id);
+    window.localStorage.setItem(SESSION_STORAGE_KEY, options.signedInAs.email);
   }
   const router = createMemoryRouter(routeTable, {
     initialEntries: [options.route ?? "/"],
@@ -108,4 +111,27 @@ export async function captureRejection(promise: Promise<unknown>): Promise<unkno
     return error;
   }
   throw new Error("Expected the promise to reject, but it resolved");
+}
+
+/**
+ * Runs a callback while `window.localStorage` throws on every access, like a
+ * browser with site data blocked or storage full, then restores it.
+ *
+ * Mocking `Storage.prototype` is not enough in happy-dom: once storage has
+ * been used, its methods are cached on the instance, so the whole object is
+ * swapped instead.
+ * @param run - Code to run while storage is unavailable.
+ */
+export async function withUnavailableStorage(run: () => unknown): Promise<void> {
+  const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+  const fail = (): never => {
+    throw new Error("Storage unavailable");
+  };
+  const failing = { getItem: fail, setItem: fail, removeItem: fail, clear: fail, key: fail, length: 0 };
+  Object.defineProperty(window, "localStorage", { configurable: true, get: () => failing });
+  try {
+    await run();
+  } finally {
+    if (original) Object.defineProperty(window, "localStorage", original);
+  }
 }

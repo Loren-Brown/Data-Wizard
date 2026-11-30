@@ -27,9 +27,9 @@ function configError(): unknown {
 }
 
 describe("loadConfig", () => {
-  test("reads the .env.example values loaded by the test preload", () => {
+  test("reads the .env.example values loaded by the test preload (real services)", () => {
     expect(loadConfig()).toEqual({
-      useMockServices: true,
+      useMockServices: false,
       userServiceUrl: "http://localhost:4001",
     });
   });

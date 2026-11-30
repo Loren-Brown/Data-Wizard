@@ -13,31 +13,47 @@ import {
 } from "react";
 import type { User, UserClient, UserPreferences } from "../services/user/types.ts";
 import { NotSignedInError, UnknownUserError } from "./errors.ts";
-import { readStoredUserId, writeStoredUserId } from "./session-storage.ts";
+import { readStoredEmail, writeStoredEmail } from "./session-storage.ts";
+
+/** The signed-in user together with their preferences. */
+export interface SessionUser extends User {
+  preferences: UserPreferences;
+}
 
 /** `restoring` while the stored session is being checked on mount. */
 export type SessionStatus = "restoring" | "ready";
 
 /** Value exposed by {@link useSession}. */
 export interface SessionValue {
-  user: User | null;
+  user: SessionUser | null;
   status: SessionStatus;
   /**
    * Signs in by email. The password is ignored by design.
    * @throws {UnknownUserError} When no user has that email.
    */
-  signIn: (email: string) => Promise<User>;
+  signIn: (email: string) => Promise<SessionUser>;
   /** Clears the session. */
   signOut: () => void;
   /** Saves the dark mode preference for the signed-in user. */
   setDarkMode: (enabled: boolean) => Promise<void>;
   /** Saves the dev mode preference for the signed-in user. */
   setDevMode: (enabled: boolean) => Promise<void>;
-  /** Saves the signed-in user's private API key. */
-  saveApiKey: (apiKey: string) => Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
+
+/**
+ * Looks a user up by email and loads their preferences.
+ * @param client - UserClient.
+ * @param email - Email to look up.
+ * @returns The session user, or `null` when no user has that email.
+ */
+async function loadSessionUser(client: UserClient, email: string): Promise<SessionUser | null> {
+  const user = await client.findByEmail(email);
+  if (!user) return null;
+  const { darkMode, devMode } = await client.getPreferences(user.userId);
+  return { ...user, preferences: { darkMode, devMode } };
+}
 
 /** Props for {@link SessionProvider}. */
 export interface SessionProviderProps {
@@ -50,23 +66,22 @@ export interface SessionProviderProps {
  * @param props - The UserClient to use and the children to render.
  */
 export function SessionProvider({ client, children }: SessionProviderProps): React.JSX.Element {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [status, setStatus] = useState<SessionStatus>(() =>
-    readStoredUserId() === null ? "ready" : "restoring",
+    readStoredEmail() === null ? "ready" : "restoring",
   );
 
-  // Restore the stored session once. A missing user or a failed lookup
-  // clears the stale id so the user lands on sign-in instead of looping.
+  // Restore the stored session once. An unknown email or a failed lookup
+  // clears the stored value so the user lands on sign-in instead of looping.
   useEffect(() => {
-    const storedId = readStoredUserId();
-    if (storedId === null) return;
+    const storedEmail = readStoredEmail();
+    if (storedEmail === null) return;
     let cancelled = false;
-    void client
-      .getUser(storedId)
+    void loadSessionUser(client, storedEmail)
       .catch(() => null)
       .then((restored) => {
         if (cancelled) return;
-        if (restored === null) writeStoredUserId(null);
+        if (restored === null) writeStoredEmail(null);
         setUser(restored);
         setStatus("ready");
       });
@@ -76,10 +91,10 @@ export function SessionProvider({ client, children }: SessionProviderProps): Rea
   }, [client]);
 
   const signIn = useCallback(
-    async (email: string): Promise<User> => {
-      const found = await client.findByEmail(email);
+    async (email: string): Promise<SessionUser> => {
+      const found = await loadSessionUser(client, email);
       if (!found) throw new UnknownUserError(email);
-      writeStoredUserId(found.id);
+      writeStoredEmail(found.email);
       setUser(found);
       return found;
     },
@@ -87,27 +102,19 @@ export function SessionProvider({ client, children }: SessionProviderProps): Rea
   );
 
   const signOut = useCallback((): void => {
-    writeStoredUserId(null);
+    writeStoredEmail(null);
     setUser(null);
   }, []);
 
   /**
-   * Saves a preference change and replaces the user with the saved copy.
+   * Saves a preference change and applies the saved values.
    * @param change - Preference fields to update.
    */
   const updatePreferences = useCallback(
     async (change: Partial<UserPreferences>): Promise<void> => {
       if (!user) throw new NotSignedInError();
-      const updated = await client.updatePreferences(user.id, change);
-      setUser(updated);
-    },
-    [client, user],
-  );
-
-  const saveApiKey = useCallback(
-    async (apiKey: string): Promise<void> => {
-      if (!user) throw new NotSignedInError();
-      await client.saveApiKey(user.id, apiKey);
+      const { darkMode, devMode } = await client.updatePreferences(user.userId, change);
+      setUser({ ...user, preferences: { darkMode, devMode } });
     },
     [client, user],
   );
@@ -120,9 +127,8 @@ export function SessionProvider({ client, children }: SessionProviderProps): Rea
       signOut,
       setDarkMode: (enabled) => updatePreferences({ darkMode: enabled }),
       setDevMode: (enabled) => updatePreferences({ devMode: enabled }),
-      saveApiKey,
     }),
-    [user, status, signIn, signOut, updatePreferences, saveApiKey],
+    [user, status, signIn, signOut, updatePreferences],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ANALYST, renderApp } from "../../../../test/helpers.tsx";
+import { ANALYST, LOREN, renderApp } from "../../../../test/helpers.tsx";
 
 /** Opens the settings dropdown and returns the user-event instance. */
 async function openMenu(): Promise<ReturnType<typeof userEvent.setup>> {
@@ -13,14 +13,19 @@ async function openMenu(): Promise<ReturnType<typeof userEvent.setup>> {
 }
 
 describe("UserSettingsMenu", () => {
-  test("19. shows dark mode, dev mode, Connections, Open API Key, and Sign out", async () => {
+  test("28. the settings button is labelled with the user's full name", async () => {
+    renderApp({ signedInAs: LOREN });
+    expect(await screen.findByRole("button", { name: "User settings for Loren Brown" })).toBeTruthy();
+  });
+
+  test("19. shows dark mode, dev mode, Connections, Open AI Key, and Sign out", async () => {
     renderApp({ signedInAs: ANALYST });
     await openMenu();
     expect(screen.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Dev mode" })).toBeTruthy();
     const connections = screen.getByRole("menuitem", { name: /connections/i });
-    expect(connections.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole("menuitem", { name: /open api key/i })).toBeTruthy();
+    expect(connections.getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.getByRole("menuitem", { name: /open ai key/i })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toBeTruthy();
   });
 
@@ -35,7 +40,7 @@ describe("UserSettingsMenu", () => {
         "true",
       );
     });
-    expect((await client.getUser(ANALYST.id))?.preferences.darkMode).toBe(true);
+    expect((await client.getPreferences(ANALYST.userId)).darkMode).toBe(true);
     const dropdown = screen.getByRole("switch", { name: "Dark mode" }).closest(".ant-dropdown");
     expect(dropdown?.classList.contains("ant-dropdown-hidden")).toBe(false);
   });

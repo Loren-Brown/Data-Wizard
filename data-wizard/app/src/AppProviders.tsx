@@ -1,9 +1,10 @@
 /**
- * Top-level providers: session state, then the Ant Design theme driven by the
- * signed-in user's dark mode preference.
+ * Top-level providers: the service clients, session state, then the Ant
+ * Design theme driven by the signed-in user's dark mode preference.
  */
 import type { ReactNode } from "react";
 import { App as AntApp, ConfigProvider } from "antd";
+import { ServicesProvider } from "./services/ServicesContext.tsx";
 import { SessionProvider, useSession } from "./state/SessionContext.tsx";
 import { getThemeConfig } from "./theme/theme.ts";
 import type { UserClient } from "./services/user/types.ts";
@@ -29,9 +30,11 @@ export function AppProviders({
   motion = true,
 }: AppProvidersProps): React.JSX.Element {
   return (
-    <SessionProvider client={client}>
-      <ThemedApp motion={motion}>{children}</ThemedApp>
-    </SessionProvider>
+    <ServicesProvider userClient={client}>
+      <SessionProvider client={client}>
+        <ThemedApp motion={motion}>{children}</ThemedApp>
+      </SessionProvider>
+    </ServicesProvider>
   );
 }
 

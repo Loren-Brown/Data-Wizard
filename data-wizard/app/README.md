@@ -5,10 +5,10 @@ The Data Wizard frontend: a TypeScript React app with React Router and Ant Desig
 What works today:
 - Emulated sign-in (email lookup; the password is ignored)
 - App shell: sticky header with Home, Explorer and Status tabs, user settings on the right, sticky footer, and a hamburger drawer on mobile
-- User settings: dark mode, dev mode, Connections (disabled, coming soon), Open API Key form, Sign out
-- Landing page, plus placeholder pages for Explorer and Status (Status is dev-mode only)
+- User settings: dark mode, dev mode, Connections (warehouse connections, through the users service), Open AI Key form, Sign out
+- Landing page, a placeholder Explorer page, and a dev-mode-only Status page showing each service's health (polled every 5 seconds)
 
-Backend services are mocked in memory until they exist. See [the plan](../../AI%20Ussage/plans/2026-11-29_1407_app-shell-scaffold.md) for what is deferred.
+User data comes from the [users service](../services/users/README.md) and the `data-wizard` database. Set `PUBLIC_USE_MOCK_SERVICES=true` to use in-memory mocks instead, with no database or service needed.
 
 ## Quick start
 
@@ -17,7 +17,7 @@ Backend services are mocked in memory until they exist. See [the plan](../../AI%
 ./scripts/dev/frontend/run.sh     # http://localhost:3000
 ```
 
-Demo accounts: `analyst@datawizard.dev` (dev mode off), `engineer@datawizard.dev` (dev mode on), and `admin@datawizard.dev` (dark and dev mode on). Any password works.
+Start the database and the users service first (`./SETUP.sh`, then `./scripts/dev/services/users/run.sh`). Sign in as the default user, `loren.brown@data-wizard.demo`, with any password. The mock adds `analyst@data-wizard.demo` (dev mode off) and `engineer@data-wizard.demo` (dev mode on).
 
 ## Scripts
 
@@ -46,8 +46,8 @@ The code has no fallback values. If a variable is missing or invalid, the dev se
 |---|---|---|---|
 | `APP_HOST` | `localhost` | dev server | Bind address |
 | `APP_PORT` | `3000` | dev server | Port |
-| `PUBLIC_USE_MOCK_SERVICES` | `true` | browser | `false` switches to the real HTTP clients |
-| `PUBLIC_USER_SERVICE_URL` | `http://localhost:4001` | browser | User Service base URL |
+| `PUBLIC_USE_MOCK_SERVICES` | `false` | browser | `true` switches to the in-memory mocks |
+| `PUBLIC_USER_SERVICE_URL` | `http://localhost:4001` | browser | Users service base URL |
 
 Only `PUBLIC_*` variables reach the browser bundle (see `bunfig.toml` and the `build` script). [src/config.ts](src/config.ts) reads them and checks that each is set and valid.
 
@@ -64,7 +64,8 @@ flowchart TD
   guards --> signin[views/sign-in]
   layout --> views[views/*]
   layout --> settings[components/user-settings-menu]
-  layout --> apikey[components/api-key-modal]
+  layout --> openaikey[components/open-ai-key-modal]
+  layout --> connections[components/connections-modal]
   session --> client[services/user UserClient]
 ```
 
@@ -76,11 +77,12 @@ flowchart TD
 | `src/config.ts` | Browser configuration | |
 | `src/router.tsx`, `src/routing/` | Route table and guards | [routing](src/routing/README.md) |
 | `src/layout/` | App shell | [layout](src/layout/README.md) |
-| `src/components/` | Custom components | [settings menu](src/components/user-settings-menu/README.md), [API key form](src/components/api-key-modal/README.md) |
+| `src/components/` | Custom components | [settings menu](src/components/user-settings-menu/README.md), [Open AI key form](src/components/open-ai-key-modal/README.md), [Connections](src/components/connections-modal/README.md) |
 | `src/views/` | One folder per page | [views](src/views/README.md) |
 | `src/state/` | Session context, storage, errors | |
 | `src/theme/` | Ant Design theme selection | |
-| `src/services/user/` | User Service integration | [user service](src/services/user/README.md) |
+| `src/services/user/` | Users service integration | [users service client](src/services/user/README.md) |
+| `src/services/health/` | Health polling for the Status page | [service health](src/services/health/README.md) |
 | `test/` | Test setup and helpers | [tests](test/README.md) |
 
 ## Dependencies
