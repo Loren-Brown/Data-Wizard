@@ -37,6 +37,12 @@ export interface WarehouseDescription {
   schemas: { name: string; tables: WarehouseTable[] }[];
 }
 
+/**
+ * One sample row from the warehouse service's `POST /warehouse/data`, keyed by
+ * column name. `bigint`/`numeric` are strings, dates are ISO strings, NULL is `null`.
+ */
+export type SampleRow = Record<string, unknown>;
+
 /** Issue statuses (matches the column_data_quality CHECK). */
 export const ISSUE_STATUSES = ["active", "hidden", "resolved", "stale"] as const;
 

@@ -1,10 +1,11 @@
 /**
  * Client for the warehouse service (`data-wizard/services/warehouse`). Used to
- * check that a table or column exists and to list a table's columns.
+ * check that a table or column exists, to list a table's columns, and to
+ * read a data sample for the agent's prompt.
  */
 import { HttpError } from "./http.ts";
-import type { WarehouseDescription } from "./types.ts";
-import { getJson, type FetchFn } from "./upstream.ts";
+import type { SampleRow, WarehouseDescription } from "./types.ts";
+import { getJson, postJson, type FetchFn } from "./upstream.ts";
 
 /** What the data quality service needs from the warehouse service. */
 export interface WarehouseClient {
@@ -17,6 +18,16 @@ export interface WarehouseClient {
    * @throws {HttpError} `502` with the warehouse service's message when it fails.
    */
   describe(connectionId: string): Promise<WarehouseDescription | null>;
+  /**
+   * Reads the first rows of a table or view (`POST /warehouse/data`).
+   * @param connectionId - Warehouse connection UUID.
+   * @param schema - Schema name (exact).
+   * @param table - Table name (exact).
+   * @param rows - Most rows to read.
+   * @returns The rows, or `null` when the connection or table does not exist (404).
+   * @throws {HttpError} `502` with the warehouse service's message when it fails.
+   */
+  sample(connectionId: string, schema: string, table: string, rows: number): Promise<SampleRow[] | null>;
 }
 
 /** Options for {@link createHttpWarehouseClient}. */
@@ -67,6 +78,22 @@ export function createHttpWarehouseClient(options: HttpWarehouseClientOptions): 
       } catch {
         return false;
       }
+    },
+
+    async sample(connectionId, schema, table, rows) {
+      const { status, body } = await postJson(
+        fetchFn,
+        `${options.baseUrl}/warehouse/data`,
+        { warehouseConnectionId: connectionId, schema, table, sampleLimit: rows },
+        options.timeoutMs,
+        () => unavailable("no response"),
+      );
+      if (status === 404) return null;
+      const sampleRows = (body as { rows?: unknown } | null)?.rows;
+      if (status !== 200 || !Array.isArray(sampleRows)) {
+        throw unavailable(errorMessage(body) ?? `unexpected response (${String(status)})`);
+      }
+      return sampleRows as SampleRow[];
     },
 
     async describe(connectionId) {

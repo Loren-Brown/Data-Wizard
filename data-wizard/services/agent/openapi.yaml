@@ -68,7 +68,20 @@ paths:
                   description: |
                     `gandolf`: the snarky chat wizard (`AGENT_MAX_TURNS`). `inspector`: neutral,
                     JSON-only answers for other services such as the data quality service
-                    (`AGENT_INSPECTOR_MAX_TURNS`). Same tools either way.
+                    (`AGENT_INSPECTOR_MAX_TURNS`). Same tools either way. Inspector runs turn on
+                    parallel tool calls.
+                outputSchema:
+                  type: object
+                  required: [name, schema]
+                  additionalProperties: false
+                  description: |
+                    Inspector only (`400` with another persona). The JSON Schema for the
+                    Inspector's final reply, sent to the model provider as a strict
+                    `json_schema` response format (structured output). At most 32,000
+                    characters. `done.finalOutput` is then the reply as JSON text.
+                  properties:
+                    name: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+                    schema: { type: object, description: A JSON Schema object. }
       responses:
         "201":
           description: Created.
@@ -245,7 +258,7 @@ components:
           required: [type, text]
           properties:
             type: { const: message }
-            text: { type: string, minLength: 1, maxLength: 8000 }
+            text: { type: string, minLength: 1, maxLength: 32000 }
         - type: object
           required: [type]
           properties:
@@ -283,6 +296,14 @@ components:
           properties:
             type: { const: done }
             finalOutput: { type: string }
+            usage:
+              type: object
+              description: Model usage for the whole run (every model request).
+              required: [requests, inputTokens, outputTokens]
+              properties:
+                requests: { type: integer, description: Model requests (turns) made. }
+                inputTokens: { type: integer }
+                outputTokens: { type: integer }
         - type: object
           required: [type]
           properties:

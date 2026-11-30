@@ -1,6 +1,6 @@
 /** Test doubles: fixed data and fake users and warehouse clients. */
 import { HttpError } from "../../src/http.ts";
-import type { Connection, WarehouseDescription } from "../../src/types.ts";
+import type { Connection, SampleRow, WarehouseDescription } from "../../src/types.ts";
 import type { UsersClient } from "../../src/users-client.ts";
 import type { WarehouseClient } from "../../src/warehouse-client.ts";
 
@@ -44,6 +44,12 @@ export const DESCRIPTION: WarehouseDescription = {
   ],
 };
 
+/** Sample rows for employee.messy (other tables sample as empty). */
+export const MESSY_SAMPLE: SampleRow[] = [
+  { status: "Active", email: "ana@example.com", remote_work: "TRUE" },
+  { status: "active", email: "bob(at)example", remote_work: "FALSE" },
+];
+
 /** Users client fake. */
 export interface FakeUsersClient extends UsersClient {
   down: boolean;
@@ -66,13 +72,24 @@ export function createFakeUsersClient(): FakeUsersClient {
 /** Warehouse client fake. */
 export interface FakeWarehouseClient extends WarehouseClient {
   down: boolean;
+  /** Every sample request, in order. */
+  sampleCalls: { connectionId: string; schema: string; table: string; rows: number }[];
+  /** When true, `sample` answers `null` (the table vanished after describe). */
+  sampleMissing: boolean;
 }
 
 /** Creates a warehouse client fake that describes every connection as DESCRIPTION. */
 export function createFakeWarehouseClient(): FakeWarehouseClient {
   const fake: FakeWarehouseClient = {
     down: false,
+    sampleCalls: [],
+    sampleMissing: false,
     ping: () => Promise.resolve(!fake.down),
+    sample(connectionId, schema, table, rows) {
+      fake.sampleCalls.push({ connectionId, schema, table, rows });
+      if (fake.sampleMissing) return Promise.resolve(null);
+      return Promise.resolve(table === "messy" ? MESSY_SAMPLE.slice(0, rows) : []);
+    },
     describe() {
       if (fake.down) {
         return Promise.reject(new HttpError(502, "warehouse_service_unavailable", "Warehouse service unavailable: no response"));

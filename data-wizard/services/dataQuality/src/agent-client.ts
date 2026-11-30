@@ -1,11 +1,13 @@
 /**
  * Client for the agent service's session and chat API. One conversation is
  * one Inspector session: create it (`POST /agent/session` with
- * `persona: "inspector"`), open its chat WebSocket, send messages and collect
- * each reply until `done`, then cancel anything running, close the socket,
- * and delete the session.
+ * `persona: "inspector"` and a structured-output schema), open its chat
+ * WebSocket, send messages and collect each reply until `done` (with the
+ * run's usage, tool calls, and timing), then cancel anything running, close
+ * the socket, and delete the session.
  */
 import { HttpError } from "./http.ts";
+import type { OutputSchema } from "./output-schema.ts";
 import { getJson, type FetchFn } from "./upstream.ts";
 
 /** Raised when the caller's signal aborts a conversation step. */
@@ -16,17 +18,36 @@ export class ConversationAbortedError extends Error {
   }
 }
 
+/** Model usage for one reply, from the agent's `done` frame. */
+export interface ReplyUsage {
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** One reply and how it was produced. */
+export interface AgentReply {
+  /** The final output text. */
+  text: string;
+  /** Model usage, or `null` when the agent service didn't report it. */
+  usage: ReplyUsage | null;
+  /** Tool calls the agent made for this reply. */
+  toolCalls: number;
+  /** Milliseconds from sending the message to the first frame back. */
+  firstFrameMs: number | null;
+}
+
 /** An open Inspector conversation. */
 export interface AgentConversation {
   /**
    * Sends one message and waits for the agent's final answer.
    * @param text - Message text.
    * @param signal - Aborts the wait (a `cancel` is sent to the agent).
-   * @returns The final output text.
+   * @returns The final output with its usage, tool calls, and timing.
    * @throws {HttpError} `409 agent_not_configured`, `502` for agent errors or a closed socket.
    * @throws {ConversationAbortedError} When the signal aborts.
    */
-  send(text: string, signal: AbortSignal): Promise<string>;
+  send(text: string, signal: AbortSignal): Promise<AgentReply>;
   /** Cancels any running answer, closes the socket, and deletes the session. Never rejects. */
   close(): Promise<void>;
 }
@@ -39,10 +60,11 @@ export interface AgentClient {
    * Opens an Inspector conversation for a warehouse connection.
    * @param warehouseConnectionId - Connection to evaluate (its owner's key and model are used).
    * @param signal - Aborts the setup.
+   * @param outputSchema - Structured-output schema for the Inspector's replies (optional).
    * @throws {HttpError} `409 agent_not_configured`, `404`, `422`, or `502 agent_service_unavailable`.
    * @throws {ConversationAbortedError} When the signal aborts.
    */
-  startConversation(warehouseConnectionId: string, signal: AbortSignal): Promise<AgentConversation>;
+  startConversation(warehouseConnectionId: string, signal: AbortSignal, outputSchema?: OutputSchema): Promise<AgentConversation>;
 }
 
 /** Options for {@link createHttpAgentClient}. */
@@ -60,6 +82,7 @@ interface Frame {
   type: string;
   text?: string;
   finalOutput?: string;
+  usage?: unknown;
   error?: string;
   message?: string;
 }
@@ -92,6 +115,17 @@ function frameError(frame: Frame): HttpError {
 }
 
 /**
+ * Reads a `done` frame's usage, or `null` when it is missing or malformed.
+ * @param usage - The frame's `usage` field.
+ */
+function readUsage(usage: unknown): ReplyUsage | null {
+  const record = usage as Partial<Record<keyof ReplyUsage, unknown>> | null | undefined;
+  const { requests, inputTokens, outputTokens } = record ?? {};
+  if (typeof requests !== "number" || typeof inputTokens !== "number" || typeof outputTokens !== "number") return null;
+  return { requests, inputTokens, outputTokens };
+}
+
+/**
  * Creates the agent service client.
  * @param options - Base URL, timeout, optional fetch.
  */
@@ -103,15 +137,16 @@ export function createHttpAgentClient(options: HttpAgentClientOptions): AgentCli
    * Creates an Inspector session.
    * @param warehouseConnectionId - Connection.
    * @param signal - Abort signal.
+   * @param outputSchema - Structured-output schema, if any.
    * @returns The session id.
    */
-  async function createSession(warehouseConnectionId: string, signal: AbortSignal): Promise<string> {
+  async function createSession(warehouseConnectionId: string, signal: AbortSignal, outputSchema?: OutputSchema): Promise<string> {
     let response: Response;
     try {
       response = await fetchFn(`${base}/agent/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ warehouseConnectionId, persona: "inspector" }),
+        body: JSON.stringify({ warehouseConnectionId, persona: "inspector", ...(outputSchema ? { outputSchema } : {}) }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(options.timeoutMs)]),
       });
     } catch {
@@ -165,12 +200,19 @@ export function createHttpAgentClient(options: HttpAgentClientOptions): AgentCli
       }
     },
 
-    async startConversation(warehouseConnectionId, signal) {
-      const sessionId = await createSession(warehouseConnectionId, signal);
+    async startConversation(warehouseConnectionId, signal, outputSchema) {
+      const sessionId = await createSession(warehouseConnectionId, signal, outputSchema);
       const socket = new WebSocket(`${base.replace(/^http/, "ws")}/agent/session/${sessionId}/socket`);
 
       // The reply being waited for, if any.
-      let pending: { resolve: (text: string) => void; reject: (error: Error) => void; text: string } | null = null;
+      let pending: {
+        resolve: (reply: AgentReply) => void;
+        reject: (error: Error) => void;
+        text: string;
+        toolCalls: number;
+        sentAt: number;
+        firstFrameMs: number | null;
+      } | null = null;
       let closed = false;
       let opened = false;
       let readyResolve: (() => void) | null = null;
@@ -190,10 +232,17 @@ export function createHttpAgentClient(options: HttpAgentClientOptions): AgentCli
         }
         if (!pending) return;
         const current = pending;
+        current.firstFrameMs ??= performance.now() - current.sentAt;
         if (frame.type === "text-delta") current.text += frame.text ?? "";
+        else if (frame.type === "tool-call") current.toolCalls += 1;
         else if (frame.type === "done") {
           pending = null;
-          current.resolve(frame.finalOutput ?? current.text);
+          current.resolve({
+            text: frame.finalOutput ?? current.text,
+            usage: readUsage(frame.usage),
+            toolCalls: current.toolCalls,
+            firstFrameMs: current.firstFrameMs,
+          });
         } else if (frame.type === "error") {
           pending = null;
           current.reject(frameError(frame));
@@ -249,8 +298,8 @@ export function createHttpAgentClient(options: HttpAgentClientOptions): AgentCli
         send(text, sendSignal) {
           if (sendSignal.aborted) return Promise.reject(new ConversationAbortedError());
           if (closed) return Promise.reject(unavailable("the chat socket closed"));
-          return new Promise<string>((resolve, reject) => {
-            pending = { resolve, reject, text: "" };
+          return new Promise<AgentReply>((resolve, reject) => {
+            pending = { resolve, reject, text: "", toolCalls: 0, sentAt: performance.now(), firstFrameMs: null };
             sendSignal.addEventListener("abort", () => {
               if (!pending) return;
               pending = null;

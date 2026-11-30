@@ -3,8 +3,8 @@
  * agent service. See the "WebSocket chat protocol" section of the README.
  */
 
-/** Longest chat message a client may send. */
-export const MAX_MESSAGE_CHARS = 8000;
+/** Longest chat message a client may send (data quality prompts carry a data sample). */
+export const MAX_MESSAGE_CHARS = 32_000;
 
 /** Most characters of tool output put in a `tool-result` frame (the model gets all of it). */
 export const TOOL_RESULT_FRAME_MAX_CHARS = 2000;
@@ -18,6 +18,14 @@ export type ChatErrorCode =
   | "max_turns_exceeded"
   | "agent_error";
 
+/** Model usage for one run (all its model requests), sent on `done`. */
+export interface RunUsage {
+  /** Model requests (turns) made. */
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
 /** Frames the client sends. */
 export type ClientFrame = { type: "message"; text: string } | { type: "cancel" };
 
@@ -27,7 +35,7 @@ export type ServerFrame =
   | { type: "text-delta"; text: string }
   | { type: "tool-call"; callId: string; name: string; arguments: string }
   | { type: "tool-result"; callId: string; name: string; output: string }
-  | { type: "done"; finalOutput: string }
+  | { type: "done"; finalOutput: string; usage?: RunUsage }
   | { type: "cancelled" }
   | { type: "error"; error: ChatErrorCode; message: string };
 

@@ -29,7 +29,12 @@ describe("the agent conversation", () => {
     await settle();
     expect(service.agent.messages).toHaveLength(1);
     expect(service.agent.sessionsCreated).toEqual([
-      { id: expect.any(String) as string, warehouseConnectionId: CONNECTION.id, persona: "inspector" },
+      {
+        id: expect.any(String) as string,
+        warehouseConnectionId: CONNECTION.id,
+        persona: "inspector",
+        outputSchema: expect.objectContaining({ name: "data_quality_reply" }) as unknown,
+      },
     ]);
     expect(service.agent.sessionsDeleted).toEqual(service.agent.sessionsCreated.map((s) => s.id));
   });
@@ -113,8 +118,8 @@ describe("evaluate endpoints", () => {
     expect(body.columns).toHaveLength(1);
     expect(body.columns[0]).toMatchObject({ column: "remote_work", status: 1 });
     expect(body.columns[0]?.issues[0]).toMatchObject({ issueId: "boolean_as_text", name: "Boolean stored as text", weight: 1, status: "active", attributes: { values: ["TRUE", "FALSE"] } });
-    expect(service.agent.messages[0]).toContain('"remote_work"');
-    expect(service.agent.messages[0]).not.toContain('"email" (');
+    expect(service.agent.messages[0]).toContain('Check only these columns: "remote_work"');
+    expect(service.agent.sessionsCreated[0]?.outputSchema).toMatchObject({ name: "data_quality_reply" });
 
     const stored = await service.call("GET", `/data-quality/results/${CONNECTION.id}?schema=employee&table=messy`);
     expect((stored.body as { columns: unknown[] }).columns).toEqual([
@@ -196,5 +201,135 @@ describe("evaluate endpoints", () => {
     const result = await service.call("POST", "/data-quality/evaluate/table", TABLE);
     expect(result.status).toBe(502);
     expect(errorCode(result.body)).toBe("users_service_unavailable");
+  });
+});
+
+/**
+ * Reads the batch's column list from a prompt.
+ * @param text - Prompt text.
+ */
+const batchOf = (text: string): string => /Check only these columns: (.*)/.exec(text)?.[1] ?? "";
+
+/**
+ * Reads an outputSchema's column enum.
+ * @param schema - The outputSchema sent when the session was created.
+ */
+function enumOf(schema: unknown): unknown {
+  const root = (schema as { schema: { properties: { clean: { items: { enum: unknown } } } } }).schema;
+  return root.properties.clean.items.enum;
+}
+
+describe("speed-ups (speed-up plan)", () => {
+  test("the sample is fetched once and sent with both queries; the schema enum is the batch", async () => {
+    service.agent.script.push({ kind: "reply", text: ALL_CLEAN });
+    await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(service.warehouse.sampleCalls).toEqual([{ connectionId: CONNECTION.id, schema: "employee", table: "messy", rows: 20 }]);
+    const prompt = service.agent.messages[0] ?? "";
+    expect(prompt).toContain('["Active","ana@example.com","TRUE"]');
+    expect(prompt).toContain('FROM "employee"."messy" AS t');
+    expect(prompt).toContain("json_agg(");
+    expect(enumOf(service.agent.sessionsCreated[0]?.outputSchema)).toEqual(["status", "email", "remote_work"]);
+  });
+
+  test("a table wider than a batch runs one session per batch in parallel, merged and saved once", async () => {
+    await service.stop();
+    service = createTestService({ batchColumns: 2 });
+    service.agent.respond = (text) =>
+      batchOf(text).includes('"status"')
+        ? { kind: "reply", text: replyFor({ status: [{ issueId: "status_synonymous_values" }], email: [] }), delayMs: 50 }
+        : { kind: "reply", text: replyFor({ remote_work: [{ issueId: "boolean_as_text" }] }), delayMs: 50 };
+    const result = await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(result.status).toBe(200);
+    expect((result.body as EvaluationResult).columns.map((c) => [c.column, c.status])).toEqual([["status", 1.5], ["email", 0], ["remote_work", 1]]);
+    expect(service.agent.messages.map(batchOf).sort()).toEqual(['"remote_work"', '"status", "email"']);
+    expect(service.agent.sessionsCreated.map((s) => enumOf(s.outputSchema))).toContainEqual(["remote_work"]);
+    expect(service.agent.peakSockets).toBe(2);
+    expect(service.repository.saveCalls).toBe(1);
+    expect(service.warehouse.sampleCalls).toHaveLength(1);
+    await settle();
+    expect(service.agent.sessionsDeleted).toHaveLength(2);
+  });
+
+  test("each batch's prompt still shows the whole table's columns", async () => {
+    await service.stop();
+    service = createTestService({ batchColumns: 2 });
+    service.agent.respond = (text) =>
+      ({ kind: "reply", text: batchOf(text).includes('"status"') ? replyFor({ status: [], email: [] }) : replyFor({ remote_work: [] }) });
+    await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    for (const message of service.agent.messages) {
+      expect(message).toContain('"status" text');
+      expect(message).toContain('"remote_work" text');
+    }
+  });
+
+  test("DQ_CONCURRENCY=1 runs batches one at a time with the same result", async () => {
+    await service.stop();
+    service = createTestService({ batchColumns: 1, concurrency: 1 });
+    service.agent.respond = (text) => ({ kind: "reply", text: replyFor({ [JSON.parse(batchOf(text)) as string]: [] }), delayMs: 10 });
+    const result = await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect((result.body as EvaluationResult).columns.map((c) => c.column)).toEqual(["status", "email", "remote_work"]);
+    expect(service.agent.peakSockets).toBe(1);
+    expect(service.agent.sessionsCreated).toHaveLength(3);
+  });
+
+  test("one failing batch cancels the others: its error is returned, every session deleted, nothing saved", async () => {
+    await service.stop();
+    service = createTestService({ batchColumns: 2 });
+    service.agent.respond = (text) =>
+      batchOf(text).includes('"status"')
+        ? { kind: "hang" }
+        : { kind: "error", error: "invalid_api_key", message: "The model provider rejected your API key." };
+    const result = await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(result.status).toBe(502);
+    expect(errorCode(result.body)).toBe("agent_error");
+    await settle();
+    expect(service.agent.cancels).toBe(1);
+    expect(service.agent.sessionsDeleted).toHaveLength(2);
+    expect(service.repository.saveCalls).toBe(0);
+  });
+
+  test("a timeout across batches is 504; every session is deleted and nothing saved", async () => {
+    await service.stop();
+    service = createTestService({ batchColumns: 2, timeoutMs: 200 });
+    service.agent.respond = (text) =>
+      batchOf(text).includes('"status"') ? { kind: "reply", text: replyFor({ status: [], email: [] }) } : { kind: "hang" };
+    const result = await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(result.status).toBe(504);
+    await settle();
+    expect(service.agent.sessionsDeleted).toHaveLength(2);
+    expect(service.repository.saveCalls).toBe(0);
+  });
+
+  test("a table whose sample comes back 404 is 404 before any session", async () => {
+    service.warehouse.sampleMissing = true;
+    const result = await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(result.status).toBe(404);
+    expect(service.agent.sessionsCreated).toHaveLength(0);
+  });
+
+  test("logs one timing line per check with each batch's requests, tool calls, fixes, and tokens", async () => {
+    service.agent.script.push({ kind: "reply", text: "not json", toolCalls: 2 }, { kind: "reply", text: ALL_CLEAN });
+    await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(service.infos).toHaveLength(1);
+    const line = service.infos[0] ?? "";
+    expect(line).toContain("employee.messy");
+    expect(line).toContain("3 columns");
+    expect(line).toContain("1 batch");
+    expect(line).toContain("ok");
+    expect(line).toContain("3 requests");
+    expect(line).toContain("2 tool calls");
+    expect(line).toContain("1 fix");
+    expect(line).toContain("200 in / 40 out tokens");
+    expect(line).toMatch(/first frame \d/);
+  });
+
+  test("a failed check is logged with its error code; missing usage shows ?", async () => {
+    service.agent.script.push({ kind: "reply", text: ALL_CLEAN, omitUsage: true });
+    await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(service.infos[0]).toContain("? requests");
+
+    service.agent.script.push({ kind: "error", error: "agent_error", message: "boom" });
+    await service.call("POST", "/data-quality/evaluate/table", TABLE);
+    expect(service.infos[1]).toContain("failed (agent_error)");
   });
 });

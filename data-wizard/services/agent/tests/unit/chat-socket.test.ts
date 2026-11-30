@@ -1,6 +1,7 @@
 /** Tests for WebSocket chat with a scripted model (agent plan cases 26–35). */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { assistantMessage, functionCall, modelError, modelStreamResponder } from "@openai/agents/testing";
+import { MAX_MESSAGE_CHARS } from "../../src/chat/protocol.ts";
 import { call, createSession, isType, openChat, startHarness, TEST_ORIGIN, type Harness } from "../helpers/harness.ts";
 import { CONNECTION, LOREN_ID, SAM_CONNECTION } from "../helpers/fakes.ts";
 
@@ -71,7 +72,8 @@ describe("runs", () => {
     const chat = await openChat(harness, await createSession(harness, CONNECTION.id));
     chat.send({ type: "message", text: "Is movie.ratings ready?" });
     const done = await chat.waitFor(isType("done"));
-    expect(done).toEqual({ type: "done", finalOutput: "A fine table, apprentice." });
+    expect(done).toMatchObject({ type: "done", finalOutput: "A fine table, apprentice." });
+    expect((done as { usage?: { requests: number } }).usage?.requests).toBe(1);
     const text = chat.frames.flatMap((f) => (f.type === "text-delta" ? [f.text] : [])).join("");
     expect(text).toBe("A fine table, apprentice.");
     expect(harness.modelNames.at(-1)).toBe("gpt-5");
@@ -157,7 +159,7 @@ describe("runs", () => {
     ["bad JSON", "{nope"],
     ["an unknown type", { type: "shout" }],
     ["empty text", { type: "message", text: "" }],
-    ["8,001 characters", { type: "message", text: "x".repeat(8001) }],
+    ["one character over the limit", { type: "message", text: "x".repeat(MAX_MESSAGE_CHARS + 1) }],
   ])("32. %s gets invalid_message and the socket stays open", async (_label, frame) => {
     const chat = await openChat(harness, await createSession(harness, CONNECTION.id));
     await chat.waitFor(isType("ready"));

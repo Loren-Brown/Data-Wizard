@@ -10,8 +10,9 @@ info:
     developer machine, bound to 127.0.0.1.
 
     Checks a warehouse table or column for data quality issues. The agent
-    service's Inspector persona answers a fixed checklist with its warehouse
-    tools; findings are mapped to a fixed issue catalog, scored 0 (good) to 5
+    service's Inspector persona answers a fixed checklist. Each prompt carries
+    the table schema, a data sample, and two ready-made profiling queries, and
+    the reply format is enforced with structured output; findings are mapped to a fixed issue catalog, scored 0 (good) to 5
     (bad), and stored in `data-wizard` (`column_data_quality`,
     `column_quality_evaluation`). A re-check marks the column's earlier active
     issues `stale`.
@@ -51,9 +52,11 @@ paths:
       operationId: evaluateTable
       summary: Check every column of a table and store the results
       description: |
-        Waits for the agent (up to `DQ_TIMEOUT_MS`, default 120 s). One agent
-        session and one prompt cover all the table's columns (at most
-        `DQ_MAX_COLUMNS`). A failed or timed-out check stores nothing.
+        Waits for the agent (up to `DQ_TIMEOUT_MS`, default 120 s, shared by
+        all batches). The columns (at most `DQ_MAX_COLUMNS`) are split into
+        batches of `DQ_BATCH_COLUMNS`, each one agent session, run in parallel
+        (at most `DQ_CONCURRENCY` at once). All results are stored together;
+        if any batch fails or time runs out, nothing is stored.
       requestBody:
         required: true
         content:
