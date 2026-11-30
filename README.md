@@ -22,6 +22,17 @@ A no-code agentic web application for creating and managing data transforms.
 - Agent query sanitization
 - Agent warehouse user permission passthrough?
 
+## Plan Changes
+- Ditched Trino for home build transform solution
+    - Too much overhead for POC
+    - Inflexible
+
+## Things I would Do Differently
+- Create one passthrough data-wizard service to handle all app-facing interfaces
+    - Enables better user seurity in the future
+    - Easier for the web devs to parse and understand
+    - Abstracts the supporting services
+
 ## Known App Limitations
 - No real security (Local Dev Only)
     - Databases have a full trust model (No real sensitive data)
@@ -77,3 +88,4 @@ A no-code agentic web application for creating and managing data transforms.
 - [ ] Video Demo
 - [ ] Add video demo to App Landing Page
 - [ ] Finish Landing Page
+- [ ] Spell check documents

@@ -121,23 +121,23 @@ ES Lint
 - [x] Implmenet basic warehouse explorer app view
 
 ### Data Quality Service
-- [ ] Create data-quality service SPEC.md
-- [ ] Implement basic data-quality service API
-- [ ] Implmenet data-quality service test suite
-- [ ] Implmenet data-quality service frontend integration + test suite
-- [ ] Update 'Service Health' developer app view
-- [ ] Implmenet basic data quality checker in the warehouse explorer
+- [x] Create data-quality service SPEC.md
+- [x] Implement basic data-quality service API
+- [x] Implmenet data-quality service test suite
+- [x] Implmenet data-quality service frontend integration + test suite
+- [x] Update 'Service Health' developer app view
+- [x] Implmenet basic data quality checker in the warehouse explorer
 
-### Data Transform Service (Trino)
-- [ ] Create trino service SPEC.md
-- [ ] Implement basic trino service API
-- [ ] Implmenet trino service test suite
-- [ ] Implmenet trino service frontend integration + test suite
+### Data Transform Service ~~(Trino)~~
+- [ ] Create service SPEC.md
+- [ ] Implement basicservice API
+- [ ] Implmenet service test suite
+- [ ] Implmenet service frontend integration + test suite
 - [ ] Update 'Service Health' developer app view
-- [ ] Implmenet trino SQl function inspector view (Dev Only)
-- [ ] Implmenet trino SQl view inspector view (Dev Only)
+- [ ] Implmenet SQl function inspector view (Dev Only)
+- [ ] Implmenet SQl view inspector view (Dev Only)
 - [ ] Implmenet original vs transform app view (Likely toggle)
-- [ ] Implmenet trino config export button and service
+- [ ] Implmenet config export button and service
 
 ### Agent Service (BYOA)
 - [x] Create agent service SPEC.md
@@ -146,7 +146,7 @@ ES Lint
 - [x] Update 'Service Health' developer app view
 - [x] Add user config for Open AI key storrage
 - [ ] Add floating agent interface (chat window)
-- [ ] Update trino service with config validation and config CRUD for agent use
+- [ ] Update transform service with config validation and config CRUD for agent use
 - [ ] Massage prompt engineering to get workable transform results
 
 ### MCP Support
