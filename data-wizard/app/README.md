@@ -1,86 +1,90 @@
-# app/
+# Data Wizard App
 
-Data Wizard frontend: React + TypeScript, react-router for routing, Ant Design for all UI
-components. Built with Vite.
+The Data Wizard frontend: a TypeScript React app with React Router and Ant Design. Bun is the package manager, dev server, bundler and test runner.
 
-## Auth (POC)
-Fake login only. `/login` is a prefilled form (`loren.brown@realfakedomain.com` / `password`). Submitting
-any values always signs in as Loren Brown: `SessionProvider` stores that email under
-`localStorage` key `dw.session.email` and loads the user from `GET /api/user/users/:email`.
-Logout clears the key and returns to `/login`. Reloading the page restores the session.
+What works today:
+- Emulated sign-in (email lookup; the password is ignored)
+- App shell: sticky header with Home, Explorer and Status tabs, user settings on the right, sticky footer, and a hamburger drawer on mobile
+- User settings: dark mode, dev mode, Connections (warehouse connections, through the users service), Open AI Key form, Sign out
+- Landing page, a placeholder Explorer page, and a dev-mode-only Status page showing each service's health (polled every 5 seconds)
 
-The header's user `Avatar` (`UserOutlined` from `@ant-design/icons`) opens a `Dropdown` with
-Dark Mode and Dev Mode `Switch`es plus Logout. Both switches call
-`PUT /api/user/users/:email/preferences`. Dark Mode drives the root `ConfigProvider` between
-`theme.defaultAlgorithm` and `theme.darkAlgorithm`. Dev Mode shows or hides the Status nav and
-route (`/status` redirects home when Dev Mode is off).
+User data comes from the [users service](../services/users/README.md) and the `data-wizard` database. Set `PUBLIC_USE_MOCK_SERVICES=true` to use in-memory mocks instead, with no database or service needed.
 
-## Layout
-The app follows antd's **Header-Sider** layout:
-- A dark `Layout.Header` holds the title, the horizontal nav `Menu`, and the user avatar.
-- Home and Status are full-width content views: a `Card` directly in `Layout.Content`.
-- Warehouse Explorer uses the document-style section. A `Breadcrumb` sits above a white panel
-  (`Card` containing a nested `Layout`). In the panel, a light `Layout.Sider` lists the
-  warehouses as an inline `Menu`, and the content shows the selected warehouse.
-- `/login` is a full-screen centered card with no header.
+## Quick start
 
-## Ant Design conventions
-- `main.tsx` imports `antd/dist/reset.css`. antd 6 has no global reset, and the docs recommend
-  importing this one.
-- Layout comes from antd components (`Layout`, `Sider`, `Flex`, `Descriptions`, `Form`,
-  `Dropdown`, `Avatar`, `Switch`), not CSS.
-- Colors and spacing come from the antd theme: `ConfigProvider` (the dark algorithm for the
-  header title and for the user's dark-mode preference) and `theme.useToken()`. No hard-coded
-  values.
-- The app has no CSS files of its own. The remaining inline styles all follow antd's
-  Header-Sider example, because antd has no prop for them:
-  - `minHeight: "100vh"` on the root `Layout` and the login/loading flex wrappers.
-  - The flex row on `Layout.Header`.
-  - `flex: 1, minWidth: 0` on the header `Menu`, so items don't collapse into the "..." overflow.
-  - Token-based padding on the two `Layout.Content` areas.
-- Use the current antd 6 props, e.g. `Alert` `title` instead of the deprecated `message`.
+```sh
+./scripts/dev/frontend/setup.sh   # from the repo root
+./scripts/dev/frontend/run.sh     # http://localhost:3000
+```
+
+Start the database and the users service first (`./SETUP.sh`, then `./scripts/dev/services/users/run.sh`). Sign in as the default user, `loren.brown@data-wizard.demo`, with any password. The mock adds `analyst@data-wizard.demo` (dev mode off) and `engineer@data-wizard.demo` (dev mode on).
 
 ## Scripts
-| Command | Purpose |
-| --- | --- |
-| `bun run dev` | Vite dev server on `APP_PORT` (default `5173`). |
-| `bun run build` | Type-check (`tsc`) and produce `dist/`. |
-| `bun run test` | Component tests (`bun test`, happy-dom preloaded via `bunfig.toml`). |
 
-## Routes
-| Path | View |
-| --- | --- |
-| `/login` | Fake sign-in form (no header). Redirects to `/` when already logged in. |
-| `/` | Home: "Welcome, {firstName} {lastName}". Requires a session. |
-| `/warehouse` | Warehouse Explorer: sidebar `Menu` of all warehouses, each with a status dot. Every warehouse's status refreshes every 5s. The selected warehouse shows a `Breadcrumb`, its connection status and type (`Descriptions`), and a `Tree` of schemas and tables when online (an `Alert` when offline). |
-| `/status` | Service Status (Dev Mode only): antd `Table` of the five services' health (Healthy, Degraded with dependency errors, or Unreachable), refreshed every 5s. Hidden from the nav and redirected to `/` when Dev Mode is off. |
-| `*` | 404 result. |
+| Command | What it does |
+|---|---|
+| `bun run dev` | Dev server with hot reload (`src/server.ts`) |
+| `bun run build` | Clears `dist/` and builds a minified bundle into it |
+| `bun test` | Runs all tests |
+| `bun run lint` | ESLint (strict type-checked rules) |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun run check` | Typecheck, lint, then tests |
 
-Unauthenticated visits to any route except `/login` redirect to `/login`.
+## Configuration
 
-## Talking to services
-The Vite dev server proxies `/api/<service>/*` to each service (prefix stripped), so the app
-never makes cross-origin requests:
+`bun run dev` and `bun run build` load `.env.example` first and then `.env` (`--env-file=.env.example --env-file=.env`). A value is resolved in this order, first match wins:
 
-| Prefix | Target (`.env`) |
-| --- | --- |
-| `/api/agent` | `VITE_AGENT_URL` (`:4001`) |
-| `/api/trino` | `VITE_TRINO_SERVICE_URL` (`:4002`) |
-| `/api/user` | `VITE_USER_URL` (`:4003`) |
-| `/api/warehouse` | `VITE_WAREHOUSE_URL` (`:4004`) |
-| `/api/data-quality` | `VITE_DATA_QUALITY_URL` (`:4005`) |
+1. Shell environment (e.g. `APP_PORT=4000 bun run dev`)
+2. `.env`: your local overrides; git ignores it, and it can be missing
+3. `.env.example`: the committed defaults
+
+The dev scripts also create `.env` from `.env.example` if it is missing, so you have a file to edit. `bun test` loads only `.env.example` (`test/setup-env.ts`), never your `.env`, so tests behave the same on every machine.
+
+The code has no fallback values. If a variable is missing or invalid, the dev server and the app stop with an `EnvConfigError` naming it (see `src/env-errors.ts`).
+
+| Variable | `.env.example` value | Used by | Meaning |
+|---|---|---|---|
+| `APP_HOST` | `localhost` | dev server | Bind address |
+| `APP_PORT` | `3000` | dev server | Port |
+| `PUBLIC_USE_MOCK_SERVICES` | `false` | browser | `true` switches to the in-memory mocks |
+| `PUBLIC_USER_SERVICE_URL` | `http://localhost:4001` | browser | Users service base URL |
+
+Only `PUBLIC_*` variables reach the browser bundle (see `bunfig.toml` and the `build` script). [src/config.ts](src/config.ts) reads them and checks that each is set and valid.
 
 ## Structure
-| Path | Purpose |
-| --- | --- |
-| `src/main.tsx` | Mounts `AppRoutes` inside antd `App`, `BrowserRouter`, and `SessionProvider`. |
-| `src/session.tsx` | `SessionProvider` / `useSession`: localStorage session, user load, dark-mode updates. |
-| `src/App.tsx` | Route guards, themed `ConfigProvider`, header shell with user menu, and nested routes. |
-| `src/api.ts` | Health, warehouse, and user helpers (`fetchUser`, `updatePreferences`). |
-| `src/hooks/usePolling.ts` | `usePolling(fn, intervalMs, enabled)`: runs now, then on an interval; restarts when `fn` changes. |
-| `src/pages/*` | One component per route. Pages that poll accept `pollIntervalMs` (default 5000) for tests. |
-| `test/setup.ts` | Registers happy-dom globals for `bun test`. |
-| `test/fetch-mock.ts` | `mockFetch(routes)` (path or `METHOD path`), `userRoutes()`, and canned service responses. |
 
-## Tests
-See [plan.md](plan.md).
+```mermaid
+flowchart TD
+  main[main.tsx] --> providers[AppProviders]
+  providers --> session[SessionProvider]
+  session --> theme[ConfigProvider + antd App]
+  theme --> router[RouterProvider]
+  router --> guards[routing/guards]
+  guards --> layout[layout/AppLayout]
+  guards --> signin[views/sign-in]
+  layout --> views[views/*]
+  layout --> settings[components/user-settings-menu]
+  layout --> openaikey[components/open-ai-key-modal]
+  layout --> connections[components/connections-modal]
+  session --> client[services/user UserClient]
+```
+
+| Path | Contents | Docs |
+|---|---|---|
+| `src/main.tsx` | Browser entry point | |
+| `src/server.ts` | Bun dev server; serves `public/index.html` on every path | |
+| `src/AppProviders.tsx` | Session and theme providers | |
+| `src/config.ts` | Browser configuration | |
+| `src/router.tsx`, `src/routing/` | Route table and guards | [routing](src/routing/README.md) |
+| `src/layout/` | App shell | [layout](src/layout/README.md) |
+| `src/components/` | Custom components | [settings menu](src/components/user-settings-menu/README.md), [Open AI key form](src/components/open-ai-key-modal/README.md), [Connections](src/components/connections-modal/README.md) |
+| `src/views/` | One folder per page | [views](src/views/README.md) |
+| `src/state/` | Session context, storage, errors | |
+| `src/theme/` | Ant Design theme selection | |
+| `src/services/user/` | Users service integration | [users service client](src/services/user/README.md) |
+| `src/services/health/` | Health polling for the Status page | [service health](src/services/health/README.md) |
+| `test/` | Test setup and helpers | [tests](test/README.md) |
+
+## Dependencies
+
+All packages are listed with versions and approval status in [/DEPENDENCIES.md](../../DEPENDENCIES.md). Runtime: `react`, `react-dom`, `react-router`, `antd`, `@ant-design/icons`.
