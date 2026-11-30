@@ -82,7 +82,7 @@ ES Lint
     - [x] Landing View
     - [x] Login View (Fake)
     - [x] User Settings View
-    - [ ] Warehouse Explorer View
+    - [x] Warehouse Explorer View
     - [x] Service Health View (Dev)
     - [ ] Trino Confog Explorer View (Dev)
     - [ ] Warehouse Data Quality Indicators
@@ -113,12 +113,12 @@ ES Lint
 - [x] Implmenet user login view (fake)
 
 ### Warehouse Service
-- [ ] Create warehouse service SPEC.md
-- [ ] Implement basic warehouse service API
-- [ ] Implmenet warehouse service test suite
-- [ ] Implmenet warehouse service frontend integration + test suite
-- [ ] Update 'Service Health' developer app view
-- [ ] Implmenet basic warehouse explorer app view
+- [x] Create warehouse service SPEC.md
+- [x] Implement basic warehouse service API
+- [x] Implmenet warehouse service test suite
+- [x] Implmenet warehouse service frontend integration + test suite
+- [x] Update 'Service Health' developer app view
+- [x] Implmenet basic warehouse explorer app view
 
 ### Data Quality Service
 - [ ] Create data-quality service SPEC.md
