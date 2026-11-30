@@ -11,6 +11,8 @@ const VALID = {
   DB_USER: "admin",
   DB_PASSWORD: "password",
   DB_NAME: "data-wizard",
+  // 32 bytes of 0x01, base64.
+  AGENT_SETTINGS_ENCRYPTION_KEY: Buffer.from(new Uint8Array(32).fill(1)).toString("base64"),
 };
 
 /**
@@ -39,6 +41,7 @@ describe("loadConfig", () => {
         password: "password",
         database: "data-wizard",
       },
+      agentSettingsEncryptionKey: new Uint8Array(32).fill(1),
     });
   });
 
@@ -56,5 +59,15 @@ describe("loadConfig", () => {
     ["DB_PORT", "0"],
   ])("1. an invalid %s (%s) throws an error naming it", (name, value) => {
     expect(configError({ ...VALID, [name]: value })).toContain(`${name} must be a port number`);
+  });
+
+  test.each([
+    ["not base64", "not base64!"],
+    ["16 bytes", Buffer.from(new Uint8Array(16)).toString("base64")],
+    ["33 bytes", Buffer.from(new Uint8Array(33)).toString("base64")],
+  ])("3. an AGENT_SETTINGS_ENCRYPTION_KEY that is %s throws an error naming it", (_label, value) => {
+    expect(configError({ ...VALID, AGENT_SETTINGS_ENCRYPTION_KEY: value })).toContain(
+      "AGENT_SETTINGS_ENCRYPTION_KEY must be 32 bytes, base64-encoded",
+    );
   });
 });

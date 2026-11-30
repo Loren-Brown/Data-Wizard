@@ -5,10 +5,10 @@ The Data Wizard frontend: a TypeScript React app with React Router and Ant Desig
 What works today:
 - Emulated sign-in (email lookup; the password is ignored)
 - App shell: sticky header with Home, Explorer and Status tabs, user settings on the right, sticky footer, and a hamburger drawer on mobile
-- User settings: dark mode, dev mode, Connections (warehouse connections, through the users service), Open AI Key form, Sign out
+- User settings: dark mode, dev mode, Connections (warehouse connections, through the users service), Open AI Key form (model and key, saved encrypted by the users service), Sign out
 - Landing page, a Warehouse Explorer (pick a warehouse, browse schemas and tables, see columns, view sample rows), and a dev-mode-only Status page showing each service's health (polled every 5 seconds)
 
-User data comes from the [users service](../services/users/README.md) and the `data-wizard` database. Warehouse data comes from the [warehouse service](../services/warehouse/README.md). Set `PUBLIC_USE_MOCK_SERVICES=true` to use in-memory mocks instead, with no database or service needed.
+User data comes from the [users service](../services/users/README.md) and the `data-wizard` database. Warehouse data comes from the [warehouse service](../services/warehouse/README.md). The [agent service](../services/agent/README.md) is connected for its health check only (shown on the Status page); chat comes later. Set `PUBLIC_USE_MOCK_SERVICES=true` to use in-memory mocks instead, with no database or service needed.
 
 ## Quick start
 
@@ -17,7 +17,7 @@ User data comes from the [users service](../services/users/README.md) and the `d
 ./scripts/dev/frontend/run.sh     # http://localhost:3000
 ```
 
-Or set up and start everything at once from the repo root: `./SETUP.sh` (or `./SETUP.sh --start-only` to start without resetting the database). To start parts by hand, run the database and services first (`./scripts/dev/services/users/run.sh` and `./scripts/dev/services/warehouse/run.sh`). Sign in as the default user, `loren.brown@data-wizard.demo`, with any password. The mock adds `analyst@data-wizard.demo` (dev mode off) and `engineer@data-wizard.demo` (dev mode on).
+Or set up everything from the repo root with `./setup.sh` (this resets the database), then start everything with `./start.sh`. To start parts by hand, run the database and services first (`./scripts/dev/services/users/run.sh` and `./scripts/dev/services/warehouse/run.sh`). Sign in as the default user, `loren.brown@data-wizard.demo`, with any password. The mock adds `analyst@data-wizard.demo` (dev mode off) and `engineer@data-wizard.demo` (dev mode on).
 
 ## Scripts
 
@@ -38,7 +38,7 @@ Or set up and start everything at once from the repo root: `./SETUP.sh` (or `./S
 2. `.env`: your local overrides; git ignores it, and it can be missing
 3. `.env.example`: the committed defaults
 
-The dev scripts also create `.env` from `.env.example` if it is missing, so you have a file to edit. `bun test` loads only `.env.example` (`test/setup-env.ts`), never your `.env`, so tests behave the same on every machine.
+The dev scripts also create `.env` from `.env.example` if it is missing, so you have a file to edit. `bun test` loads only `.env.example` (`tests/helpers/setup-env.ts`), never your `.env`, so tests behave the same on every machine.
 
 The code has no fallback values. If a variable is missing or invalid, the dev server and the app stop with an `EnvConfigError` naming it (see `src/env-errors.ts`).
 
@@ -49,6 +49,7 @@ The code has no fallback values. If a variable is missing or invalid, the dev se
 | `PUBLIC_USE_MOCK_SERVICES` | `false` | browser | `true` switches to the in-memory mocks |
 | `PUBLIC_USER_SERVICE_URL` | `http://localhost:4001` | browser | Users service base URL |
 | `PUBLIC_WAREHOUSE_SERVICE_URL` | `http://localhost:4002` | browser | Warehouse service base URL |
+| `PUBLIC_AGENT_SERVICE_URL` | `http://localhost:4003` | browser | Agent service base URL |
 
 Only `PUBLIC_*` variables reach the browser bundle (see `bunfig.toml` and the `build` script). [src/config.ts](src/config.ts) reads them and checks that each is set and valid.
 
@@ -68,7 +69,7 @@ flowchart TD
   layout --> openaikey[components/open-ai-key-modal]
   layout --> connections[components/connections-modal]
   session --> client[services/user UserClient]
-  providers --> services[ServicesContext: UserClient + WarehouseClient]
+  providers --> services[ServicesContext: UserClient + WarehouseClient + AgentClient]
   services --> views
 ```
 
@@ -86,8 +87,9 @@ flowchart TD
 | `src/theme/` | Ant Design theme selection | |
 | `src/services/user/` | Users service integration | [users service client](src/services/user/README.md) |
 | `src/services/warehouse/` | Warehouse service integration | [warehouse service client](src/services/warehouse/README.md) |
+| `src/services/agent/` | Agent service integration (health only) | [agent service client](src/services/agent/README.md) |
 | `src/services/health/` | Health polling for the Status page | [service health](src/services/health/README.md) |
-| `test/` | Test setup and helpers | [tests](test/README.md) |
+| `tests/helpers/` | Shared test setup and helpers (test files live next to the code in `src/**/tests/`) | [tests](tests/README.md) |
 
 ## Dependencies
 

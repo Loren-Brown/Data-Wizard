@@ -7,7 +7,7 @@ import { UnknownUserError } from "../errors.ts";
 import { LEGACY_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../session-storage.ts";
 import { createMockUserClient } from "../../services/user/mock-user-client.ts";
 import type { UserClient } from "../../services/user/types.ts";
-import { ANALYST, captureRejection, LOREN, withUnavailableStorage } from "../../../test/helpers.tsx";
+import { ANALYST, captureRejection, LOREN, withUnavailableStorage } from "../../../tests/helpers/helpers.tsx";
 
 /** Latest context value, captured after each render so tests can call actions. */
 let session: SessionValue | undefined;

@@ -13,7 +13,7 @@ import {
   DEMO_WAREHOUSE,
 } from "../../../services/warehouse/mock-warehouse-client.ts";
 import type { Warehouse, WarehouseDescription } from "../../../services/warehouse/types.ts";
-import { ANALYST, LOREN, MOBILE_WIDTH, renderApp, setViewportWidth } from "../../../../test/helpers.tsx";
+import { ANALYST, LOREN, MOBILE_WIDTH, renderApp, setViewportWidth } from "../../../../tests/helpers/helpers.tsx";
 
 /** A second warehouse for Loren. */
 const STAGING: Warehouse = {
@@ -245,6 +245,10 @@ describe("ExplorerView: sample panel", () => {
     const tabList = screen.getByRole("tablist");
     const scroller = screen.getByRole("tabpanel").closest<HTMLElement>(".ant-tabs-body");
     expect(scroller?.style.overflow).toBe("auto");
+    // Without a bounded height the scroller grows with the table and never
+    // scrolls; it must fill antd's sized wrapper (.ant-tabs-body-holder).
+    expect(scroller?.style.height).toBe("100%");
+    expect(scroller?.parentElement?.classList.contains("ant-tabs-body-holder")).toBe(true);
     expect(scroller?.contains(tabList)).toBe(false);
     const cardBody = tabList.closest<HTMLElement>(".ant-card-body");
     expect(cardBody?.style.overflow).toBe("hidden");

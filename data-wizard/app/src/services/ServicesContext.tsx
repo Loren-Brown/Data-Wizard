@@ -4,6 +4,7 @@
  * created once in `main.tsx` (or injected by tests).
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import type { AgentClient } from "./agent/types.ts";
 import type { UserClient } from "./user/types.ts";
 import type { WarehouseClient } from "./warehouse/types.ts";
 
@@ -11,6 +12,7 @@ import type { WarehouseClient } from "./warehouse/types.ts";
 export interface ServiceClients {
   userClient: UserClient;
   warehouseClient: WarehouseClient;
+  agentClient: AgentClient;
 }
 
 const ServicesContext = createContext<ServiceClients | null>(null);
@@ -22,9 +24,13 @@ const ServicesContext = createContext<ServiceClients | null>(null);
 export function ServicesProvider({
   userClient,
   warehouseClient,
+  agentClient,
   children,
 }: ServiceClients & { children: ReactNode }): React.JSX.Element {
-  const value = useMemo(() => ({ userClient, warehouseClient }), [userClient, warehouseClient]);
+  const value = useMemo(
+    () => ({ userClient, warehouseClient, agentClient }),
+    [userClient, warehouseClient, agentClient],
+  );
   return <ServicesContext.Provider value={value}>{children}</ServicesContext.Provider>;
 }
 

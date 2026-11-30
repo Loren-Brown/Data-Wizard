@@ -115,11 +115,11 @@ bun test                   # both
 
 | Suite | Needs | Covers |
 |---|---|---|
-| `tests/unit/` | Nothing | Config; routing (literal routes beat `{userId}`), CORS, `404`/`405`, error format; every endpoint's status codes and validation (sample limit bounds, bad fields, unknown and unsupported connections, upstream failures); the users client against a stubbed `fetch`; `quoteIdentifier` and the Bun.sql error mapping; OpenAPI match. Uses fakes from `test/fakes.ts`. |
+| `tests/unit/` | Nothing | Config; routing (literal routes beat `{userId}`), CORS, `404`/`405`, error format; every endpoint's status codes and validation (sample limit bounds, bad fields, unknown and unsupported connections, upstream failures); the users client against a stubbed `fetch`; `quoteIdentifier` and the Bun.sql error mapping; OpenAPI match. Uses fakes from `tests/helpers/fakes.ts`. |
 | `tests/integration/sql-warehouse-gateway.test.ts` | Postgres container | The real catalog description of `demo-warehouse` (schemas, tables, types, primary keys, column order); samples and value types; SQL-injection and case-mismatch names return not found; writes fail in the read-only transaction; unreachable host and unknown database map to `warehouse_unavailable` |
 | `tests/integration/server.test.ts` | Postgres container + users service | Health, list, describe, and sample through `Bun.serve` on a random port; CORS preflight |
 
-Integration tests only read; they never modify the warehouse or touch the container. Each suite fails fast with a message saying what to start. `test/setup-env.ts` loads `.env.example`, never your `.env`.
+Integration tests only read; they never modify the warehouse or touch the container. Each suite fails fast with a message saying what to start. `tests/helpers/setup-env.ts` loads `.env.example`, never your `.env`.
 
 ## Dependencies
 

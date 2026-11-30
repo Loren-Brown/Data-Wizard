@@ -51,6 +51,28 @@ export interface Connection extends ConnectionCreate {
   id: string;
 }
 
+/**
+ * A user's agent settings. The API key itself is never returned: only
+ * whether one is saved and its last 4 characters.
+ */
+export interface AgentSettings {
+  userId: string;
+  /** Model ID, or `null` when nothing is saved. */
+  model: string | null;
+  hasApiKey: boolean;
+  /** Last 4 characters of the saved key, or `null`. */
+  apiKeyHint: string | null;
+  /** ISO timestamp of the last save, or `null`. */
+  updatedAt: string | null;
+}
+
+/** Input for saving agent settings. */
+export interface AgentSettingsUpdate {
+  model: string;
+  /** New key. Left out (or blank) keeps the saved key. */
+  apiKey?: string;
+}
+
 /** Result of the users service health check. Never thrown: an unreachable service is `unavailable`. */
 export interface UserServiceHealth {
   status: "ok" | "unavailable";
@@ -96,4 +118,16 @@ export interface UserClient {
 
   /** Deletes a connection. @returns `true` if deleted, `false` if it did not exist. */
   deleteConnection(id: string): Promise<boolean>;
+
+  /** Returns a user's agent settings (no key). @throws When the user does not exist. */
+  getAgentSettings(userId: string): Promise<AgentSettings>;
+
+  /**
+   * Saves the model and, when given, a new API key (stored encrypted by the service).
+   * @throws When the user does not exist, a field is invalid, or no key is saved and none is given.
+   */
+  saveAgentSettings(userId: string, update: AgentSettingsUpdate): Promise<AgentSettings>;
+
+  /** Removes the saved API key; the model is kept. @throws When the user does not exist. */
+  removeAgentApiKey(userId: string): Promise<void>;
 }

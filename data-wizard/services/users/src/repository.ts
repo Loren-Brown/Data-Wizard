@@ -4,11 +4,13 @@
  * unit tests use an in-memory version.
  */
 import type {
+  AgentSettingsWrite,
   Connection,
   ConnectionCreate,
   ConnectionFields,
   Preferences,
   PreferencesUpdate,
+  StoredAgentSettings,
   User,
 } from "./types.ts";
 
@@ -80,4 +82,28 @@ export interface UsersRepository {
    * @returns `true` if a connection was deleted, `false` if none existed.
    */
   deleteConnection(id: string): Promise<boolean>;
+
+  /**
+   * Returns a user's stored agent settings.
+   * @param userId - User UUID.
+   * @returns The settings (key still encrypted), or `null` when none are saved.
+   */
+  getAgentSettings(userId: string): Promise<StoredAgentSettings | null>;
+
+  /**
+   * Creates or updates a user's agent settings. When `apiKey` is left out the
+   * stored key is kept. The user must exist.
+   * @param userId - User UUID.
+   * @param write - Model and, optionally, the new encrypted key and its hint.
+   * @returns The stored settings.
+   * @throws {HttpError} `404` when the user does not exist.
+   */
+  saveAgentSettings(userId: string, write: AgentSettingsWrite): Promise<StoredAgentSettings>;
+
+  /**
+   * Removes a user's saved key, keeping the model. Does nothing when no
+   * settings are saved.
+   * @param userId - User UUID.
+   */
+  clearAgentApiKey(userId: string): Promise<void>;
 }

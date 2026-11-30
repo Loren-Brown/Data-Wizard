@@ -7,7 +7,7 @@ import type { Server } from "bun";
 import { createApp } from "../../src/app.ts";
 import { createSqlWarehouseGateway } from "../../src/sql-warehouse-gateway.ts";
 import { createHttpUsersClient } from "../../src/users-client.ts";
-import { config, LOREN_ID, requireUsersService, requireWarehouse } from "../../test/integration-helpers.ts";
+import { config, LOREN_ID, requireUsersService, requireWarehouse } from "../helpers/integration-helpers.ts";
 
 const warehouses = createSqlWarehouseGateway(config.warehouse);
 let server: Server<undefined> | undefined;

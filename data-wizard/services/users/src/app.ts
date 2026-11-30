@@ -3,6 +3,7 @@
  * and error handling. `server.ts` passes `handle` to Bun.serve; tests call it
  * directly.
  */
+import * as agentSettings from "./handlers/agent-settings.ts";
 import * as connections from "./handlers/connections.ts";
 import { getHealth } from "./handlers/health.ts";
 import * as preferences from "./handlers/preferences.ts";
@@ -10,6 +11,7 @@ import type { Handler } from "./handlers/types.ts";
 import { getUserByEmail } from "./handlers/user.ts";
 import { corsHeaders, errorBody, HttpError, respond } from "./http.ts";
 import type { UsersRepository } from "./repository.ts";
+import type { SecretBox } from "./secret-box.ts";
 
 /** HTTP methods used by the routes. */
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
@@ -32,11 +34,17 @@ export const ROUTES: readonly Route[] = [
   { method: "GET", path: "/users/connection/{connectionId}", handler: connections.getConnection },
   { method: "PUT", path: "/users/connection/{connectionId}", handler: connections.updateConnection },
   { method: "DELETE", path: "/users/connection/{connectionId}", handler: connections.deleteConnection },
+  { method: "GET", path: "/users/agent-settings/{userId}", handler: agentSettings.getAgentSettings },
+  { method: "PUT", path: "/users/agent-settings/{userId}", handler: agentSettings.saveAgentSettings },
+  { method: "DELETE", path: "/users/agent-settings/{userId}/api-key", handler: agentSettings.removeAgentApiKey },
+  { method: "GET", path: "/users/agent-settings/{userId}/secret", handler: agentSettings.getAgentSecret },
 ];
 
 /** Options for {@link createApp}. */
 export interface AppOptions {
   repository: UsersRepository;
+  /** Encrypts and decrypts saved agent API keys. */
+  secretBox: SecretBox;
   /** Browser origin allowed by CORS. */
   corsOrigin: string;
   /** Called with unexpected (non-HttpError) errors. Defaults to `console.error`. */
@@ -117,6 +125,7 @@ export function createApp(options: AppOptions): App {
         params: match.params,
         request,
         repository: options.repository,
+        secretBox: options.secretBox,
       });
       return respond(result.status, result.body, cors);
     } catch (error) {

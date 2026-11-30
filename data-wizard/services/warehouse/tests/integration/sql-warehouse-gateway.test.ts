@@ -4,7 +4,7 @@ import { SQL } from "bun";
 import { HttpError } from "../../src/http.ts";
 import { createSqlWarehouseGateway, runReadOnly } from "../../src/sql-warehouse-gateway.ts";
 import type { Schema, Table } from "../../src/types.ts";
-import { config, DEMO_ADDRESS, requireWarehouse } from "../../test/integration-helpers.ts";
+import { config, DEMO_ADDRESS, requireWarehouse } from "../helpers/integration-helpers.ts";
 
 const gateway = createSqlWarehouseGateway(config.warehouse);
 

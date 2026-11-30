@@ -12,4 +12,5 @@ Services within `./data-wizard/services/`
 - Each service should have it's own test suite directory and tests
 - Each service must have a health check endpoint
 - Each service must have it's own developer run scripts in `./scripts/dev/services`
-- Each service's `setup.sh` must be added to `STEPS` in the root `SETUP.sh`, in dependency order (after databases, before the frontend), in the same change that adds the script. `SETUP.sh` refuses to run while any `scripts/dev/**/setup.sh` is missing from `STEPS`.
+- Each service's `setup.sh` must be added to `STEPS` in the root `setup.sh`, in dependency order (after databases, before the frontend), in the same change that adds the script. `setup.sh` refuses to run while any `scripts/dev/**/setup.sh` is missing from `STEPS`.
+- Each service's `run.sh` must be added to `SERVICES` in the root `start.sh`, in start order, in the same change that adds the script. `start.sh` refuses to run while any `scripts/dev/**/run.sh` is missing from `SERVICES` or `FRONTEND_RUN`.

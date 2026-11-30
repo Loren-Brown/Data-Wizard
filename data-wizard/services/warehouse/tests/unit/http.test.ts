@@ -1,6 +1,6 @@
 /** Tests for routing, CORS, and error handling (plan cases 2–4). */
 import { describe, expect, test } from "bun:test";
-import { createTestApp, errorCode, TEST_ORIGIN } from "../../test/http-helpers.ts";
+import { createTestApp, errorCode, TEST_ORIGIN } from "../helpers/http-helpers.ts";
 
 describe("HTTP basics", () => {
   test("2. responses are JSON with CORS headers for the configured origin", async () => {

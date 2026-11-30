@@ -254,10 +254,12 @@ function SampleViewer({
       }
     >
       <Tabs
-        // Fill the card body; the tab bar keeps its height and the content
-        // holder takes the rest and scrolls on its own.
+        // Fill the card body. antd sizes the tab content's wrapper
+        // (.ant-tabs-body-holder: flex auto, min-height 0) but has no style hook
+        // for it, so the inner .ant-tabs-body (`styles.body`) fills it with
+        // height 100% and scrolls; the tab bar stays pinned above it.
         style={{ flex: 1, minHeight: 0 }}
-        styles={{ body: { minHeight: 0, overflow: "auto" } }}
+        styles={{ body: { height: "100%", overflow: "auto" } }}
         items={[
           {
             key: "sample",

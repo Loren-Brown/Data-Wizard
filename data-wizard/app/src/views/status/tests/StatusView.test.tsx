@@ -4,7 +4,8 @@ import { screen, within } from "@testing-library/react";
 import { HEALTH_POLL_INTERVAL_MS } from "../../../services/health/useServiceHealth.ts";
 import { createMockUserClient } from "../../../services/user/mock-user-client.ts";
 import { createMockWarehouseClient } from "../../../services/warehouse/mock-warehouse-client.ts";
-import { ENGINEER, renderApp } from "../../../../test/helpers.tsx";
+import { createMockAgentClient } from "../../../services/agent/mock-agent-client.ts";
+import { ENGINEER, renderApp } from "../../../../tests/helpers/helpers.tsx";
 
 /**
  * Returns a service's line.
@@ -80,6 +81,32 @@ describe("StatusView", () => {
     expect(screen.queryAllByText("Warehouse service is unavailable")).toHaveLength(1);
     expect(await within(await usersRow()).findByText("Healthy")).toBeTruthy();
     expect(screen.queryByText("Users service is unavailable")).toBeNull();
+  });
+
+  test("lists the agent service with its users and warehouse service dependencies", async () => {
+    renderApp({ route: "/status", signedInAs: ENGINEER });
+    const row = await serviceRow("Agent service");
+    expect(await within(row).findByText("Healthy")).toBeTruthy();
+    expect(within(row).getByText("Users service: ok")).toBeTruthy();
+    expect(within(row).getByText("Warehouse service: ok")).toBeTruthy();
+    expect(dotStatus(row)).toBe("ant-badge-status-success");
+  });
+
+  test("an agent outage shows one toast and leaves the other services healthy", async () => {
+    const agentClient = createMockAgentClient();
+    spyOn(agentClient, "checkHealth").mockResolvedValue({
+      status: "unavailable",
+      usersService: "unknown",
+      warehouseService: "unknown",
+    });
+    renderApp({ route: "/status", signedInAs: ENGINEER, agentClient });
+    const row = await serviceRow("Agent service");
+    expect(await within(row).findByText("Unavailable")).toBeTruthy();
+    expect(within(row).getByText("Warehouse service: unknown")).toBeTruthy();
+    expect(dotStatus(row)).toBe("ant-badge-status-error");
+    expect(await screen.findByText("Agent service is unavailable")).toBeTruthy();
+    expect(screen.queryAllByText("Agent service is unavailable")).toHaveLength(1);
+    expect(await within(await serviceRow("Warehouse service")).findByText("Healthy")).toBeTruthy();
   });
 
   test("has no page title (the tab already names the view)", async () => {

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { UserServiceError } from "../../../services/user/http-user-client.ts";
 import { createMockUserClient, DEMO_CONNECTION_SEED } from "../../../services/user/mock-user-client.ts";
 import type { UserClient } from "../../../services/user/types.ts";
-import { ANALYST, LOREN, renderApp } from "../../../../test/helpers.tsx";
+import { ANALYST, LOREN, renderApp } from "../../../../tests/helpers/helpers.tsx";
 import type { SeedUser } from "../../../services/user/mock-user-client.ts";
 
 /**

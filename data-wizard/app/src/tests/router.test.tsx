@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ANALYST, ENGINEER, renderApp } from "../../test/helpers.tsx";
+import { ANALYST, ENGINEER, renderApp } from "../../tests/helpers/helpers.tsx";
 
 describe("router guards", () => {
   test.each(["/", "/explorer", "/status"])(

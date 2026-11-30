@@ -183,6 +183,15 @@ describe("data-wizard schema", () => {
       ["environment", "text"],
       ["address", "text"],
     ]);
+    expect(await columns(app, "public", "agent_settings")).toEqual([
+      ["uuid", "uuid"],
+      ["user_id", "uuid"],
+      ["model", "text"],
+      ["api_key_ciphertext", "bytea"],
+      ["api_key_iv", "bytea"],
+      ["api_key_hint", "text"],
+      ["updated_at", "timestamp with time zone"],
+    ]);
   });
 
   test("6. a user inserted without a uuid gets one generated", async () => {
@@ -214,6 +223,23 @@ describe("data-wizard schema", () => {
     expect(error.message).toMatch(/check constraint/i);
   });
 
+  test("8b. a second agent_settings row for the same user is rejected", async () => {
+    await inRollback(app, async (tx) => {
+      await tx`INSERT INTO agent_settings (user_id, model) VALUES (${LOREN_ID}, 'gpt-5')`;
+      const error = await rejection(tx`INSERT INTO agent_settings (user_id, model) VALUES (${LOREN_ID}, 'gpt-5-mini')`);
+      expect(error.message).toMatch(/duplicate key/i);
+    });
+  });
+
+  test("8c. an agent key ciphertext without an IV (or the reverse) is rejected", async () => {
+    const withoutIv = await rejection(app`
+      INSERT INTO agent_settings (user_id, model, api_key_ciphertext) VALUES (${LOREN_ID}, 'gpt-5', '\\x00'::bytea)`);
+    expect(withoutIv.message).toMatch(/check constraint/i);
+    const withoutCiphertext = await rejection(app`
+      INSERT INTO agent_settings (user_id, model, api_key_iv) VALUES (${LOREN_ID}, 'gpt-5', '\\x00'::bytea)`);
+    expect(withoutCiphertext.message).toMatch(/check constraint/i);
+  });
+
   test("9. deleting a user deletes their preferences and connections", async () => {
     await inRollback(app, async (tx) => {
       await tx`DELETE FROM users WHERE uuid = ${LOREN_ID}`;
@@ -223,6 +249,16 @@ describe("data-wizard schema", () => {
         SELECT count(*)::int AS count FROM warehouse_connections WHERE user_id = ${LOREN_ID}`;
       expect(prefs?.count).toBe(0);
       expect(conns?.count).toBe(0);
+    });
+  });
+
+  test("9a. deleting a user deletes their agent settings", async () => {
+    await inRollback(app, async (tx) => {
+      await tx`INSERT INTO agent_settings (user_id, model) VALUES (${LOREN_ID}, 'gpt-5')`;
+      await tx`DELETE FROM users WHERE uuid = ${LOREN_ID}`;
+      const [settings]: { count: number }[] = await tx`
+        SELECT count(*)::int AS count FROM agent_settings WHERE user_id = ${LOREN_ID}`;
+      expect(settings?.count).toBe(0);
     });
   });
 });

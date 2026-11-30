@@ -8,6 +8,7 @@
  */
 import { DEFAULT_USER_EMAIL } from "./default-user.ts";
 import type {
+  AgentSettings,
   Connection,
   Preferences,
   User,
@@ -83,6 +84,27 @@ export function createMockUserClient(seed: readonly SeedUser[] = SEED_USERS): Us
       : [],
   );
 
+  // The mock keeps the key in memory like the service keeps it encrypted:
+  // it is never returned, only its hint.
+  const agentSettings = new Map<string, { model: string; apiKey: string | null; updatedAt: string }>();
+
+  /**
+   * Builds the public view of a user's agent settings.
+   * @param userId - User UUID.
+   */
+  const publicAgentSettings = (userId: string): AgentSettings => {
+    const stored = agentSettings.get(userId);
+    const apiKey = stored?.apiKey ?? null;
+    return {
+      userId,
+      model: stored?.model ?? null,
+      hasApiKey: apiKey !== null,
+      // Same rule as the service: keys shorter than 12 characters get no hint.
+      apiKeyHint: apiKey !== null && apiKey.length >= 12 ? apiKey.slice(-4) : null,
+      updatedAt: stored?.updatedAt ?? null,
+    };
+  };
+
   /**
    * Returns the user id or rejects when the user is unknown.
    * @param userId - User UUID.
@@ -155,6 +177,33 @@ export function createMockUserClient(seed: readonly SeedUser[] = SEED_USERS): Us
 
     deleteConnection(id) {
       return Promise.resolve(connections.delete(id));
+    },
+
+    getAgentSettings(userId) {
+      return Promise.resolve().then(() => publicAgentSettings(requireUser(userId)));
+    },
+
+    saveAgentSettings(userId, update) {
+      return Promise.resolve().then(() => {
+        requireUser(userId);
+        const newKey = update.apiKey?.trim() ?? "";
+        const savedKey = agentSettings.get(userId)?.apiKey ?? null;
+        if (newKey === "" && savedKey === null) throw new Error("apiKey is required when no key is saved");
+        agentSettings.set(userId, {
+          model: update.model.trim(),
+          apiKey: newKey === "" ? savedKey : newKey,
+          updatedAt: new Date().toISOString(),
+        });
+        return publicAgentSettings(userId);
+      });
+    },
+
+    removeAgentApiKey(userId) {
+      return Promise.resolve().then(() => {
+        requireUser(userId);
+        const stored = agentSettings.get(userId);
+        if (stored) agentSettings.set(userId, { ...stored, apiKey: null });
+      });
     },
   };
 }

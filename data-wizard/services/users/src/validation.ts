@@ -5,6 +5,7 @@
 import { HttpError } from "./http.ts";
 import {
   ENVIRONMENTS,
+  type AgentSettingsUpdate,
   type ConnectionCreate,
   type ConnectionFields,
   type Environment,
@@ -13,6 +14,10 @@ import {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Model IDs: OpenAI and OpenRouter style, e.g. `gpt-5` or `openai/gpt-5.1:latest`. */
+const MODEL_PATTERN = /^[A-Za-z0-9._:/-]+$/;
+const MODEL_MAX_LENGTH = 100;
+const API_KEY_MAX_LENGTH = 512;
 
 /**
  * Checks that a path parameter is a UUID.
@@ -144,4 +149,32 @@ export function parseConnectionCreate(body: unknown): ConnectionCreate {
   const fields = parseFields(object);
   rejectUnknownFields(object, ["userId", "name", "environment", "address"]);
   return { userId: userId.toLowerCase(), ...fields };
+}
+
+/**
+ * Validates the body of `PUT /users/agent-settings/{userId}`. Surrounding
+ * whitespace is trimmed from both fields.
+ * @param body - Parsed JSON.
+ * @returns The model and, when given, the new API key.
+ */
+export function parseAgentSettingsUpdate(body: unknown): AgentSettingsUpdate {
+  const object = requireObject(body);
+  rejectUnknownFields(object, ["model", "apiKey"]);
+
+  const rawModel = object.model;
+  const model = typeof rawModel === "string" ? rawModel.trim() : "";
+  if (model === "" || model.length > MODEL_MAX_LENGTH || !MODEL_PATTERN.test(model)) {
+    throw invalid(
+      `model must be 1-${String(MODEL_MAX_LENGTH)} characters of letters, digits, and . _ : / -`,
+      "model",
+    );
+  }
+
+  const rawKey = object.apiKey;
+  if (rawKey === undefined) return { model };
+  const apiKey = typeof rawKey === "string" ? rawKey.trim() : "";
+  if (apiKey === "" || apiKey.length > API_KEY_MAX_LENGTH || /\s/.test(apiKey)) {
+    throw invalid(`apiKey must be 1-${String(API_KEY_MAX_LENGTH)} characters with no spaces`, "apiKey");
+  }
+  return { model, apiKey };
 }

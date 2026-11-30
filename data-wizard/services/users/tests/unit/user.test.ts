@@ -1,7 +1,7 @@
 /** Tests for GET /users/user/{email} (plan case 8). */
 import { describe, expect, test } from "bun:test";
-import { createTestApp, errorCode } from "../../test/http-helpers.ts";
-import { LOREN, SAM } from "../../test/in-memory-repository.ts";
+import { createTestApp, errorCode } from "../helpers/http-helpers.ts";
+import { LOREN, SAM } from "../helpers/in-memory-repository.ts";
 
 describe("GET /users/user/{email}", () => {
   test("8. returns the user, including userId", async () => {

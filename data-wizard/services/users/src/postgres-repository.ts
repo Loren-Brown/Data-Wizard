@@ -7,7 +7,7 @@ import { SQL } from "bun";
 import type { DatabaseConfig } from "./config.ts";
 import { HttpError, notFound } from "./http.ts";
 import type { UsersRepository } from "./repository.ts";
-import type { Connection, Environment, Preferences, User } from "./types.ts";
+import type { Connection, EncryptedSecret, Environment, Preferences, StoredAgentSettings, User } from "./types.ts";
 
 /** Repository plus a way to close its connection pool. */
 export interface PostgresRepository extends UsersRepository {
@@ -35,6 +35,15 @@ interface ConnectionRow {
   address: string;
 }
 
+interface AgentSettingsRow {
+  user_id: string;
+  model: string;
+  api_key_ciphertext: Uint8Array | null;
+  api_key_iv: Uint8Array | null;
+  api_key_hint: string | null;
+  updated_at: Date;
+}
+
 /** Converts a users row to a User. */
 const toUser = (row: UserRow): User => ({
   userId: row.uuid,
@@ -58,6 +67,22 @@ const toConnection = (row: ConnectionRow): Connection => ({
   environment: row.environment,
   address: row.address,
 });
+
+/** Converts an agent_settings row to StoredAgentSettings. */
+function toAgentSettings(row: AgentSettingsRow): StoredAgentSettings {
+  // The table's CHECK guarantees both columns are set or both are null.
+  const apiKey: EncryptedSecret | null =
+    row.api_key_ciphertext && row.api_key_iv
+      ? { ciphertext: new Uint8Array(row.api_key_ciphertext), iv: new Uint8Array(row.api_key_iv) }
+      : null;
+  return {
+    userId: row.user_id,
+    model: row.model,
+    apiKey,
+    apiKeyHint: row.api_key_hint,
+    updatedAt: row.updated_at.toISOString(),
+  };
+}
 
 /** Postgres SQLSTATE codes this repository translates. */
 const CHECK_VIOLATION = "23514";
@@ -185,6 +210,48 @@ export function createPostgresRepository(database: DatabaseConfig): PostgresRepo
       const rows = (await sql`
         DELETE FROM warehouse_connections WHERE uuid = ${id} RETURNING uuid`) as unknown[];
       return rows.length > 0;
+    },
+
+    async getAgentSettings(userId) {
+      const rows = (await sql`
+        SELECT user_id, model, api_key_ciphertext, api_key_iv, api_key_hint, updated_at
+        FROM agent_settings WHERE user_id = ${userId}`) as AgentSettingsRow[];
+      const [row] = rows;
+      return row ? toAgentSettings(row) : null;
+    },
+
+    async saveAgentSettings(userId, write) {
+      // When no new key is given, the stored key columns are kept as they are.
+      const replaceKey = write.apiKey !== undefined;
+      const ciphertext = write.apiKey ? Buffer.from(write.apiKey.secret.ciphertext) : null;
+      const iv = write.apiKey ? Buffer.from(write.apiKey.secret.iv) : null;
+      const hint = write.apiKey?.hint ?? null;
+      const rows = await translateConstraintErrors(
+        async () =>
+          (await sql`
+            INSERT INTO agent_settings (user_id, model, api_key_ciphertext, api_key_iv, api_key_hint)
+            VALUES (${userId}, ${write.model}, ${ciphertext}::bytea, ${iv}::bytea, ${hint}::text)
+            ON CONFLICT (user_id) DO UPDATE SET
+              model = EXCLUDED.model,
+              api_key_ciphertext = CASE WHEN ${replaceKey}::boolean
+                THEN EXCLUDED.api_key_ciphertext ELSE agent_settings.api_key_ciphertext END,
+              api_key_iv = CASE WHEN ${replaceKey}::boolean
+                THEN EXCLUDED.api_key_iv ELSE agent_settings.api_key_iv END,
+              api_key_hint = CASE WHEN ${replaceKey}::boolean
+                THEN EXCLUDED.api_key_hint ELSE agent_settings.api_key_hint END,
+              updated_at = now()
+            RETURNING user_id, model, api_key_ciphertext, api_key_iv, api_key_hint, updated_at`) as AgentSettingsRow[],
+      );
+      const [row] = rows;
+      if (!row) throw new Error("Upsert returned no row");
+      return toAgentSettings(row);
+    },
+
+    async clearAgentApiKey(userId) {
+      await sql`
+        UPDATE agent_settings
+        SET api_key_ciphertext = NULL, api_key_iv = NULL, api_key_hint = NULL, updated_at = now()
+        WHERE user_id = ${userId}`;
     },
 
     async close() {

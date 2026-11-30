@@ -8,7 +8,7 @@ import {
   MOBILE_WIDTH,
   renderApp,
   setViewportWidth,
-} from "../../../test/helpers.tsx";
+} from "../../../tests/helpers/helpers.tsx";
 
 /** Returns the primary navigation landmark. */
 function nav(): HTMLElement {

@@ -4,7 +4,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { describeDependencies, useServiceHealth } from "../useServiceHealth.ts";
 import { createMockUserClient } from "../../user/mock-user-client.ts";
 import type { UserServiceHealth } from "../../user/types.ts";
-import { renderWithProviders } from "../../../../test/helpers.tsx";
+import { renderWithProviders } from "../../../../tests/helpers/helpers.tsx";
 
 const OK: UserServiceHealth = { status: "ok", database: "ok" };
 const DOWN: UserServiceHealth = { status: "unavailable", database: "unreachable" };

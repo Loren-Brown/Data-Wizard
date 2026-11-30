@@ -1,0 +1,335 @@
+openapi: 3.1.0
+info:
+  title: Data Wizard Agent Service
+  version: 0.1.0
+  description: |
+    Gandolf, a data-readiness agent built with the OpenAI Agents SDK. Models
+    are reached through an OpenAI-compatible Chat Completions API (OpenRouter
+    by default), using each user's saved key and model from the users service.
+
+    **POC / dev only: there is no authentication.** Keep the service on 127.0.0.1.
+    Errors look like `{ "error": { "code", "message", "field"? } }`. Every
+    response carries CORS headers for `CORS_ORIGIN`, and `OPTIONS` returns `204`.
+
+    Chat runs over a WebSocket (`GET /agent/session/{sessionId}/socket`); its
+    frames are the `ClientFrame` and `ServerFrame` schemas below.
+servers:
+  - url: http://localhost:4003
+    description: Local development
+
+tags:
+  - name: health
+  - name: sessions
+  - name: chat
+  - name: internal
+
+paths:
+  /agent/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Service health
+      description: 200 when the users and warehouse services answer, otherwise 503. Never calls the model API.
+      responses:
+        "200":
+          description: Healthy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: A dependency is unreachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /agent/session:
+    post:
+      tags: [sessions]
+      operationId: createSession
+      summary: Create a chat session for a warehouse connection
+      description: |
+        Looks up the connection (it must be Postgres) and checks the owner has a
+        saved key. The session lives in memory and expires after
+        `AGENT_SESSION_TTL_MINUTES` idle minutes; all sessions are lost on restart.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouseConnectionId]
+              additionalProperties: false
+              properties:
+                warehouseConnectionId: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionInfo" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The user has no saved key, or it can't be read (`agent_not_configured`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: The connection is not a Postgres warehouse (`warehouse_not_supported`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502":
+          description: The users service is unreachable (`users_service_unavailable`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /agent/session/{sessionId}:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    delete:
+      tags: [sessions]
+      operationId: deleteSession
+      summary: End a session
+      description: Stops any run, closes the socket (code 4001), and closes the session's MCP client.
+      responses:
+        "204": { description: Ended. }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /agent/session/{sessionId}/messages:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    get:
+      tags: [sessions]
+      operationId: getMessages
+      summary: The session's chat history (to redraw the chat)
+      responses:
+        "200":
+          description: History, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [messages]
+                properties:
+                  messages:
+                    type: array
+                    items: { $ref: "#/components/schemas/ChatMessage" }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /agent/session/{sessionId}/socket:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    get:
+      tags: [chat]
+      operationId: openChatSocket
+      summary: Open the chat WebSocket
+      description: |
+        WebSocket upgrade. The `Origin` header, when present, must equal
+        `CORS_ORIGIN`. The client sends `ClientFrame`s and receives
+        `ServerFrame`s (JSON text). Protocol:
+
+        - On connect the server sends `ready`.
+        - `message` starts a run; the server streams `text-delta`, `tool-call`,
+          and `tool-result`, then one of `done`, `cancelled`, or `error`.
+        - One run at a time (`error run_in_progress`); `cancel` stops it.
+        - Bad frames get `error invalid_message`; the socket stays open.
+          Frames over 64 KB close the socket (1009).
+        - One socket per session: a new one closes the old with 4000.
+          Closing the socket that started a run aborts the run.
+        - 4001: session deleted or expired. 4004: session not found.
+      responses:
+        "101": { description: Switching protocols. }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "403":
+          description: The Origin is not allowed (`forbidden_origin`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /agent/mcp/{sessionId}:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+      - name: x-agent-internal-token
+        in: header
+        required: true
+        schema: { type: string }
+        description: Random token created at startup; only the service's own agent knows it.
+    post:
+      tags: [internal]
+      operationId: mcpPost
+      summary: "Internal: MCP Streamable HTTP endpoint for the session's tools"
+      description: |
+        **Internal.** The agent's MCP client talks to this endpoint over
+        loopback. Tools (`getTableSchema`, `getData`) are bound to the
+        session's warehouse. Body and responses follow the MCP specification.
+      responses:
+        "200": { description: MCP response (JSON or an SSE stream). }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    get:
+      tags: [internal]
+      operationId: mcpGet
+      summary: "Internal: MCP transport GET (not used in stateless mode)"
+      responses:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "405": { description: Not supported by the stateless transport. }
+    delete:
+      tags: [internal]
+      operationId: mcpDelete
+      summary: "Internal: MCP transport DELETE (not used in stateless mode)"
+      responses:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "405": { description: Not supported by the stateless transport. }
+
+components:
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  schemas:
+    Health:
+      type: object
+      required: [status, usersService, warehouseService]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+        usersService: { type: string, enum: [ok, unreachable] }
+        warehouseService: { type: string, enum: [ok, unreachable] }
+
+    SessionInfo:
+      type: object
+      required: [sessionId, warehouseConnectionId, model, createdAt]
+      properties:
+        sessionId: { type: string, format: uuid }
+        warehouseConnectionId: { type: string, format: uuid }
+        model: { type: string, description: "The user's saved model, e.g. openai/gpt-5" }
+        createdAt: { type: string, format: date-time }
+
+    ChatMessage:
+      oneOf:
+        - type: object
+          required: [role, text]
+          properties:
+            role: { type: string, enum: [user, assistant] }
+            text: { type: string }
+        - type: object
+          required: [role, callId, name, arguments, output]
+          properties:
+            role: { type: string, const: tool }
+            callId: { type: string }
+            name: { type: string }
+            arguments: { type: string, description: JSON-encoded tool arguments }
+            output: { type: string }
+
+    ClientFrame:
+      oneOf:
+        - type: object
+          required: [type, text]
+          properties:
+            type: { const: message }
+            text: { type: string, minLength: 1, maxLength: 8000 }
+        - type: object
+          required: [type]
+          properties:
+            type: { const: cancel }
+
+    ServerFrame:
+      oneOf:
+        - type: object
+          required: [type, sessionId, model]
+          properties:
+            type: { const: ready }
+            sessionId: { type: string, format: uuid }
+            model: { type: string }
+        - type: object
+          required: [type, text]
+          properties:
+            type: { const: text-delta }
+            text: { type: string }
+        - type: object
+          required: [type, callId, name, arguments]
+          properties:
+            type: { const: tool-call }
+            callId: { type: string }
+            name: { type: string, enum: [getTableSchema, getData] }
+            arguments: { type: string }
+        - type: object
+          required: [type, callId, name, output]
+          properties:
+            type: { const: tool-result }
+            callId: { type: string }
+            name: { type: string }
+            output: { type: string, description: Truncated to 2000 characters in this frame. }
+        - type: object
+          required: [type, finalOutput]
+          properties:
+            type: { const: done }
+            finalOutput: { type: string }
+        - type: object
+          required: [type]
+          properties:
+            type: { const: cancelled }
+        - type: object
+          required: [type, error, message]
+          properties:
+            type: { const: error }
+            error:
+              type: string
+              enum: [invalid_message, run_in_progress, agent_not_configured, invalid_api_key, max_turns_exceeded, agent_error]
+            message: { type: string }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_id
+                - invalid_json
+                - validation_failed
+                - not_found
+                - method_not_allowed
+                - unauthorized
+                - forbidden_origin
+                - warehouse_not_supported
+                - users_service_unavailable
+                - agent_not_configured
+                - internal_error
+            message: { type: string }
+            field: { type: string }
+
+  responses:
+    InvalidId:
+      description: The id in the path is not a UUID.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationFailed:
+      description: The body is not JSON or a field is invalid.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: The session or connection does not exist.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Missing or wrong internal token.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

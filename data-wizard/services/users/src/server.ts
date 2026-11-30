@@ -6,10 +6,12 @@
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createPostgresRepository } from "./postgres-repository.ts";
+import { createSecretBox } from "./secret-box.ts";
 
 const config = loadConfig(process.env);
 const repository = createPostgresRepository(config.database);
-const app = createApp({ repository, corsOrigin: config.corsOrigin });
+const secretBox = createSecretBox(config.agentSettingsEncryptionKey);
+const app = createApp({ repository, secretBox, corsOrigin: config.corsOrigin });
 
 const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.handle });
 
