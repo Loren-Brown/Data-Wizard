@@ -1,0 +1,118 @@
+# The issue catalog: every issue the agent can report, and how it is scored.
+#
+# Each entry:
+#   issueId      stable id, stored in column_data_quality.issue_id (lower snake case;
+#                changing it orphans stored rows and must match scoring.ts for the
+#                missing_values_* tiers)
+#   name         short name shown in the app (problem_name)
+#   description  what is wrong and why it matters (problem_description)
+#   weight       0-5, added to the column's status (green 0, yellow above 0, red 5 or more)
+#   check        the question shown to the model in the evaluation prompt
+#   attributes   evidence the model should return (names only; may be empty)
+#
+# Edits are validated when the service starts (src/prompts/catalog.ts).
+
+- issueId: status_high_cardinality
+  name: "Too many states"
+  description: "A status or state column has excessive cardinality, so it can't be grouped or filtered reliably."
+  weight: 1.0
+  check: "Status/state column: does it have excessive cardinality?"
+  attributes: [distinct, rows]
+
+- issueId: status_synonymous_values
+  name: "Duplicate states"
+  description: "Several distinct values seem to mean the same state (for example Active, active, ACTIVE)."
+  weight: 1.5
+  check: "Status/state column: do multiple unique states seem to mean the same thing?"
+  attributes: [groups]
+
+- issueId: status_nonstandard
+  name: "Non-standard states"
+  description: "The states are not industry standard and could be swapped for standard ones."
+  weight: 0.5
+  check: "Status/state column: are the states industry standard, and could they be swapped for standard states?"
+  attributes: [suggested, mapping]
+
+- issueId: email_invalid_format
+  name: "Invalid emails"
+  description: "Some entries do not pass the standard email format check."
+  weight: 1.5
+  check: "Email column: do the entries pass the standard email regex?"
+  attributes: [invalidCount, invalidRate, examples]
+
+- issueId: missing_values_minor
+  name: "Missing values (over 0.01%)"
+  description: "A column that looks required has missing or empty entries above 0.01%."
+  weight: 0.5
+  check: "Likely required field: is the missing or empty rate above 0.01%?"
+  attributes: [missingCount, missingRate]
+
+- issueId: missing_values_moderate
+  name: "Missing values (over 0.1%)"
+  description: "A column that looks required has missing or empty entries above 0.1%."
+  weight: 1.0
+  check: "Likely required field: is the missing or empty rate above 0.1%?"
+  attributes: [missingCount, missingRate]
+
+- issueId: missing_values_severe
+  name: "Missing values (over 1%)"
+  description: "A column that looks required has missing or empty entries above 1%."
+  weight: 2.0
+  check: "Likely required field: is the missing or empty rate above 1%?"
+  attributes: [missingCount, missingRate]
+
+- issueId: should_split
+  name: "Should be split"
+  description: "The column combines several values that belong in separate columns."
+  weight: 1.0
+  check: "Should the column be split into multiple columns?"
+  attributes: [separator, suggestedColumns]
+
+- issueId: date_nonstandard_format
+  name: "Non-standard date format"
+  description: "Dates are not in an internationally standardized format such as ISO 8601."
+  weight: 1.0
+  check: "Date column: does it use an internationally standardized date format?"
+  attributes: [observedFormat, suggested]
+
+- issueId: date_missing_timezone
+  name: "Missing time zone"
+  description: "Timestamps have no time-zone offset, so the moment they describe is ambiguous."
+  weight: 0.5
+  check: "Date column: does it need time-zone offset data?"
+  attributes: [type]
+
+- issueId: money_not_two_decimals
+  name: "Money not 2 decimal places"
+  description: "Currency amounts are not stored as numbers with 2 decimal places."
+  weight: 1.0
+  check: "Money column: does it use 2 decimal places for currency?"
+  attributes: [maxDecimals, examples]
+
+- issueId: money_missing_currency
+  name: "No currency column"
+  description: "Amounts have no matching currency column, so their currency is unknown."
+  weight: 0.5
+  check: "Money column: does a currency type column exist?"
+  attributes: []
+
+- issueId: boolean_as_text
+  name: "Boolean stored as text"
+  description: "True/false values are stored as strings instead of a boolean type."
+  weight: 1.0
+  check: "Boolean column: does the schema use a string instead of a bool type?"
+  attributes: [values]
+
+- issueId: phone_nonstandard_format
+  name: "Non-standard phone numbers"
+  description: "Phone numbers are not in an internationally standardized format such as E.164."
+  weight: 1.0
+  check: "Phone number column: does it use an internationally standardized phone number format?"
+  attributes: [examples, suggested]
+
+- issueId: should_be_own_table
+  name: "Should be its own table"
+  description: "The column holds lists of values (like tags) that belong in their own table."
+  weight: 1.5
+  check: "Does this column represent data that should be in its own table, like tags?"
+  attributes: [separator, examples]

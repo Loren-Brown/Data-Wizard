@@ -1,8 +1,8 @@
 /** Test doubles: fixed data and fake users and warehouse clients. */
 import { HttpError } from "../../src/http.ts";
 import type { Connection, SampleRow, WarehouseDescription } from "../../src/types.ts";
-import type { UsersClient } from "../../src/users-client.ts";
-import type { WarehouseClient } from "../../src/warehouse-client.ts";
+import type { UsersClient } from "../../src/clients/users-client.ts";
+import type { WarehouseClient } from "../../src/clients/warehouse-client.ts";
 
 /** The connection owner. */
 export const OWNER_ID = "00000000-0000-4000-8000-000000000001";

@@ -1,9 +1,9 @@
 /** Shared handler types. */
-import type { AgentClient } from "../agent-client.ts";
-import type { Evaluator } from "../evaluator.ts";
-import type { QualityRepository } from "../quality-repository.ts";
-import type { UsersClient } from "../users-client.ts";
-import type { WarehouseClient } from "../warehouse-client.ts";
+import type { AgentClient } from "../clients/agent-client.ts";
+import type { Evaluator } from "../evaluation/evaluator.ts";
+import type { QualityRepository } from "../storage/quality-repository.ts";
+import type { UsersClient } from "../clients/users-client.ts";
+import type { WarehouseClient } from "../clients/warehouse-client.ts";
 
 /** What a handler receives. */
 export interface HandlerContext {

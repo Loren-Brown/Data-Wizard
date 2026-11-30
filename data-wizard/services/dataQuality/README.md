@@ -56,21 +56,21 @@ The full contract is in [openapi.yaml](openapi.yaml) (OpenAPI 3.1.0). A unit tes
 
 ## How a check works
 1. **Checks and the sample.** The service looks up the connection through the users service (its address must be Postgres; its owner's key and model are used) and confirms the table or column exists through the warehouse service. It then reads a **data sample** once (`POST /warehouse/data`, `DQ_SAMPLE_ROWS` rows).
-2. **Batches** (`batches.ts`). The columns are split into batches of `DQ_BATCH_COLUMNS`. The batches run in parallel, at most `DQ_CONCURRENCY` at once. A column check is one batch. If one batch fails, the others are cancelled. Every batch is waited for, so each closes its session, and then the first error is returned.
-3. **The agent conversation, per batch** (`agent-client.ts`):
-   - It creates an Inspector session with an **`outputSchema`** (`output-schema.ts`). The agent service makes it a strict `json_schema` structured output, so the model provider enforces the reply's shape. Column names and issue ids are enums, and attributes are `{name, value}` string pairs.
-   - It sends the prompt (`prompt.ts`), which contains:
+2. **Batches** (`evaluation/batches.ts`). The columns are split into batches of `DQ_BATCH_COLUMNS`. The batches run in parallel, at most `DQ_CONCURRENCY` at once. A column check is one batch. If one batch fails, the others are cancelled. Every batch is waited for, so each closes its session, and then the first error is returned.
+3. **The agent conversation, per batch** (`evaluation/conversation.ts`, `clients/agent-client.ts`):
+   - It creates an Inspector session with an **`outputSchema`** (`prompts/output-schema.ts`). The agent service makes it a strict `json_schema` structured output, so the model provider enforces the reply's shape. Column names and issue ids are enums, and attributes are `{name, value}` string pairs.
+   - It sends the prompt (`prompts/evaluation.md`, filled by `prompts/build-prompt.ts`), which contains:
      - the **whole table's schema**, so table-level checks such as a missing currency column can see every column;
      - the batch's columns;
      - the **sample** for those columns, with values cut to `DQ_SAMPLE_VALUE_CHARS`;
-     - **two profiling queries** built by the service with quoted names (`profile-queries.ts`): query 1 gives rows, nulls, blanks, and distinct values per column; query 2 gives the 5 most common values per column;
+     - **two profiling queries** from `prompts/queries/`, filled with quoted names by `prompts/build-queries.ts`: query 1 gives rows, nulls, blanks, and distinct values per column; query 2 gives the 5 most common values per column;
      - the **steps**: run query 1 and query 2 together in one turn (the Inspector has parallel tool calls on), run at most one more query only if a check is still undecided, then answer;
      - the catalog and a compact example reply.
-   - The reply lists only columns **with issues**, with the rest in `clean`, and at most 3 examples per issue. `parse-reply.ts` checks that every column appears exactly once and decodes attribute values from JSON text. It also accepts plain JSON, a fenced block, or JSON with text around it, for models that ignore structured output.
+   - The reply lists only columns **with issues**, with the rest in `clean`, and at most 3 examples per issue. `evaluation/parse-reply.ts` checks that every column appears exactly once and decodes attribute values from JSON text. It also accepts plain JSON, a fenced block, or JSON with text around it, for models that ignore structured output.
    - When the reply is still malformed, it sends "Fix your reply" with the errors, up to `DQ_FIX_ATTEMPTS` times (default 1).
    - It always deletes the session, sending `cancel` first if an answer is still running.
-4. **Scoring** (`scoring.ts`). The batches' findings are merged. Unknown ids are dropped and logged, and only the highest missing-value tier is kept. Names, descriptions, and weights always come from the catalog. `status` = min(5, sum of active weights).
-5. **Saving** (`postgres-quality-repository.ts`), in one transaction for the whole check:
+4. **Scoring** (`evaluation/scoring.ts`). The batches' findings are merged. Unknown ids are dropped and logged, and only the highest missing-value tier is kept. Names, descriptions, and weights always come from the catalog. `status` = min(5, sum of active weights).
+5. **Saving** (`storage/postgres-quality-repository.ts`), in one transaction for the whole check:
    - the column's earlier `active` issues become `stale`;
    - new issues are inserted as `active`, except ids the user has marked `hidden` or `resolved` for that column;
    - the column's `evaluated_at` is recorded, even with no issues, so "checked and clean" (green) differs from "never checked".
@@ -89,7 +89,7 @@ A batch usually takes **two model requests**: one turn that runs both queries, t
 
 **Colours** (shown by the app): `0` green, above 0 and below 5 yellow, `5` or more red.
 
-## Issue catalog (`src/catalog.ts`)
+## Issue catalog (`src/prompts/catalog.yaml`)
 
 | `issueId` | SPEC check | Weight |
 |---|---|---|
@@ -139,31 +139,44 @@ The root `./setup.sh` and `./start.sh` include it, started after the agent servi
 | `DQ_CONCURRENCY` | `3` | Most agent sessions at once per check (1–10). Each is a separate model run, so this multiplies requests per second to the model provider. |
 | `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | `127.0.0.1` / `5432` / `admin` / `password` / `data-wizard` | Results database |
 
+## Tweaking the prompt
+
+Everything the model reads from this service is in [`src/prompts/`](src/prompts/README.md), as plain text files:
+- the messages: `evaluation.md`, `sample.md`, `sample-empty.md`, `fix.md`;
+- the example reply: `example-reply.json`;
+- the checks and their weights: `catalog.yaml`;
+- the two queries: `queries/*.sql`.
+
+Edit a file, then run `bun run prompt:preview` to see exactly what is sent for an example table, and `bun run check` to catch a broken placeholder or catalog entry. Under `bun run dev`, saving a file reloads the service. That README lists every placeholder and the rules for safe edits.
+
 ## Code layout
 
-| File | Purpose |
+| Path | Purpose |
 |---|---|
 | `src/server.ts` | Entry point: config, clients, repository, evaluator, `Bun.serve`, shutdown |
-| `src/app.ts` | Route table, CORS, errors |
+| `src/app.ts`, `src/http.ts`, `src/validation.ts`, `src/config.ts`, `src/types.ts` | Route table and CORS, HTTP errors, request validation, environment, shared types |
 | `src/handlers/` | Health, evaluate (table and column), results |
-| `src/evaluator.ts` | One check: lookups and sample, batches, fix loop, merge, scoring, save, timeout, duplicate guard, timing line |
-| `src/batches.ts` | Splits columns into batches and runs them with a concurrency limit (first failure aborts the rest) |
-| `src/agent-client.ts` | Agent session and chat WebSocket client |
-| `src/catalog.ts`, `src/scoring.ts`, `src/prompt.ts`, `src/parse-reply.ts` | Catalog, scoring, prompts, and reply parsing (pure) |
-| `src/profile-queries.ts`, `src/output-schema.ts` | The two profiling queries and the structured-output schema for a batch (pure) |
-| `src/quality-repository.ts`, `src/postgres-quality-repository.ts` | Storage contract and `Bun.sql` implementation |
-| `src/users-client.ts`, `src/warehouse-client.ts`, `src/upstream.ts` | Upstream HTTP clients (the warehouse client also reads the sample) |
+| `src/prompts/` | **Everything the model reads:** text templates, `catalog.yaml`, the SQL queries, the output schema, and the code that fills them. See its README. |
+| `src/evaluation/evaluator.ts` | One check: lookups and sample, batches, merge, scoring, save, timeout, duplicate guard |
+| `src/evaluation/batches.ts` | Splits columns into batches and runs them with a concurrency limit (first failure aborts the rest) |
+| `src/evaluation/conversation.ts` | One batch's conversation: the prompt, then fix attempts |
+| `src/evaluation/parse-reply.ts`, `src/evaluation/scoring.ts` | Reading and checking the reply; catalog issues and the 0–5 status (pure) |
+| `src/evaluation/timing.ts` | Per-batch stats and the timing line |
+| `src/clients/` | The users, warehouse (description and sample), and agent (session and chat WebSocket) clients, and shared fetch helpers |
+| `src/storage/` | Storage contract and its `Bun.sql` implementation |
+| `scripts/preview-prompt.ts` | `bun run prompt:preview` |
 
 ## Tests
 
 ```sh
 bun run check              # typecheck + lint + unit tests (no database, no model)
 bun run test:integration   # against the running data-wizard database
+bun run prompt:preview     # print the prompt for an example table
 ```
 
 | Suite | Needs | Covers |
 |---|---|---|
-| `tests/unit/` | Nothing | The catalog and scoring, prompts and parsing (sample, queries, steps, compact reply, name/value attributes, each column once), the profiling queries' quoting, the output schema (enums, strict objects), batch splitting and concurrency (order, limit, cancel on first failure), and the agent conversation against a **fake agent service** (`tests/helpers/fake-agent.ts`: HTTP and WebSocket with scripted replies). That covers the fix loop, the timeout and `cancel`, session clean-up, and error frames. Also the endpoints with an in-memory repository (validation, 404/409/422, the duplicate guard, failed saves, results filters and `includeStale`), parallel batches (one save, the whole-table schema in each prompt, a failing batch cancelling the rest, a timeout across batches), the timing line, health, config, and the OpenAPI match (including the "not secure" notice). |
+| `tests/unit/` | Nothing | Laid out like `src/`. **`prompts/`:** templates and placeholders, the catalog file and its validation, the messages (sample, queries, steps, compact reply), query quoting, the example reply, and the output schema (enums, strict objects). **`evaluation/`:** scoring, reply parsing (name/value attributes, each column once), batch splitting and concurrency (order, limit, cancel on first failure), and the agent conversation against a **fake agent service** (`tests/helpers/fake-agent.ts`: HTTP and WebSocket with scripted replies). That covers the fix loop, the timeout and `cancel`, session clean-up, and error frames. Also the endpoints with an in-memory repository (validation, 404/409/422, the duplicate guard, failed saves, results filters and `includeStale`), parallel batches (one save, the whole-table schema in each prompt, a failing batch cancelling the rest, a timeout across batches), the timing line, health, config, the OpenAPI match (including the "not secure" notice), and the preview command. |
 | `tests/integration/` | Postgres | The Postgres repository on `data-wizard`: stale rules, hidden and resolved suppression, evaluation markers, rollback, mixed-case names, cascades. The profiling queries on a temporary table with awkward names and mixed types, wrapped the way `getData` wraps them. Also the full HTTP path with the fake agent, across two parallel batches. |
 
 Integration tests create temporary users and connections (`it-dq-…@data-wizard.test`) and delete them afterwards. `tests/helpers/setup-env.ts` loads `.env.example`, never your `.env`.

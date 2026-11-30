@@ -1,7 +1,7 @@
 # Plan: Data Quality Prompt Folder and `src/` Layout
 
 - **Created:** 2026-11-30 12:30 PST · **Revised:** 2026-11-30 (decisions; see §6)
-- **Status:** DRAFT
+- **Status:** IMPLEMENTED (2026-11-30)
 - **Source:** the developer's request (2026-11-30): put all of the data quality service's prompt engineering in one directory, make it very easy to tweak by hand, and organize `src/` so it isn't a large flat list.
 - **Builds on:** `2026-11-30_1110_data-quality-speed-up.md` (IMPLEMENTED).
 - **Scope:** the data quality service only. The agent service, including the Inspector's own system prompt, is not changed.
@@ -94,14 +94,14 @@ The Inspector's system prompt (`agent/src/agent/inspector.ts`) belongs to the ag
 Work test-first. Every move keeps the full suite green before the next one.
 
 **Data quality: prompt folder**
-- [ ] `src/prompts/templates.d.ts`: module types for `*.md`, `*.sql`, and `*.json` text imports, and for `*.yaml`.
-- [ ] `templates.ts`: `fill(template, values)`, which throws on unknown or unused placeholders.
-- [ ] Move today's text, word for word, into `evaluation.md`, `fix.md`, `example-reply.json`, `queries/aggregate.sql`, and `queries/top-values.sql`.
-- [ ] `catalog.yaml` and a validating `catalog.ts` loader (same entries, same order).
-- [ ] `build-prompt.ts` and `build-queries.ts`: replace `prompt.ts` and `profile-queries.ts`, filling the templates.
-- [ ] `settings.ts`: `TOP_VALUES` (from `evaluator.ts`) and `MAX_EXAMPLES` (from `parse-reply.ts`).
-- [ ] Move `output-schema.ts` into the folder.
-- [ ] `src/prompts/README.md`:
+- [x] `src/prompts/templates.d.ts`: module types for `*.md`, `*.sql`, and `*.json` text imports, and for `*.yaml`.
+- [x] `templates.ts`: `fill(template, values)`, which throws on unknown or unused placeholders.
+- [x] Move today's text, word for word, into `evaluation.md`, `fix.md`, `example-reply.json`, `queries/aggregate.sql`, and `queries/top-values.sql`.
+- [x] `catalog.yaml` and a validating `catalog.ts` loader (same entries, same order).
+- [x] `build-prompt.ts` and `build-queries.ts`: replace `prompt.ts` and `profile-queries.ts`, filling the templates.
+- [x] `settings.ts`: `TOP_VALUES` (from `evaluator.ts`) and `MAX_EXAMPLES` (from `parse-reply.ts`).
+- [x] Move `output-schema.ts` into the folder.
+- [x] `src/prompts/README.md`:
   - a map of the files;
   - every placeholder and where its value comes from;
   - how to tweak, preview, and test;
@@ -109,15 +109,15 @@ Work test-first. Every move keeps the full suite green before the next one.
   - a one-line note that the Inspector's system prompt lives in the agent service.
 
 **Data quality: `src/` layout**
-- [ ] Create `evaluation/`, `clients/`, `storage/`, and move the files (`git mv`) with updated imports.
-- [ ] Split `conversation.ts` and `timing.ts` out of `evaluator.ts`.
+- [x] Create `evaluation/`, `clients/`, `storage/`, and move the files (`git mv`) with updated imports.
+- [x] Split `conversation.ts` and `timing.ts` out of `evaluator.ts`.
 
 **Tooling and docs**
-- [ ] `scripts/preview-prompt.ts` and a `prompt:preview` package script.
-- [ ] `tsconfig.json` and `eslint.config.js`: include the new folders and the `scripts/` folder.
-- [ ] Service `README.md`: an updated code layout table and a short "Tweaking the prompt" section pointing to `src/prompts/README.md`. Update the file names in "How a check works".
-- [ ] `tests/README` sections in the service README; the plan status; a prompt-history row.
-- [ ] No new dependencies, so `DEPENDENCIES.md` doesn't change. No new run or setup scripts, so `setup.sh` and `start.sh` don't change.
+- [x] `scripts/preview-prompt.ts` and a `prompt:preview` package script.
+- [x] `tsconfig.json` and `eslint.config.js`: include the new folders and the `scripts/` folder.
+- [x] Service `README.md`: an updated code layout table and a short "Tweaking the prompt" section pointing to `src/prompts/README.md`. Update the file names in "How a check works".
+- [x] `tests/README` sections in the service README; the plan status; a prompt-history row.
+- [x] No new dependencies, so `DEPENDENCIES.md` doesn't change. No new run or setup scripts, so `setup.sh` and `start.sh` don't change.
 
 ---
 
@@ -149,14 +149,14 @@ Work test-first. Every move keeps the full suite green before the next one.
 
 ## 5. Test change implementation checklist
 
-- [ ] Record the "same prompt" fixtures from the current code (first, before any move).
-- [ ] `tests/unit/prompts/templates.test.ts`, `catalog-file.test.ts`, `build-prompt.test.ts` (from today's `prompt-and-parse.test.ts`, prompt half), `build-queries.test.ts` (from `profile-queries.test.ts`), and `output-schema.test.ts` (moved). Add the "same prompt" test, then delete it after the move.
-- [ ] `tests/unit/evaluation/`: `parse-reply.test.ts` (parse half), `scoring.test.ts`, `batches.test.ts`, and `evaluate.test.ts` (moved, imports only).
-- [ ] `tests/unit/clients/`: none today. Client behaviour is covered through `evaluate.test.ts` and the fake agent.
-- [ ] `tests/unit/preview-prompt.test.ts`.
-- [ ] Integration: update imports; `profile-queries.test.ts` uses `build-queries.ts`.
-- [ ] Docs: the test table in the service README.
-- [ ] Run `bun run check` and the integration tests (data quality), and the agent and app tests (unchanged).
+- [x] Record the "same prompt" fixtures from the current code (first, before any move).
+- [x] `tests/unit/prompts/templates.test.ts`, `catalog-file.test.ts`, `build-prompt.test.ts` (from today's `prompt-and-parse.test.ts`, prompt half), `build-queries.test.ts` (from `profile-queries.test.ts`), and `output-schema.test.ts` (moved). Add the "same prompt" test, then delete it after the move.
+- [x] `tests/unit/evaluation/`: `parse-reply.test.ts` (parse half), `scoring.test.ts`, `batches.test.ts`, and `evaluate.test.ts` (moved, imports only).
+- [x] `tests/unit/clients/`: none today. Client behaviour is covered through `evaluate.test.ts` and the fake agent.
+- [x] `tests/unit/preview-prompt.test.ts`.
+- [x] Integration: update imports; `profile-queries.test.ts` uses `build-queries.ts`.
+- [x] Docs: the test table in the service README.
+- [x] Run `bun run check` and the integration tests (data quality), and the agent and app tests (unchanged).
 
 ---
 
@@ -171,4 +171,22 @@ Work test-first. Every move keeps the full suite green before the next one.
 
 ## 7. Implementation notes
 
-_(Filled in after implementation.)_
+**How it went**
+- **Before any move**, the old code's prompt, fix message, both queries, catalog, and output schema were recorded as fixtures. After the move, a "same prompt" test matched every one of them word for word, and was then deleted with its fixtures, as planned.
+- **Files were moved with `git mv`** (the renames are staged) and imports rewritten. All 124 existing unit tests passed with only import changes, before any logic moved.
+
+**Deviations and additions**
+- **Sample section templates:** the sample section became two small templates, `sample.md` and `sample-empty.md`, so its wording is editable too.
+- **Line formats stay in code:** the `{{tableColumns}}` and `{{checks}}` line formats are in `build-prompt.ts` (`columnLine`, `checkLine`) and documented in `prompts/README.md`.
+- **Indent-aware filling:** when a placeholder is the first thing on its line, `fill` indents every line of a multi-line value. This keeps the SQL `VALUES` list aligned in both queries without code knowing the indent.
+- **The type declarations file is `text-files.d.ts`, not `templates.d.ts`:** TypeScript ignores a `.d.ts` that shares a name with a `.ts` file.
+- **YAML is imported as text** (`with { type: "text" }`) and parsed by `catalog.ts` with `Bun.YAML`, so syntax errors get the file name. Bun's own types declare `*.yaml` as `any`, hence one cast.
+- **`example-reply.json`** uses the normal JSON import. It is pretty-printed in the file and sent compact.
+- **Scoring constants:** `MISSING_VALUE_TIERS` and `MAX_STATUS` moved from the catalog to `evaluation/scoring.ts`. A catalog test checks the tier ids exist in `catalog.yaml`.
+- **The preview script** loads `.env.example` and `.env` (`bun run prompt:preview`), so it uses the same sample settings as the service.
+- **`tests/unit/`** now mirrors `src/` (`prompts/`, `evaluation/`). The parser tests are in their own file, `evaluation/parse-reply.test.ts`.
+
+**Results**
+- Data quality: 155 unit and 9 integration tests pass; typecheck and lint are clean.
+- The agent and app weren't changed.
+- **Hot reload checked:** under `bun --hot`, saving `sample-empty.md` reloaded the new text right away (then restored).

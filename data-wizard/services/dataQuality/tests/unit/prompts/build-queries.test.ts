@@ -1,6 +1,6 @@
 /** Tests for the profiling queries the Inspector is told to run (speed-up plan). */
 import { describe, expect, test } from "bun:test";
-import { buildAggregateQuery, buildTopValuesQuery, quoteIdentifier, quoteLiteral } from "../../src/profile-queries.ts";
+import { buildAggregateQuery, buildTopValuesQuery, quoteIdentifier, quoteLiteral } from "../../../src/prompts/build-queries.ts";
 
 const COLUMNS = ["status", 'Say "hi"', "Join Date", "select"];
 

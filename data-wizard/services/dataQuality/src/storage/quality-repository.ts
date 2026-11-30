@@ -3,8 +3,8 @@
  * evaluator and handlers depend only on this interface; the Postgres version
  * is `postgres-quality-repository.ts`, and unit tests use an in-memory one.
  */
-import type { ResultsQuery } from "./validation.ts";
-import type { Issue, NewIssue, StoredColumnQuality } from "./types.ts";
+import type { ResultsQuery } from "../validation.ts";
+import type { Issue, NewIssue, StoredColumnQuality } from "../types.ts";
 
 /** One column's new issues. */
 export interface SaveColumn {

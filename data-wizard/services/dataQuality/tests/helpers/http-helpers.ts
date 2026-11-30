@@ -3,10 +3,10 @@
  * in-memory repository, and the real agent client talking to a fake agent
  * service, called like an HTTP client (no server needed for this service).
  */
-import { createHttpAgentClient } from "../../src/agent-client.ts";
+import { createHttpAgentClient } from "../../src/clients/agent-client.ts";
 import { createApp, type App } from "../../src/app.ts";
 import type { EvaluationLimits } from "../../src/config.ts";
-import { createEvaluator } from "../../src/evaluator.ts";
+import { createEvaluator } from "../../src/evaluation/evaluator.ts";
 import { startFakeAgent, type FakeAgent } from "./fake-agent.ts";
 import { createFakeUsersClient, createFakeWarehouseClient, type FakeUsersClient, type FakeWarehouseClient } from "./fakes.ts";
 import { createInMemoryQualityRepository, type InMemoryQualityRepository } from "./in-memory-quality-repository.ts";

@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { SQL } from "bun";
-import { buildAggregateQuery, buildTopValuesQuery } from "../../src/profile-queries.ts";
+import { buildAggregateQuery, buildTopValuesQuery } from "../../src/prompts/build-queries.ts";
 import { openAdminConnection, requireDatabase } from "../helpers/integration-helpers.ts";
 
 let admin: SQL;

@@ -1,0 +1,21 @@
+{
+  "columns": [
+    {
+      "column": "status",
+      "issues": [
+        {
+          "issueId": "status_synonymous_values",
+          "attributes": [
+            {
+              "name": "groups",
+              "value": "[[\"Active\",\"active\",\"ACTIVE\"]]"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "clean": [
+    "employee_id"
+  ]
+}

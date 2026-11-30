@@ -11,24 +11,24 @@
  *    in one transaction;
  * all within `timeoutMs`. If any batch fails or time runs out, the other
  * batches are cancelled, every agent session is closed, and nothing is saved.
- * Each check that reaches the agent logs one timing line.
+ * Each check that reaches the agent logs one timing line (`timing.ts`); the
+ * conversation and fix loop are in `conversation.ts`.
  */
-import { ConversationAbortedError, type AgentClient, type AgentConversation, type AgentReply } from "./agent-client.ts";
+import { ConversationAbortedError, type AgentClient, type AgentConversation } from "../clients/agent-client.ts";
 import { runWithConcurrency, splitIntoBatches } from "./batches.ts";
-import type { EvaluationLimits } from "./config.ts";
-import { HttpError, notFound } from "./http.ts";
-import { buildOutputSchema } from "./output-schema.ts";
-import { parseReply } from "./parse-reply.ts";
-import { buildAggregateQuery, buildTopValuesQuery } from "./profile-queries.ts";
-import { buildEvaluationPrompt, buildFixPrompt, type PromptInput } from "./prompt.ts";
-import type { QualityRepository } from "./quality-repository.ts";
+import type { EvaluationLimits } from "../config.ts";
+import { HttpError, notFound } from "../http.ts";
+import { buildOutputSchema } from "../prompts/output-schema.ts";
+import { askAgent } from "./conversation.ts";
+import { buildAggregateQuery, buildTopValuesQuery } from "../prompts/build-queries.ts";
+import { buildEvaluationPrompt, type PromptInput } from "../prompts/build-prompt.ts";
+import { TOP_VALUES } from "../prompts/settings.ts";
+import type { QualityRepository } from "../storage/quality-repository.ts";
 import { statusOf, toIssues, type Finding } from "./scoring.ts";
-import type { ColumnResult, EvaluationResult, EvaluationTarget, SampleRow, WarehouseColumn } from "./types.ts";
-import type { UsersClient } from "./users-client.ts";
-import type { WarehouseClient } from "./warehouse-client.ts";
-
-/** Most common values per column returned by the top-values query. */
-export const TOP_VALUES = 5;
+import { newBatchStats, timingLine, type BatchStats } from "./timing.ts";
+import type { ColumnResult, EvaluationResult, EvaluationTarget, SampleRow, WarehouseColumn } from "../types.ts";
+import type { UsersClient } from "../clients/users-client.ts";
+import type { WarehouseClient } from "../clients/warehouse-client.ts";
 
 /** What the evaluator needs. */
 export interface EvaluatorDeps {
@@ -56,21 +56,6 @@ export interface Evaluator {
   abortAll(): void;
 }
 
-/** How one batch went, for the timing line. */
-interface BatchStats {
-  columns: string[];
-  /** Model requests, or `null` when any reply didn't report usage. */
-  requests: number | null;
-  inputTokens: number | null;
-  outputTokens: number | null;
-  toolCalls: number;
-  fixes: number;
-  /** Milliseconds to the first frame of the first reply. */
-  firstFrameMs: number | null;
-  /** Milliseconds from starting the session to the parsed reply (or failure). */
-  ms: number;
-}
-
 /** What every batch of one check shares. */
 interface CheckContext {
   connectionId: string;
@@ -85,102 +70,6 @@ interface CheckContext {
  */
 function isPostgres(address: string): boolean {
   return /^postgres(ql)?:\/\//i.test(address.trim());
-}
-
-/**
- * Adds a reply's usage and tool calls to a batch's stats.
- * @param stats - Stats to update.
- * @param reply - The reply.
- */
-function addReply(stats: BatchStats, reply: AgentReply): void {
-  stats.toolCalls += reply.toolCalls;
-  stats.firstFrameMs ??= reply.firstFrameMs;
-  /**
-   * Adds a number unless either side is unknown.
-   * @param total - Running total.
-   * @param value - Value to add.
-   */
-  const plus = (total: number | null, value: number | undefined): number | null =>
-    total === null || value === undefined ? null : total + value;
-  stats.requests = plus(stats.requests, reply.usage?.requests);
-  stats.inputTokens = plus(stats.inputTokens, reply.usage?.inputTokens);
-  stats.outputTokens = plus(stats.outputTokens, reply.usage?.outputTokens);
-}
-
-/**
- * Talks to the agent until it returns a valid reply for the batch.
- * @param conversation - Open Inspector conversation.
- * @param prompt - The evaluation prompt.
- * @param names - The batch's column names.
- * @param fixAttempts - How many fix-up re-prompts are allowed.
- * @param signal - Aborts the conversation (timeout, shutdown, or another batch failing).
- * @param stats - Updated with each reply.
- */
-async function askAgent(
-  conversation: AgentConversation,
-  prompt: string,
-  names: readonly string[],
-  fixAttempts: number,
-  signal: AbortSignal,
-  stats: BatchStats,
-): Promise<Map<string, Finding[]>> {
-  let reply = await conversation.send(prompt, signal);
-  addReply(stats, reply);
-  for (let attempt = 0; ; attempt += 1) {
-    const parsed = parseReply(reply.text, names);
-    if (parsed.ok) return parsed.columns;
-    if (attempt >= fixAttempts) {
-      throw new HttpError(
-        502,
-        "agent_output_invalid",
-        `The agent's reply could not be used after ${String(fixAttempts)} fix attempts: ${parsed.errors.slice(0, 3).join(" ")}`,
-      );
-    }
-    stats.fixes += 1;
-    reply = await conversation.send(buildFixPrompt(parsed.errors), signal);
-    addReply(stats, reply);
-  }
-}
-
-/**
- * Formats a count with a noun, e.g. `1 fix`, `3 requests`, `? requests`.
- * @param count - Count, or `null` when unknown.
- * @param noun - Singular noun.
- * @param plural - Plural noun (default noun + "s").
- */
-function counted(count: number | null, noun: string, plural = `${noun}s`): string {
-  return `${count === null ? "?" : String(count)} ${count === 1 ? noun : plural}`;
-}
-
-/**
- * Formats milliseconds as seconds with one decimal, or `?`.
- * @param ms - Milliseconds, or `null`.
- */
-function seconds(ms: number | null): string {
-  return ms === null ? "?" : `${(ms / 1000).toFixed(1)} s`;
-}
-
-/**
- * Builds the timing line for a check.
- * @param target - What was checked.
- * @param columnCount - Columns checked.
- * @param outcome - `ok` or `failed (<code>)`.
- * @param ms - Total milliseconds.
- * @param batches - Per-batch stats (batches never started are left out).
- */
-function timingLine(target: EvaluationTarget, columnCount: number, outcome: string, ms: number, batches: readonly BatchStats[]): string {
-  const parts = batches.map((batch, index) => {
-    const tokens = `${batch.inputTokens === null ? "?" : String(batch.inputTokens)} in / ${batch.outputTokens === null ? "?" : String(batch.outputTokens)} out tokens`;
-    return (
-      `batch ${String(index + 1)} [${batch.columns.join(", ")}]: ${counted(batch.requests, "request")}, ` +
-      `${counted(batch.toolCalls, "tool call")}, ${counted(batch.fixes, "fix", "fixes")}, ${tokens}, ` +
-      `first frame ${seconds(batch.firstFrameMs)}, ${seconds(batch.ms)}`
-    );
-  });
-  return (
-    `[data-quality] ${target.schema}.${target.table} (${counted(columnCount, "column")}): ${outcome} in ${seconds(ms)}, ` +
-    `${counted(batches.length, "batch", "batches")}; ${parts.join("; ")}`
-  );
 }
 
 /**
@@ -288,16 +177,7 @@ export function createEvaluator(deps: EvaluatorDeps): Evaluator {
         const context: CheckContext = { connectionId: connection.id, target, tableColumns: table.columns, sample };
         const batches = splitIntoBatches(columns, deps.limits.batchColumns);
         const batchFindings = await runWithConcurrency(batches, deps.limits.concurrency, controller.signal, (batch, signal) => {
-          const stats: BatchStats = {
-            columns: batch.map((column) => column.name),
-            requests: 0,
-            inputTokens: 0,
-            outputTokens: 0,
-            toolCalls: 0,
-            fixes: 0,
-            firstFrameMs: null,
-            ms: 0,
-          };
+          const stats = newBatchStats(batch.map((column) => column.name));
           batchStats.push(stats);
           return runBatch(deps, context, batch, signal, stats);
         });

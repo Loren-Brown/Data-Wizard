@@ -4,10 +4,10 @@
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { SQL, Server } from "bun";
-import { createHttpAgentClient } from "../../src/agent-client.ts";
+import { createHttpAgentClient } from "../../src/clients/agent-client.ts";
 import { createApp } from "../../src/app.ts";
-import { createEvaluator } from "../../src/evaluator.ts";
-import { createPostgresQualityRepository, type PostgresQualityRepository } from "../../src/postgres-quality-repository.ts";
+import { createEvaluator } from "../../src/evaluation/evaluator.ts";
+import { createPostgresQualityRepository, type PostgresQualityRepository } from "../../src/storage/postgres-quality-repository.ts";
 import type { EvaluationResult } from "../../src/types.ts";
 import { replyFor, startFakeAgent, type FakeAgent } from "../helpers/fake-agent.ts";
 import { CONNECTION, createFakeUsersClient, createFakeWarehouseClient } from "../helpers/fakes.ts";

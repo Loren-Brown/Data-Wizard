@@ -4,10 +4,10 @@
  * column_quality_evaluation (one row per evaluated column).
  */
 import { SQL, type TransactionSQL } from "bun";
-import type { DatabaseConfig } from "./config.ts";
+import type { DatabaseConfig } from "../config.ts";
 import type { QualityRepository } from "./quality-repository.ts";
-import { statusOf } from "./scoring.ts";
-import type { Issue, IssueStatus, StoredColumnQuality } from "./types.ts";
+import { statusOf } from "../evaluation/scoring.ts";
+import type { Issue, IssueStatus, StoredColumnQuality } from "../types.ts";
 
 /** Repository plus a way to close its pool. */
 export interface PostgresQualityRepository extends QualityRepository {
