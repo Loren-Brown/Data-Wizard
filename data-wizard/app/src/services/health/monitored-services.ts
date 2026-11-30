@@ -1,9 +1,10 @@
 /**
  * The backend services shown on the Status page. Add an entry here when a
- * new service exposes a health endpoint.
+ * new service exposes a health endpoint. Each entry adapts its client's own
+ * health shape to the generic {@link ServiceHealth}.
  */
 import type { ServiceClients } from "../ServicesContext.tsx";
-import type { ServiceHealth } from "../user/types.ts";
+import type { ServiceHealth } from "./types.ts";
 
 /** A service the Status page checks. */
 export interface MonitoredService {
@@ -23,6 +24,18 @@ export const MONITORED_SERVICES: readonly MonitoredService[] = [
     key: "users",
     name: "Users service",
     description: "User lookup, UI preferences, and warehouse connections",
-    check: ({ userClient }) => userClient.checkHealth(),
+    check: async ({ userClient }) => {
+      const health = await userClient.checkHealth();
+      return { status: health.status, dependencies: [{ name: "Database", state: health.database }] };
+    },
+  },
+  {
+    key: "warehouse",
+    name: "Warehouse service",
+    description: "Lists, describes, and samples the user's warehouses",
+    check: async ({ warehouseClient }) => {
+      const health = await warehouseClient.checkHealth();
+      return { status: health.status, dependencies: [{ name: "Users service", state: health.usersService }] };
+    },
   },
 ];

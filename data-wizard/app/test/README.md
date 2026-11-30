@@ -21,7 +21,7 @@ bun run check            # typecheck + lint + tests
 
 | Helper | Use |
 |---|---|
-| `renderApp({ route, signedInAs, client })` | Renders the full route table in a memory router with all providers. Returns the router (for checking the current path) and the mock client. |
+| `renderApp({ route, signedInAs, client, warehouseClient })` | Renders the full route table in a memory router with all providers. Returns the router (for checking the current path) and both mock clients. |
 | `renderWithProviders(element, options)` | Renders one element inside the providers and a router. |
 | `setViewportWidth(width)`, `MOBILE_WIDTH` | Resizes the viewport. Ant Design's breakpoint hook reacts to it, so no mocking is needed. |
 | `ANALYST`, `ENGINEER` | Mock seed users with dev mode off and on |
@@ -49,7 +49,10 @@ The helpers render with `motion={false}` because happy-dom never fires animation
 | `src/components/open-ai-key-modal/tests/OpenAiKeyModal.test.tsx` | Open AI Key form (originally cases 28–33; now browser storage); users plan 27 |
 | `src/tests/config.test.ts` | Env defaults and explicit values |
 | `src/services/health/tests/useServiceHealth.test.tsx` | Health polling and toasts |
-| `src/views/status/tests/StatusView.test.tsx` | Status page lines, dots, and interval |
+| `src/views/status/tests/StatusView.test.tsx` | Status page lines, dots, and interval; warehouse plan 20 |
+| `src/services/warehouse/tests/http-warehouse-client.test.ts` | Warehouse plan 19 |
+| `src/services/warehouse/tests/mock-warehouse-client.test.ts` | Mock warehouse fixtures and 404s |
+| `src/views/explorer/tests/ExplorerView.test.tsx` | Warehouse plan 21–24, stale replies |
 
 ## Dependencies
 - `@testing-library/react`, `@testing-library/user-event`, `@testing-library/dom`

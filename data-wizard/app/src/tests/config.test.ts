@@ -6,11 +6,13 @@ import { EnvConfigError } from "../env-errors.ts";
 const saved = {
   mock: process.env.PUBLIC_USE_MOCK_SERVICES,
   url: process.env.PUBLIC_USER_SERVICE_URL,
+  warehouseUrl: process.env.PUBLIC_WAREHOUSE_SERVICE_URL,
 };
 
 afterEach(() => {
   process.env.PUBLIC_USE_MOCK_SERVICES = saved.mock;
   process.env.PUBLIC_USER_SERVICE_URL = saved.url;
+  process.env.PUBLIC_WAREHOUSE_SERVICE_URL = saved.warehouseUrl;
 });
 
 /**
@@ -31,15 +33,18 @@ describe("loadConfig", () => {
     expect(loadConfig()).toEqual({
       useMockServices: false,
       userServiceUrl: "http://localhost:4001",
+      warehouseServiceUrl: "http://localhost:4002",
     });
   });
 
   test("reads explicit values", () => {
     process.env.PUBLIC_USE_MOCK_SERVICES = "FALSE";
     process.env.PUBLIC_USER_SERVICE_URL = "http://users.internal:9000";
+    process.env.PUBLIC_WAREHOUSE_SERVICE_URL = "http://warehouse.internal:9001";
     expect(loadConfig()).toEqual({
       useMockServices: false,
       userServiceUrl: "http://users.internal:9000",
+      warehouseServiceUrl: "http://warehouse.internal:9001",
     });
   });
 
@@ -55,6 +60,13 @@ describe("loadConfig", () => {
     const error = configError();
     expect(error).toBeInstanceOf(EnvConfigError);
     expect((error as Error).message).toContain("PUBLIC_USER_SERVICE_URL is not set");
+  });
+
+  test("a missing PUBLIC_WAREHOUSE_SERVICE_URL throws an error naming it", () => {
+    delete process.env.PUBLIC_WAREHOUSE_SERVICE_URL;
+    const error = configError();
+    expect(error).toBeInstanceOf(EnvConfigError);
+    expect((error as Error).message).toContain("PUBLIC_WAREHOUSE_SERVICE_URL is not set");
   });
 
   test("an empty value counts as missing", () => {

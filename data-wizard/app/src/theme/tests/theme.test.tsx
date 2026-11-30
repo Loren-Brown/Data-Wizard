@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { render, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider, theme } from "antd";
-import { getThemeConfig, HEADER_THEME } from "../theme.ts";
+import { FOOTER_PADDING, getThemeConfig, HEADER_THEME } from "../theme.ts";
 import { createMockUserClient } from "../../services/user/mock-user-client.ts";
 import { ANALYST, renderWithProviders } from "../../../test/helpers.tsx";
 
@@ -45,6 +45,13 @@ describe("theme", () => {
     );
     const darkText = theme.getDesignToken({ algorithm: theme.darkAlgorithm }).colorText;
     expect(screen.getByTestId("header-token").textContent).toBe(darkText);
+  });
+
+  test("the footer uses compact padding in both modes", () => {
+    expect(FOOTER_PADDING).toBe("4px 16px");
+    for (const dark of [false, true]) {
+      expect(getThemeConfig(dark).components?.Layout?.footerPadding).toBe(FOOTER_PADDING);
+    }
   });
 
   test("motion is on by default and can be turned off", () => {

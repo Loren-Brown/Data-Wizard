@@ -5,10 +5,12 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { UserClient } from "./user/types.ts";
+import type { WarehouseClient } from "./warehouse/types.ts";
 
 /** Every backend client the app uses. Add new services here. */
 export interface ServiceClients {
   userClient: UserClient;
+  warehouseClient: WarehouseClient;
 }
 
 const ServicesContext = createContext<ServiceClients | null>(null);
@@ -19,9 +21,10 @@ const ServicesContext = createContext<ServiceClients | null>(null);
  */
 export function ServicesProvider({
   userClient,
+  warehouseClient,
   children,
 }: ServiceClients & { children: ReactNode }): React.JSX.Element {
-  const value = useMemo(() => ({ userClient }), [userClient]);
+  const value = useMemo(() => ({ userClient, warehouseClient }), [userClient, warehouseClient]);
   return <ServicesContext.Provider value={value}>{children}</ServicesContext.Provider>;
 }
 

@@ -4,22 +4,23 @@ Background health polling for the dev-only **Status** page (`views/status/Status
 
 | File | Purpose |
 |---|---|
-| `monitored-services.ts` | `MONITORED_SERVICES`: the services the Status page shows, in display order. Each entry has a `key`, a `name`, a `description` (shown on hover), and a `check(clients)` function that returns `{status, database}` and never rejects. |
-| `useServiceHealth.ts` | `useServiceHealth(intervalMs = HEALTH_POLL_INTERVAL_MS)`: checks every service at once on mount, then every 5 seconds until unmount. It returns one `ServiceStatus` per service: `state` (`checking` / `ok` / `unavailable`), `database`, and `checkedAt`. |
+| `types.ts` | The generic `ServiceHealth`: `{status: "ok" \| "unavailable", dependencies: [{name, state}]}`, where `state` is `ok`, `unreachable`, or `unknown`. |
+| `monitored-services.ts` | `MONITORED_SERVICES`: the services the Status page shows, in display order: the **users service** (dependency "Database") and the **warehouse service** (dependency "Users service"). Each entry has a `key`, a `name`, a `description` (shown on hover), and a `check(clients)` function. `check` calls the client's own `checkHealth()`, adapts the result to `ServiceHealth`, and never rejects. |
+| `useServiceHealth.ts` | `useServiceHealth(intervalMs = HEALTH_POLL_INTERVAL_MS)`: checks every service at once on mount, then every 5 seconds until unmount. It returns one `ServiceStatus` per service: `state` (`checking` / `ok` / `unavailable`), `dependencies`, and `checkedAt`. `describeDependencies()` formats the dependencies for the toast. |
 | `../ServicesContext.tsx` | `ServicesProvider` / `useServices()`: give the hook (and future views) the injected clients. |
 
 ```mermaid
 sequenceDiagram
   participant V as StatusView
   participant H as useServiceHealth
-  participant C as userClient.checkHealth()
-  participant S as users service /users/health
+  participant C as client.checkHealth() (users, warehouse)
+  participant S as /users/health, /warehouse/health
   V->>H: mount
   loop every 5 s (and immediately)
-    H->>C: check
+    H->>C: check (adapted by MONITORED_SERVICES)
     C->>S: GET
     S-->>C: 200 ok / 503 / unreachable
-    C-->>H: {status, database}
+    C-->>H: {status, dependencies}
     H-->>V: statuses
     H->>H: toast (top right) if a service just became unavailable
   end
@@ -27,16 +28,18 @@ sequenceDiagram
 
 **Toasts:** a top-right error notification appears when a service's state changes to `unavailable`, including on the first check. It doesn't repeat while the service stays down, and appears again if the service recovers and then fails again. A round of checks is skipped if the previous one is still running.
 
-**Adding a service:** give its client a `checkHealth()` that never rejects, add the client to `ServiceClients` in `ServicesContext.tsx`, and add an entry to `MONITORED_SERVICES`.
+**Adding a service:** give its client a `checkHealth()` that never rejects, add the client to `ServiceClients` in `ServicesContext.tsx`, and add an entry to `MONITORED_SERVICES` that maps its health to `{status, dependencies}`.
 
 ## Tests
-- `tests/useServiceHealth.test.tsx`: the immediate check plus interval polling, stopping on unmount, one toast per outage, a new toast after recovery and a second failure, and no toast while healthy
+- `tests/useServiceHealth.test.tsx`: the immediate check plus interval polling, stopping on unmount, one toast per outage, a new toast after recovery and a second failure, no toast while healthy, and the toast's dependency text
 - `../../views/status/tests/StatusView.test.tsx`:
   - one line per service, starting with its status dot
   - healthy and unavailable states, with a green or red dot
   - the toast
+  - the warehouse service line with its "Users service" dependency, and a warehouse outage toasting once while the users service stays healthy
   - the 5-second interval
 
 ## Dependencies
 - `antd` (`App.useApp().notification`)
 - `services/user` (`UserClient.checkHealth`)
+- `services/warehouse` (`WarehouseClient.checkHealth`)

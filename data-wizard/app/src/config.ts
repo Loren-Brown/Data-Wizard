@@ -17,6 +17,8 @@ export interface AppConfig {
   useMockServices: boolean;
   /** Base URL of the User Service. */
   userServiceUrl: string;
+  /** Base URL of the Warehouse Service. */
+  warehouseServiceUrl: string;
 }
 
 /**
@@ -59,6 +61,10 @@ export function loadConfig(): AppConfig {
     userServiceUrl: requireValue(
       "PUBLIC_USER_SERVICE_URL",
       readEnv(() => process.env.PUBLIC_USER_SERVICE_URL),
+    ),
+    warehouseServiceUrl: requireValue(
+      "PUBLIC_WAREHOUSE_SERVICE_URL",
+      readEnv(() => process.env.PUBLIC_WAREHOUSE_SERVICE_URL),
     ),
   };
 }

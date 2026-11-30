@@ -7,7 +7,7 @@ import type {
   ConnectionCreate,
   ConnectionFields,
   Preferences,
-  ServiceHealth,
+  UserServiceHealth,
   User,
   UserClient,
   UserPreferences,
@@ -112,10 +112,10 @@ export function createHttpUserClient(baseUrl: string, fetchImpl: FetchLike = fet
   const userPath = (userId: string): string => encodeURIComponent(userId);
 
   return {
-    async checkHealth(): Promise<ServiceHealth> {
+    async checkHealth(): Promise<UserServiceHealth> {
       try {
         const reply = await send("GET", "/users/health");
-        const health = reply.body as Partial<ServiceHealth> | null;
+        const health = reply.body as Partial<UserServiceHealth> | null;
         if ((reply.status === 200 || reply.status === 503) && health?.status && health.database) {
           return { status: health.status, database: health.database };
         }

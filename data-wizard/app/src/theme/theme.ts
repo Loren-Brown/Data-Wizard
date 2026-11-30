@@ -12,6 +12,9 @@ import { theme, type ThemeConfig } from "antd";
  */
 export const HEADER_THEME: ThemeConfig = { algorithm: theme.darkAlgorithm };
 
+/** Compact footer padding (vertical, horizontal), replacing the toolkit's 24px 50px. */
+export const FOOTER_PADDING = "4px 16px";
+
 /** Options for {@link getThemeConfig}. */
 export interface ThemeOptions {
   /** Enable Ant Design animations. Defaults to `true`. */
@@ -25,6 +28,9 @@ export interface ThemeOptions {
  * modes. Ant Design colors ghost buttons with `colorBgContainer`, which is
  * near-black in dark mode and unreadable on that header, so they use the
  * toolkit's light solid text color instead (white in both modes).
+ *
+ * The footer uses a compact padding (the toolkit default is 24px 50px) so
+ * views get more vertical space.
  * @param darkMode - Whether dark mode is on.
  * @param options - Extra theme switches.
  */
@@ -35,6 +41,7 @@ export function getThemeConfig(darkMode: boolean, options: ThemeOptions = {}): T
     algorithm,
     token: { motion: options.motion ?? true },
     components: {
+      Layout: { footerPadding: FOOTER_PADDING },
       Button: {
         defaultGhostColor: colorTextLightSolid,
         defaultGhostBorderColor: colorTextLightSolid,

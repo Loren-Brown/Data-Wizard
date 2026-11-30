@@ -1,0 +1,284 @@
+openapi: 3.1.0
+info:
+  title: Data Wizard Warehouse Service
+  version: 0.1.0
+  description: |
+    Read-only API for inspecting a user's Postgres warehouses. Connections come
+    from the users service; the service connects to each warehouse with its
+    stored address and only ever runs catalog queries and sample SELECTs inside
+    READ ONLY transactions.
+
+    **POC / dev only: there is no authentication.** Every caller is trusted.
+    JSON uses camelCase. IDs are UUIDs; a malformed id returns `400 invalid_id`.
+    Every error response has the shape `{ "error": { "code", "message", "field"? } }`.
+    Every response carries CORS headers for the configured `CORS_ORIGIN`, and
+    `OPTIONS` on any path returns `204`. Connection addresses are never returned
+    or echoed in errors.
+servers:
+  - url: http://localhost:4002
+    description: Local development
+
+tags:
+  - name: health
+  - name: warehouses
+
+paths:
+  /warehouse/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Service health
+      description: |
+        Checks the users service only. Warehouses are per-user and are checked
+        per request.
+      responses:
+        "200":
+          description: The users service is reachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: ok, usersService: ok }
+        "503":
+          description: The users service is unreachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: unavailable, usersService: unreachable }
+
+  /warehouse/{userId}:
+    get:
+      tags: [warehouses]
+      operationId: listWarehouses
+      summary: List a user's warehouses
+      description: |
+        Returns the user's warehouse connections without their addresses.
+        `/warehouse/health` and `/warehouse/data` are separate routes and are
+        never treated as a `userId`.
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The user's warehouses (possibly empty).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [warehouses]
+                properties:
+                  warehouses:
+                    type: array
+                    items: { $ref: "#/components/schemas/Warehouse" }
+              example:
+                warehouses:
+                  - warehouseConnectionId: 3f2b8c1e-8f53-4a59-9b7a-2c1d0e9f8a71
+                    name: Demo Warehouse
+                    environment: demo
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /warehouse/description/{warehouseConnectionId}:
+    get:
+      tags: [warehouses]
+      operationId: describeWarehouse
+      summary: Describe a warehouse's schemas, tables, and columns
+      description: |
+        Lists every table and view the connection's role can read, outside
+        system schemas (`pg_*`, `information_schema`). Schemas and tables are
+        sorted by name; columns keep their table order.
+      parameters:
+        - $ref: "#/components/parameters/WarehouseConnectionId"
+      responses:
+        "200":
+          description: The description.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WarehouseDescription" }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/NotSupported" }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /warehouse/data:
+    post:
+      tags: [warehouses]
+      operationId: sampleData
+      summary: Read a sample of rows from one table or view
+      description: |
+        `schema` and `table` are matched exactly (case-sensitive) against the
+        catalog; an unknown name returns `404`. Uses POST because browsers
+        can't send a body with GET.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SampleRequest" }
+            example:
+              warehouseConnectionId: 3f2b8c1e-8f53-4a59-9b7a-2c1d0e9f8a71
+              schema: movie
+              table: movies
+              sampleLimit: 25
+      responses:
+        "200":
+          description: The sample.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataSample" }
+        "400":
+          description: Invalid JSON (`invalid_json`) or a bad field (`validation_failed`, with `field`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/NotSupported" }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+components:
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 00000000-0000-4000-8000-000000000001
+    WarehouseConnectionId:
+      name: warehouseConnectionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    InvalidId:
+      description: A path id is not a UUID (`invalid_id`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Unknown user, connection, or table (`not_found`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotSupported:
+      description: The connection's address is not a Postgres URI (`warehouse_not_supported`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Upstream:
+      description: |
+        The users service (`users_service_unavailable`) or the warehouse
+        (`warehouse_unavailable`: connection refused or timed out, database
+        missing, login rejected, query timed out) could not be used.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Health:
+      type: object
+      required: [status, usersService]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+        usersService: { type: string, enum: [ok, unreachable] }
+
+    Environment:
+      type: string
+      enum: [demo, developer, test, production]
+
+    Warehouse:
+      type: object
+      required: [warehouseConnectionId, name, environment]
+      properties:
+        warehouseConnectionId: { type: string, format: uuid }
+        name: { type: string }
+        environment: { $ref: "#/components/schemas/Environment" }
+
+    Column:
+      type: object
+      required: [name, type, nullable, primaryKey]
+      properties:
+        name: { type: string }
+        type: { type: string, description: "Postgres type name, e.g. integer, text, numeric." }
+        nullable: { type: boolean }
+        primaryKey: { type: boolean }
+
+    Table:
+      type: object
+      required: [name, kind, columns]
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [table, view] }
+        columns:
+          type: array
+          items: { $ref: "#/components/schemas/Column" }
+
+    Schema:
+      type: object
+      required: [name, tables]
+      properties:
+        name: { type: string }
+        tables:
+          type: array
+          items: { $ref: "#/components/schemas/Table" }
+
+    WarehouseDescription:
+      allOf:
+        - $ref: "#/components/schemas/Warehouse"
+        - type: object
+          required: [schemas]
+          properties:
+            schemas:
+              type: array
+              items: { $ref: "#/components/schemas/Schema" }
+
+    SampleRequest:
+      type: object
+      required: [warehouseConnectionId, schema, table]
+      additionalProperties: false
+      properties:
+        warehouseConnectionId: { type: string, format: uuid }
+        schema: { type: string, minLength: 1 }
+        table: { type: string, minLength: 1 }
+        sampleLimit: { type: integer, minimum: 1, maximum: 1000, default: 25 }
+
+    DataSample:
+      allOf:
+        - $ref: "#/components/schemas/SampleRequest"
+        - type: object
+          required: [sampleLimit, columns, rows]
+          properties:
+            columns:
+              type: array
+              items: { type: string }
+              description: Column names in table order.
+            rows:
+              type: array
+              description: |
+                One object per row, keyed by column name. `bigint` and
+                `numeric` values are strings (no precision loss); dates and
+                timestamps are ISO strings; NULL is `null`.
+              items:
+                type: object
+                additionalProperties: true
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_id
+                - invalid_json
+                - validation_failed
+                - not_found
+                - method_not_allowed
+                - warehouse_not_supported
+                - users_service_unavailable
+                - warehouse_unavailable
+                - internal_error
+            message: { type: string }
+            field: { type: string, description: For validation errors, the failing field. }

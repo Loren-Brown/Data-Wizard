@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { App } from "antd";
 import { useServices } from "../ServicesContext.tsx";
-import type { ServiceHealth } from "../user/types.ts";
+import type { DependencyHealth, ServiceHealth } from "./types.ts";
 import { MONITORED_SERVICES, type MonitoredService } from "./monitored-services.ts";
 
 /** How often the Status page re-checks (developer decision; the app SPEC says 10 s). */
@@ -16,15 +16,23 @@ export interface ServiceStatus {
   service: MonitoredService;
   /** `checking` until the first result arrives. */
   state: "checking" | ServiceHealth["status"];
-  /** Database state from the last check, or `null` before the first. */
-  database: ServiceHealth["database"] | null;
+  /** Dependencies from the last check, or `null` before the first. */
+  dependencies: DependencyHealth[] | null;
   /** When the last check finished, or `null` before the first. */
   checkedAt: Date | null;
 }
 
+/**
+ * Formats dependencies for a toast, e.g. "Database: unreachable. ".
+ * @param dependencies - From the failed check.
+ */
+export function describeDependencies(dependencies: readonly DependencyHealth[]): string {
+  return dependencies.map((dependency) => `${dependency.name}: ${dependency.state}. `).join("");
+}
+
 /** Initial state for every service. */
 const initialStatuses = (): ServiceStatus[] =>
-  MONITORED_SERVICES.map((service) => ({ service, state: "checking", database: null, checkedAt: null }));
+  MONITORED_SERVICES.map((service) => ({ service, state: "checking", dependencies: null, checkedAt: null }));
 
 /**
  * Checks every service now and then every `intervalMs`, until unmounted.
@@ -59,7 +67,7 @@ export function useServiceHealth(intervalMs: number = HEALTH_POLL_INTERVAL_MS): 
           if (health.status === "unavailable" && before !== "unavailable") {
             notification.error({
               title: `${service.name} is unavailable`,
-              description: `Database: ${health.database}. Checking again every ${String(Math.round(intervalMs / 1000))} seconds.`,
+              description: `${describeDependencies(health.dependencies)}Checking again every ${String(Math.round(intervalMs / 1000))} seconds.`,
               placement: "topRight",
             });
           }
@@ -69,7 +77,7 @@ export function useServiceHealth(intervalMs: number = HEALTH_POLL_INTERVAL_MS): 
           results.map(({ service, health }) => ({
             service,
             state: health.status,
-            database: health.database,
+            dependencies: health.dependencies,
             checkedAt,
           })),
         );

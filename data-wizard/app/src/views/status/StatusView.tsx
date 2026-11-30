@@ -21,7 +21,7 @@ const STATE_DISPLAY: Record<
 };
 
 /**
- * One service as a single line: dot, name, state, database, last check.
+ * One service as a single line: dot, name, state, each dependency, last check.
  * @param props - The service's current status.
  */
 function StatusLine({ status }: { status: ServiceStatus }): React.JSX.Element {
@@ -33,9 +33,11 @@ function StatusLine({ status }: { status: ServiceStatus }): React.JSX.Element {
         {status.service.name}
       </Typography.Text>
       <Typography.Text>{display.label}</Typography.Text>
-      {status.database && (
-        <Typography.Text type="secondary">Database: {status.database}</Typography.Text>
-      )}
+      {status.dependencies?.map((dependency) => (
+        <Typography.Text key={dependency.name} type="secondary">
+          {`${dependency.name}: ${dependency.state}`}
+        </Typography.Text>
+      ))}
       {status.checkedAt && (
         <Typography.Text type="secondary">
           Checked at {status.checkedAt.toLocaleTimeString()}
@@ -52,7 +54,6 @@ export function StatusView(): React.JSX.Element {
 
   return (
     <>
-      <Typography.Title level={2}>Service Status</Typography.Title>
       <Typography.Paragraph type="secondary">Checked every {seconds} seconds.</Typography.Paragraph>
       <List
         bordered
