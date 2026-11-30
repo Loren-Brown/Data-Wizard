@@ -6,8 +6,8 @@
  */
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
-import { createSqlWarehouseGateway } from "./sql-warehouse-gateway.ts";
-import { createHttpUsersClient } from "./users-client.ts";
+import { createSqlWarehouseGateway } from "./gateway/sql-warehouse-gateway.ts";
+import { createHttpUsersClient } from "./clients/users-client.ts";
 
 const config = loadConfig(process.env);
 const users = createHttpUsersClient({ baseUrl: config.usersServiceUrl, timeoutMs: config.upstreamTimeoutMs });

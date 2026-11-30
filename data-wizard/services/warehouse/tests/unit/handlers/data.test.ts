@@ -1,8 +1,8 @@
 /** Tests for POST /warehouse/data (plan cases 9–11). */
 import { describe, expect, test } from "bun:test";
-import { HttpError } from "../../src/http.ts";
-import { DEMO_CONNECTION, FIXTURE_ROWS, UNKNOWN_ID, UNSUPPORTED_CONNECTION } from "../helpers/fakes.ts";
-import { createTestApp, errorCode, errorField } from "../helpers/http-helpers.ts";
+import { HttpError } from "../../../src/http.ts";
+import { DEMO_CONNECTION, FIXTURE_ROWS, UNKNOWN_ID, UNSUPPORTED_CONNECTION } from "../../helpers/fakes.ts";
+import { createTestApp, errorCode, errorField } from "../../helpers/http-helpers.ts";
 
 /** A valid request body for `movie.movies`. */
 const VALID = { warehouseConnectionId: DEMO_CONNECTION.id, schema: "movie", table: "movies", sampleLimit: 1 };

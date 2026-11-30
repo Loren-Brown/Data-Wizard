@@ -3,7 +3,7 @@
  * `sql-warehouse-gateway.ts` implements it with Bun.sql, and unit tests use a
  * fake.
  */
-import type { SampleRows, Schema } from "./types.ts";
+import type { SampleRows, Schema } from "../types.ts";
 
 /** A table named in a request. Names are matched exactly against the catalog. */
 export interface TableRef {

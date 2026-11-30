@@ -77,16 +77,18 @@ The code has no defaults. A missing or invalid variable stops startup with an er
 
 ## Code layout
 
-| File | Purpose |
+Follows the Service File Organization rule (`.claude/rules/backend.md`). `secret-box.ts` stays at the `src/` root: it is used by the server, the routes, and the agent-settings handler, not only by storage.
+
+| Path | Purpose |
 |---|---|
 | `src/server.ts` | Entry point: config, repository, and `Bun.serve` |
 | `src/app.ts` | Route table, path matching, `404`/`405`, CORS preflight, error responses |
 | `src/handlers/*.ts` | One file per resource |
 | `src/validation.ts` | UUID and email parameters, request body validation |
 | `src/http.ts` | `HttpError`, JSON responses, CORS headers, JSON body parsing |
-| `src/repository.ts` | `UsersRepository` interface: handlers depend only on this |
 | `src/secret-box.ts` | AES-256-GCM encryption of saved API keys |
-| `src/postgres-repository.ts` | SQL implementation; turns CHECK and foreign-key violations into `400`/`404` |
+| `src/storage/repository.ts` | `UsersRepository` interface: handlers depend only on this |
+| `src/storage/postgres-repository.ts` | SQL implementation; turns CHECK and foreign-key violations into `400`/`404` |
 | `src/config.ts` | Environment variables |
 | `src/types.ts` | API types |
 
@@ -100,7 +102,7 @@ bun test                   # both
 
 | Suite | Needs DB | Covers |
 |---|---|---|
-| `tests/unit/` | No | Config, routing, CORS, error format, every endpoint's status codes and validation (including agent settings: the key is never returned, model-only saves, `409` with a changed encryption key), key encryption (`secret-box.test.ts`), and the OpenAPI match. Uses an in-memory repository (`tests/helpers/in-memory-repository.ts`). |
+| `tests/unit/` | No | Laid out like `src/` (endpoint tests in `tests/unit/handlers/`). Config, routing, CORS, error format, every endpoint's status codes and validation (including agent settings: the key is never returned, model-only saves, `409` with a changed encryption key), key encryption (`secret-box.test.ts`), and the OpenAPI match. Uses an in-memory repository (`tests/helpers/in-memory-repository.ts`). |
 | `tests/integration/` | Yes | The Postgres repository's SQL (round trips, case-insensitive email, cascades, a CHECK violation mapped to `400`, agent settings stored only as ciphertext) and real HTTP through `Bun.serve` on a random port |
 
 Integration tests create temporary users (`it-…@data-wizard.test`) and delete them afterwards. They never modify the seed data and never touch the container. `tests/helpers/setup-env.ts` loads `.env.example`, never your `.env`.

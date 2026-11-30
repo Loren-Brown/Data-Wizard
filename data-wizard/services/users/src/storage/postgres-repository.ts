@@ -4,10 +4,10 @@
  * camelCase types, and database constraint errors to HttpErrors.
  */
 import { SQL } from "bun";
-import type { DatabaseConfig } from "./config.ts";
-import { HttpError, notFound } from "./http.ts";
+import type { DatabaseConfig } from "../config.ts";
+import { HttpError, notFound } from "../http.ts";
 import type { UsersRepository } from "./repository.ts";
-import type { Connection, EncryptedSecret, Environment, Preferences, StoredAgentSettings, User } from "./types.ts";
+import type { Connection, EncryptedSecret, Environment, Preferences, StoredAgentSettings, User } from "../types.ts";
 
 /** Repository plus a way to close its connection pool. */
 export interface PostgresRepository extends UsersRepository {

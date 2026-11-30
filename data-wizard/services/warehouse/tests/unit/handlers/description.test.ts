@@ -1,8 +1,8 @@
 /** Tests for GET /warehouse/description/{warehouseConnectionId} (plan cases 7–8). */
 import { describe, expect, test } from "bun:test";
-import { HttpError } from "../../src/http.ts";
-import { DEMO_CONNECTION, FIXTURE_SCHEMAS, UNKNOWN_ID, UNSUPPORTED_CONNECTION } from "../helpers/fakes.ts";
-import { createTestApp, errorCode } from "../helpers/http-helpers.ts";
+import { HttpError } from "../../../src/http.ts";
+import { DEMO_CONNECTION, FIXTURE_SCHEMAS, UNKNOWN_ID, UNSUPPORTED_CONNECTION } from "../../helpers/fakes.ts";
+import { createTestApp, errorCode } from "../../helpers/http-helpers.ts";
 
 const path = (id: string): string => `/warehouse/description/${id}`;
 

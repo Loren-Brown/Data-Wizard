@@ -1,7 +1,7 @@
 /** Integration tests for the Postgres repository (plan cases 18–20). */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { SQL } from "bun";
-import { createPostgresRepository, type PostgresRepository } from "../../src/postgres-repository.ts";
+import { createPostgresRepository, type PostgresRepository } from "../../src/storage/postgres-repository.ts";
 import { HttpError } from "../../src/http.ts";
 import {
   config,

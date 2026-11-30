@@ -5,7 +5,7 @@
  */
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
-import { createPostgresRepository } from "./postgres-repository.ts";
+import { createPostgresRepository } from "./storage/postgres-repository.ts";
 import { createSecretBox } from "./secret-box.ts";
 
 const config = loadConfig(process.env);

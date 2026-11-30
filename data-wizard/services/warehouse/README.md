@@ -92,15 +92,17 @@ The code has no defaults. A missing or invalid variable stops startup with an er
 
 ## Code layout
 
-| File | Purpose |
+Follows the Service File Organization rule (`.claude/rules/backend.md`). `gateway/` is a feature folder: it reads customer warehouses, so it isn't this service's storage.
+
+| Path | Purpose |
 |---|---|
 | `src/server.ts` | Entry point: config, clients, `Bun.serve`, graceful shutdown |
 | `src/app.ts` | Route table, most-specific path matching, `404`/`405`, CORS preflight, error responses |
 | `src/handlers/*.ts` | `health`, `warehouses`, `description`, `data`, plus `connection.ts` (shared connection lookup and address check) |
 | `src/validation.ts` | UUID parameters, data request body, Postgres address check |
-| `src/users-client.ts` | `UsersClient` interface and its `fetch` implementation (timeout, response checks, `502` mapping) |
-| `src/warehouse-gateway.ts` | `WarehouseGateway` interface: handlers depend only on this |
-| `src/sql-warehouse-gateway.ts` | `Bun.sql` implementation: client cache, read-only transactions, catalog queries, `quoteIdentifier`, error mapping |
+| `src/clients/users-client.ts` | `UsersClient` interface and its `fetch` implementation (timeout, response checks, `502` mapping) |
+| `src/gateway/warehouse-gateway.ts` | `WarehouseGateway` interface: handlers depend only on this |
+| `src/gateway/sql-warehouse-gateway.ts` | `Bun.sql` implementation: client cache, read-only transactions, catalog queries, `quoteIdentifier`, error mapping |
 | `src/http.ts` | `HttpError`, JSON responses, CORS headers, JSON body parsing |
 | `src/config.ts` | Environment variables |
 | `src/types.ts` | API types and sample limits |
@@ -115,7 +117,7 @@ bun test                   # both
 
 | Suite | Needs | Covers |
 |---|---|---|
-| `tests/unit/` | Nothing | Config; routing (literal routes beat `{userId}`), CORS, `404`/`405`, error format; every endpoint's status codes and validation (sample limit bounds, bad fields, unknown and unsupported connections, upstream failures); the users client against a stubbed `fetch`; `quoteIdentifier` and the Bun.sql error mapping; OpenAPI match. Uses fakes from `tests/helpers/fakes.ts`. |
+| `tests/unit/` | Nothing | Laid out like `src/` (`handlers/`, `clients/`, `gateway/`). Config; routing (literal routes beat `{userId}`), CORS, `404`/`405`, error format; every endpoint's status codes and validation (sample limit bounds, bad fields, unknown and unsupported connections, upstream failures); the users client against a stubbed `fetch`; `quoteIdentifier` and the Bun.sql error mapping; OpenAPI match. Uses fakes from `tests/helpers/fakes.ts`. |
 | `tests/integration/sql-warehouse-gateway.test.ts` | Postgres container | The real catalog description of `demo-warehouse` (schemas, tables, types, primary keys, column order); samples and value types; SQL-injection and case-mismatch names return not found; writes fail in the read-only transaction; unreachable host and unknown database map to `warehouse_unavailable` |
 | `tests/integration/server.test.ts` | Postgres container + users service | Health, list, describe, and sample through `Bun.serve` on a random port; CORS preflight |
 

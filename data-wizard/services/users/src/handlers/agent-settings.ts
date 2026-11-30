@@ -6,7 +6,7 @@
  *   GET    /users/agent-settings/{userId}/secret   model + decrypted key (agent service only)
  */
 import { HttpError, notFound, readJson } from "../http.ts";
-import type { UsersRepository } from "../repository.ts";
+import type { UsersRepository } from "../storage/repository.ts";
 import { SecretUnreadableError } from "../secret-box.ts";
 import type { AgentSecret, AgentSettings, StoredAgentSettings } from "../types.ts";
 import { parseAgentSettingsUpdate, requireUuidParam } from "../validation.ts";

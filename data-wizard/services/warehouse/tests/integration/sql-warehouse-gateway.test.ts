@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { HttpError } from "../../src/http.ts";
-import { createSqlWarehouseGateway, runReadOnly } from "../../src/sql-warehouse-gateway.ts";
+import { createSqlWarehouseGateway, runReadOnly } from "../../src/gateway/sql-warehouse-gateway.ts";
 import type { Schema, Table } from "../../src/types.ts";
 import { config, DEMO_ADDRESS, requireWarehouse } from "../helpers/integration-helpers.ts";
 

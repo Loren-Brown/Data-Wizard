@@ -4,8 +4,8 @@
  */
 import { HttpError } from "../../src/http.ts";
 import type { Connection, SampleRows, Schema } from "../../src/types.ts";
-import type { UsersClient } from "../../src/users-client.ts";
-import type { TableRef, WarehouseGateway } from "../../src/warehouse-gateway.ts";
+import type { UsersClient } from "../../src/clients/users-client.ts";
+import type { TableRef, WarehouseGateway } from "../../src/gateway/warehouse-gateway.ts";
 
 /** Seeded default user's id. */
 export const LOREN_ID = "00000000-0000-4000-8000-000000000001";

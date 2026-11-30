@@ -36,6 +36,9 @@ A no-code agentic web application for creating and managing data transforms.
     - Very large warehouses might stress the agent services
 
 ## Changes neede for production
+- Better Connection Manager
+    - Seperate host, port, user, and password
+    - Support other data warehouse types (Snowflake)
 - Basic service security
     - Server side user auth
     - Firewalls
@@ -56,3 +59,21 @@ A no-code agentic web application for creating and managing data transforms.
     - Redundancy
     - Scaling
     - Schema eficiency improvements
+
+## TODO
+- [ ] Package project so its easy to run
+- [ ] Finish README.md
+    - Project Summary
+    - What I want to change/add
+    - What went well
+    - What wen poorly
+    - Explain Code Ussage
+    - Summarize AI Ussage
+        - Plan Histroy
+        - Major Prompts
+        - Cost/Credit Ussage
+- [ ] Code Cleanup
+- [ ] Create new Open Router key for Demo
+- [ ] Video Demo
+- [ ] Add video demo to App Landing Page
+- [ ] Finish Landing Page

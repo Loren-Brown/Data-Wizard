@@ -20,6 +20,7 @@ source "$ROOT_DIR/scripts/dev/lib/check-listed.sh"
 
 # Ordered setup steps, as paths relative to the repo root.
 STEPS=(
+  "scripts/dev/git/setup.sh"         # Git hooks: pre-commit checks (core.hooksPath = .githooks)
   "scripts/dev/databases/setup.sh"   # Postgres container: data-wizard + demo-warehouse
   "scripts/dev/services/users/setup.sh" # Users service dependencies and .env
   "scripts/dev/services/warehouse/setup.sh" # Warehouse service dependencies and .env

@@ -10,9 +10,9 @@
  * - Error messages never include the address (it may hold credentials).
  */
 import { SQL, type TransactionSQL } from "bun";
-import type { WarehouseLimits } from "./config.ts";
-import { HttpError } from "./http.ts";
-import type { Column, SampleRows, Schema } from "./types.ts";
+import type { WarehouseLimits } from "../config.ts";
+import { HttpError } from "../http.ts";
+import type { Column, SampleRows, Schema } from "../types.ts";
 import type { TableRef, WarehouseGateway } from "./warehouse-gateway.ts";
 
 /** Connections per warehouse address. */

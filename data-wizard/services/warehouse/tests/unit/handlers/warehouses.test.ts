@@ -1,7 +1,7 @@
 /** Tests for GET /warehouse/{userId} (plan case 6). */
 import { describe, expect, test } from "bun:test";
-import { DEMO_CONNECTION, EMPTY_USER_ID, LOREN_ID, UNKNOWN_ID, UNSUPPORTED_CONNECTION } from "../helpers/fakes.ts";
-import { createTestApp, errorCode } from "../helpers/http-helpers.ts";
+import { DEMO_CONNECTION, EMPTY_USER_ID, LOREN_ID, UNKNOWN_ID, UNSUPPORTED_CONNECTION } from "../../helpers/fakes.ts";
+import { createTestApp, errorCode } from "../../helpers/http-helpers.ts";
 
 describe("GET /warehouse/{userId}", () => {
   test("6. lists the user's warehouses with id, name, and environment", async () => {

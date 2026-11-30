@@ -46,7 +46,6 @@ Organize `src/` by **what the code does**, not by framework layer. The goal is a
 ### Feature folders
 - Put the service's own logic in folders named for the job, e.g. `evaluation/`, `sessions/`, `mcp/`, `chat/`.
 - Avoid catch-all names: `utils/`, `helpers/`, `common/`, `services/`, `lib/`.
-- Create a folder once two or more files share a job. A lone file can stay at the root of `src/` until it gains a sibling.
 - Split a file that mixes jobs or grows past about 300 lines, for example a conversation loop or timing code inside an orchestrator.
 
 ### Prompts (services that talk to a model)

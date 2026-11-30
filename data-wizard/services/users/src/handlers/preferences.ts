@@ -1,6 +1,6 @@
 /** GET and POST /users/app-preferences/{userId}. */
 import { notFound, readJson } from "../http.ts";
-import type { UsersRepository } from "../repository.ts";
+import type { UsersRepository } from "../storage/repository.ts";
 import { parsePreferencesUpdate, requireUuidParam } from "../validation.ts";
 import type { Handler } from "./types.ts";
 

@@ -1,6 +1,6 @@
 /** Tests for quoteIdentifier and the warehouse error mapping (no database). */
 import { describe, expect, test } from "bun:test";
-import { quoteIdentifier, toWarehouseError } from "../../src/sql-warehouse-gateway.ts";
+import { quoteIdentifier, toWarehouseError } from "../../../src/gateway/sql-warehouse-gateway.ts";
 
 describe("quoteIdentifier", () => {
   test.each([

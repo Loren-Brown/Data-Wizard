@@ -12,7 +12,7 @@ import type {
   PreferencesUpdate,
   StoredAgentSettings,
   User,
-} from "./types.ts";
+} from "../types.ts";
 
 /** Storage operations used by the HTTP handlers. */
 export interface UsersRepository {

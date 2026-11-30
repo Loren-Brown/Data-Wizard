@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { SQL, Server } from "bun";
 import { createApp } from "../../src/app.ts";
-import { createPostgresRepository, type PostgresRepository } from "../../src/postgres-repository.ts";
+import { createPostgresRepository, type PostgresRepository } from "../../src/storage/postgres-repository.ts";
 import { createSecretBox } from "../../src/secret-box.ts";
 import {
   config,
