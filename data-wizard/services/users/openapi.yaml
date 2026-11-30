@@ -1,0 +1,322 @@
+openapi: 3.1.0
+info:
+  title: Data Wizard Users Service
+  version: 0.1.0
+  description: |
+    CRUD API over the local `data-wizard` Postgres database: users, UI
+    preferences, and warehouse connections.
+
+    **POC / dev only: there is no authentication.** Every caller is trusted.
+    JSON uses camelCase. IDs are UUIDs; a malformed id returns `400 invalid_id`.
+    Every error response has the shape `{ "error": { "code", "message" } }`.
+    Every response carries CORS headers for the configured `CORS_ORIGIN`, and
+    `OPTIONS` on any path returns `204`.
+servers:
+  - url: http://localhost:4001
+    description: Local development
+
+tags:
+  - name: health
+  - name: users
+  - name: preferences
+  - name: connections
+
+paths:
+  /users/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Service and database health
+      responses:
+        "200":
+          description: Service is up and the database is reachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: ok, database: ok }
+        "503":
+          description: The database is unreachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: unavailable, database: unreachable }
+
+  /users/user/{email}:
+    get:
+      tags: [users]
+      operationId: getUserByEmail
+      summary: Look up a user by email
+      description: |
+        Matching ignores case and surrounding whitespace. URL-encode the email
+        (e.g. `loren.brown%40data-wizard.demo`). Returns the user's `userId`,
+        which every other endpoint takes.
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema: { type: string, format: email }
+          example: loren.brown@data-wizard.demo
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/InvalidEmail" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /users/app-preferences/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [preferences]
+      operationId: getPreferences
+      summary: Get a user's UI preferences
+      description: A user without a stored row gets the defaults (both `false`).
+      responses:
+        "200":
+          description: The preferences.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [preferences]
+      operationId: updatePreferences
+      summary: Update some or all of a user's UI preferences
+      description: Merges the given fields; creates the row if the user has none.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreferencesUpdate" }
+            example: { darkMode: false }
+      responses:
+        "200":
+          description: The full, updated preferences.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /users/connections/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [connections]
+      operationId: listConnections
+      summary: List a user's warehouse connections
+      responses:
+        "200":
+          description: The user's connections (possibly empty).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [connections]
+                properties:
+                  connections:
+                    type: array
+                    items: { $ref: "#/components/schemas/Connection" }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /users/connection:
+    post:
+      tags: [connections]
+      operationId: createConnection
+      summary: Create a warehouse connection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConnectionCreate" }
+            example:
+              userId: 00000000-0000-4000-8000-000000000001
+              name: Demo Warehouse
+              environment: demo
+              address: postgresql://admin@127.0.0.1:5432/demo-warehouse
+      responses:
+        "201":
+          description: The created connection.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Connection" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /users/connection/{connectionId}:
+    parameters:
+      - name: connectionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [connections]
+      operationId: getConnection
+      summary: Get one warehouse connection
+      responses:
+        "200":
+          description: The connection.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Connection" }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [connections]
+      operationId: updateConnection
+      summary: Replace a warehouse connection's fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConnectionUpdate" }
+      responses:
+        "200":
+          description: The updated connection.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Connection" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [connections]
+      operationId: deleteConnection
+      summary: Delete a warehouse connection
+      responses:
+        "204": { description: Deleted. }
+        "400": { $ref: "#/components/responses/InvalidId" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 00000000-0000-4000-8000-000000000001
+
+  schemas:
+    Health:
+      type: object
+      required: [status, database]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+        database: { type: string, enum: [ok, unreachable] }
+
+    User:
+      type: object
+      required: [userId, firstName, lastName, email]
+      properties:
+        userId: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+      example:
+        userId: 00000000-0000-4000-8000-000000000001
+        firstName: Loren
+        lastName: Brown
+        email: loren.brown@data-wizard.demo
+
+    Preferences:
+      type: object
+      required: [userId, darkMode, devMode]
+      properties:
+        userId: { type: string, format: uuid }
+        darkMode: { type: boolean }
+        devMode: { type: boolean }
+
+    PreferencesUpdate:
+      type: object
+      description: At least one field is required. Unknown fields are rejected.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        darkMode: { type: boolean }
+        devMode: { type: boolean }
+
+    Environment:
+      type: string
+      enum: [demo, developer, test, production]
+
+    ConnectionUpdate:
+      type: object
+      additionalProperties: false
+      required: [name, environment, address]
+      properties:
+        name: { type: string, minLength: 1 }
+        environment: { $ref: "#/components/schemas/Environment" }
+        address: { type: string, minLength: 1 }
+
+    ConnectionCreate:
+      type: object
+      additionalProperties: false
+      required: [userId, name, environment, address]
+      properties:
+        userId: { type: string, format: uuid }
+        name: { type: string, minLength: 1 }
+        environment: { $ref: "#/components/schemas/Environment" }
+        address: { type: string, minLength: 1 }
+
+    Connection:
+      type: object
+      required: [id, userId, name, environment, address]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        name: { type: string }
+        environment: { $ref: "#/components/schemas/Environment" }
+        address: { type: string }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_id
+                - invalid_email
+                - invalid_json
+                - validation_failed
+                - not_found
+                - method_not_allowed
+                - internal_error
+            message: { type: string }
+            field:
+              type: string
+              description: For validation_failed, the request field that failed.
+
+  responses:
+    InvalidId:
+      description: The id in the path is not a UUID.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: { code: invalid_id, message: "userId must be a UUID" } }
+    InvalidEmail:
+      description: The email in the path is not email-shaped.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationFailed:
+      description: The id is malformed, the body is not JSON, or a field is invalid.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: validation_failed, message: "environment must be one of demo, developer, test, production", field: environment }
+    NotFound:
+      description: The user or connection does not exist.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: { code: not_found, message: "User not found" } }

@@ -1,18 +1,7 @@
-# Dependencies
-node_modules/
-
-# Build output
-dist/
-coverage/
-*.tsbuildinfo
-
 # Secrets: commit only .env.example files
 .env
 .env.*
 !.env.example
-
-# Generated at ingest time
-data-wizard/database/.cache/
 
 # OS / editor
 .DS_Store
