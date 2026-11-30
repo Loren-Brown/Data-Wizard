@@ -3,8 +3,8 @@
  * Postgres version (stale marking, hidden/resolved suppression, evaluation
  * markers). Tests can make the next save fail to check rollback behaviour.
  */
-import type { QualityRepository } from "../../src/quality-repository.ts";
-import { statusOf } from "../../src/scoring.ts";
+import type { QualityRepository } from "../../src/storage/quality-repository.ts";
+import { statusOf } from "../../src/evaluation/scoring.ts";
 import type { Issue, StoredColumnQuality } from "../../src/types.ts";
 
 /** A stored issue with its location. */

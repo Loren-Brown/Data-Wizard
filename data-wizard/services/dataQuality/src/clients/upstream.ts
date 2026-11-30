@@ -2,7 +2,7 @@
  * Shared JSON GET and POST helpers for calls to the other Data Wizard
  * services, with a timeout. Network failures become an HttpError chosen by the caller.
  */
-import type { HttpError } from "./http.ts";
+import type { HttpError } from "../http.ts";
 
 /** A `fetch`-like function; tests inject a stub. */
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;

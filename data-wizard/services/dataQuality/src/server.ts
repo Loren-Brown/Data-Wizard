@@ -5,13 +5,13 @@
  * Start with `bun run dev` or `bun run start`, which load `.env.example` and
  * then `.env`. Running checks are aborted and the pool closed on SIGINT/SIGTERM.
  */
-import { createHttpAgentClient } from "./agent-client.ts";
+import { createHttpAgentClient } from "./clients/agent-client.ts";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
-import { createEvaluator } from "./evaluator.ts";
-import { createPostgresQualityRepository } from "./postgres-quality-repository.ts";
-import { createHttpUsersClient } from "./users-client.ts";
-import { createHttpWarehouseClient } from "./warehouse-client.ts";
+import { createEvaluator } from "./evaluation/evaluator.ts";
+import { createPostgresQualityRepository } from "./storage/postgres-quality-repository.ts";
+import { createHttpUsersClient } from "./clients/users-client.ts";
+import { createHttpWarehouseClient } from "./clients/warehouse-client.ts";
 
 const config = loadConfig(process.env);
 const users = createHttpUsersClient({ baseUrl: config.usersServiceUrl, timeoutMs: config.upstreamTimeoutMs });

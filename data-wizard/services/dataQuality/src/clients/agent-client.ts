@@ -6,8 +6,8 @@
  * run's usage, tool calls, and timing), then cancel anything running, close
  * the socket, and delete the session.
  */
-import { HttpError } from "./http.ts";
-import type { OutputSchema } from "./output-schema.ts";
+import { HttpError } from "../http.ts";
+import type { OutputSchema } from "../prompts/output-schema.ts";
 import { getJson, type FetchFn } from "./upstream.ts";
 
 /** Raised when the caller's signal aborts a conversation step. */

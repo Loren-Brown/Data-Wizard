@@ -1,7 +1,7 @@
 /** Tests for the structured-output schema sent with each Inspector session (speed-up plan). */
 import { describe, expect, test } from "bun:test";
-import { CATALOG } from "../../src/catalog.ts";
-import { buildOutputSchema, OUTPUT_SCHEMA_NAME } from "../../src/output-schema.ts";
+import { CATALOG } from "../../../src/prompts/catalog.ts";
+import { buildOutputSchema, OUTPUT_SCHEMA_NAME } from "../../../src/prompts/output-schema.ts";
 
 type Schema = Record<string, unknown>;
 

@@ -2,8 +2,8 @@
  * Client for the users service (`data-wizard/services/users`): warehouse
  * connections (address and owner).
  */
-import { HttpError } from "./http.ts";
-import { ENVIRONMENTS, type Connection } from "./types.ts";
+import { HttpError } from "../http.ts";
+import { ENVIRONMENTS, type Connection } from "../types.ts";
 import { getJson, type FetchFn } from "./upstream.ts";
 
 /** What the data quality service needs from the users service. */

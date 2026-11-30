@@ -4,7 +4,7 @@ import type { SQL } from "bun";
 import {
   createPostgresQualityRepository,
   type PostgresQualityRepository,
-} from "../../src/postgres-quality-repository.ts";
+} from "../../src/storage/postgres-quality-repository.ts";
 import type { NewIssue } from "../../src/types.ts";
 import {
   config,

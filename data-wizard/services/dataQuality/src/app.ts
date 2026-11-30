@@ -3,16 +3,16 @@
  * CORS, and error handling. `server.ts` passes `handle` to Bun.serve; tests
  * call it directly or through Bun.serve.
  */
-import type { AgentClient } from "./agent-client.ts";
-import type { Evaluator } from "./evaluator.ts";
+import type { AgentClient } from "./clients/agent-client.ts";
+import type { Evaluator } from "./evaluation/evaluator.ts";
 import { evaluateColumn, evaluateTable } from "./handlers/evaluate.ts";
 import { getHealth } from "./handlers/health.ts";
 import { getResults } from "./handlers/results.ts";
 import type { Handler } from "./handlers/types.ts";
 import { corsHeaders, errorBody, HttpError, respond } from "./http.ts";
-import type { QualityRepository } from "./quality-repository.ts";
-import type { UsersClient } from "./users-client.ts";
-import type { WarehouseClient } from "./warehouse-client.ts";
+import type { QualityRepository } from "./storage/quality-repository.ts";
+import type { UsersClient } from "./clients/users-client.ts";
+import type { WarehouseClient } from "./clients/warehouse-client.ts";
 
 /** HTTP methods used by the routes. */
 export type HttpMethod = "GET" | "POST";

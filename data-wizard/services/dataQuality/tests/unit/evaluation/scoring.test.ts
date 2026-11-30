@@ -1,7 +1,7 @@
 /** Tests for the issue catalog and scoring (data quality plan cases 1–5). */
 import { describe, expect, test } from "bun:test";
-import { CATALOG, CATALOG_BY_ID } from "../../src/catalog.ts";
-import { statusOf, toIssues } from "../../src/scoring.ts";
+import { CATALOG, CATALOG_BY_ID } from "../../../src/prompts/catalog.ts";
+import { statusOf, toIssues } from "../../../src/evaluation/scoring.ts";
 
 describe("catalog", () => {
   test("1. ids are unique; every entry has a name, description, check, and a weight from 0 to 5", () => {

@@ -7,13 +7,11 @@
  * JSON with text around it (the outermost {…}), and an attributes object as
  * well as name/value pairs. Errors are readable: they are sent back to the agent.
  */
+import { MAX_EXAMPLES } from "../prompts/settings.ts";
 import type { Finding } from "./scoring.ts";
 
 /** Parsed findings by column name (clean columns map to `[]`). */
 export type ParsedReply = { ok: true; columns: Map<string, Finding[]> } | { ok: false; errors: string[] };
-
-/** Most example values kept per attribute. */
-export const MAX_EXAMPLES = 3;
 
 /**
  * Finds the JSON text in a reply.

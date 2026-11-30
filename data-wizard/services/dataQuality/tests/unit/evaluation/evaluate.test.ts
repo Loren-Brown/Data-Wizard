@@ -1,9 +1,9 @@
 /** Tests for evaluations end to end through the agent conversation (data quality plan cases 8–15). */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { EvaluationResult } from "../../src/types.ts";
-import { replyFor } from "../helpers/fake-agent.ts";
-import { CONNECTION, MYSQL_CONNECTION, OWNER_ID } from "../helpers/fakes.ts";
-import { createTestService, errorCode, type TestService } from "../helpers/http-helpers.ts";
+import type { EvaluationResult } from "../../../src/types.ts";
+import { replyFor } from "../../helpers/fake-agent.ts";
+import { CONNECTION, MYSQL_CONNECTION, OWNER_ID } from "../../helpers/fakes.ts";
+import { createTestService, errorCode, type TestService } from "../../helpers/http-helpers.ts";
 
 let service: TestService;
 

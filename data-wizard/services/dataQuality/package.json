@@ -11,7 +11,8 @@
     "test:integration": "bun test tests/integration",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "check": "bun run typecheck && bun run lint && bun run test:unit"
+    "check": "bun run typecheck && bun run lint && bun run test:unit",
+    "prompt:preview": "bun --env-file=.env.example --env-file=.env scripts/preview-prompt.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

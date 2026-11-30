@@ -3,8 +3,8 @@
  * check that a table or column exists, to list a table's columns, and to
  * read a data sample for the agent's prompt.
  */
-import { HttpError } from "./http.ts";
-import type { SampleRow, WarehouseDescription } from "./types.ts";
+import { HttpError } from "../http.ts";
+import type { SampleRow, WarehouseDescription } from "../types.ts";
 import { getJson, postJson, type FetchFn } from "./upstream.ts";
 
 /** What the data quality service needs from the warehouse service. */

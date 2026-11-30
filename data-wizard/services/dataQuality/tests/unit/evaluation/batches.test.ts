@@ -1,6 +1,6 @@
 /** Tests for splitting columns into batches and running them in parallel (speed-up plan). */
 import { describe, expect, test } from "bun:test";
-import { runWithConcurrency, splitIntoBatches } from "../../src/batches.ts";
+import { runWithConcurrency, splitIntoBatches } from "../../../src/evaluation/batches.ts";
 
 /**
  * Resolves after a delay, or rejects when the signal aborts.

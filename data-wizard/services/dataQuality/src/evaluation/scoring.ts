@@ -2,8 +2,17 @@
  * Turns the agent's findings into catalog issues and a 0–5 status. Pure
  * functions: no I/O.
  */
-import { CATALOG_BY_ID, MAX_STATUS, MISSING_VALUE_TIERS } from "./catalog.ts";
-import type { NewIssue } from "./types.ts";
+import { CATALOG_BY_ID } from "../prompts/catalog.ts";
+import type { NewIssue } from "../types.ts";
+
+/**
+ * The missing-value tiers, lowest to highest; only the highest reported is
+ * kept. These ids must exist in `prompts/catalog.yaml` (a unit test checks).
+ */
+export const MISSING_VALUE_TIERS = ["missing_values_minor", "missing_values_moderate", "missing_values_severe"] as const;
+
+/** Highest possible column status. */
+export const MAX_STATUS = 5;
 
 /** One issue the agent reported for a column. */
 export interface Finding {
