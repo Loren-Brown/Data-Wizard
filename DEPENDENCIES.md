@@ -8,7 +8,14 @@ Every package, toolchain, container image, or external service the project uses.
 
 | Name | Version | Links | What it does / how it's used | Approval |
 |---|---|---|---|---|
-| Bun | 1.4.5 | [code](https://github.com/oven-sh/bun) · [site](https://bun.sh) | Package manager, dev server, bundler, and test runner for `data-wizard/app`. | Approved |
+| Bun | 1.4.5 | [code](https://github.com/oven-sh/bun) · [site](https://bun.sh) | Package manager, dev server, bundler, and test runner for `data-wizard/app`. Also runs the database tests with its built-in Postgres client (`Bun.sql`). | Approved |
+| Docker Desktop | 29.9.3 (engine) | [code](https://github.com/docker) · [site](https://www.docker.com/products/docker-desktop/) | Runs the local Postgres container (`scripts/dev/databases/setup.sh`). Free for personal and small-business use; not open source. | Approved |
+
+## Container images
+
+| Name | Version | Links | What it does / how it's used | Approval |
+|---|---|---|---|---|
+| postgres (official) | 18.7-alpine | [code](https://github.com/docker-library/postgres) · [site](https://hub.docker.com/_/postgres) | Local dev database. Hosts `data-wizard` (app data) and `demo-warehouse` (example CSVs). See `scripts/dev/databases/`. | Approved |
 
 ## Frontend: `data-wizard/app`
 
