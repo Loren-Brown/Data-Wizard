@@ -4,8 +4,8 @@
 
 ## Desktop (`md` breakpoint and wider)
 - **Sticky header:** the app name, the tab menu (in a `nav` labelled "Main navigation"), and the user settings dropdown on the right.
-- **Content:** the active child route.
-- **Sticky footer:** the project name, version (from `package.json`) and GitHub link.
+- **Content:** the active child route. The layout is exactly one viewport tall (`100dvh`), and the content area scrolls on its own and is a flex column, so header and footer stay put and a view can fill the remaining height with `flex: 1` (the Explorer does).
+- **Sticky footer:** the project name, version (from `package.json`) and GitHub link. It's compact (`4px 16px` padding, set with the Layout `footerPadding` token in `theme/theme.ts`, `FOOTER_PADDING`) to leave more room for views.
 
 ## Mobile (narrower than `md`)
 - The tabs and settings are replaced by a hamburger button ("Open navigation").
@@ -30,7 +30,7 @@ The highlighted tab comes from the current path (`activeTabKey`).
 
 ## Styling
 
-There is no custom styling beyond sticky positioning and content padding, following Ant Design's "fixed header" example. Everything else uses toolkit defaults.
+There is no custom styling beyond sticky positioning, the viewport-height layout with a scrolling content area, and content padding, following Ant Design's "fixed header" example. Everything else uses toolkit defaults.
 
 The header stays dark navy in both themes, so `AppLayout` wraps it in a nested `ConfigProvider` with `HEADER_THEME` (Ant Design's dark algorithm). Header text such as the "Data Wizard" label therefore always uses light text colors. The nested theme inherits everything else from the app theme.
 

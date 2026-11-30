@@ -6,16 +6,19 @@ import { AppProviders } from "./AppProviders.tsx";
 import { loadConfig } from "./config.ts";
 import { createAppRouter } from "./router.tsx";
 import { createUserClient } from "./services/user/index.ts";
+import { createWarehouseClient } from "./services/warehouse/index.ts";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("Missing #root element in index.html");
 
-const client = createUserClient(loadConfig());
+const config = loadConfig();
+const client = createUserClient(config);
+const warehouseClient = createWarehouseClient(config);
 const router = createAppRouter();
 
 createRoot(container).render(
   <StrictMode>
-    <AppProviders client={client}>
+    <AppProviders client={client} warehouseClient={warehouseClient}>
       <RouterProvider router={router} />
     </AppProviders>
   </StrictMode>,

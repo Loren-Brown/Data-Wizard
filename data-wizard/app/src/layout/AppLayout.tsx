@@ -35,7 +35,19 @@ type TabClickHandler = NonNullable<MenuProps["onClick"]>;
 type TabItems = NonNullable<MenuProps["items"]>;
 
 const HEADER_STYLE = { position: "sticky", top: 0, zIndex: 10, width: "100%" } as const;
-const CONTENT_STYLE = { padding: 24 } as const;
+/**
+ * The layout is exactly one viewport tall and the content area scrolls on its
+ * own, so header and footer stay put and a view can fill the remaining height
+ * (the Explorer's panels use `flex: 1`). Content is a flex column for that.
+ */
+const LAYOUT_STYLE = { height: "100dvh" } as const;
+const CONTENT_STYLE = {
+  padding: 24,
+  overflow: "auto",
+  minHeight: 0,
+  display: "flex",
+  flexDirection: "column",
+} as const;
 
 /** Renders the layout around the active child route. */
 export function AppLayout(): React.JSX.Element {
@@ -67,7 +79,7 @@ export function AppLayout(): React.JSX.Element {
   };
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
+    <Layout style={LAYOUT_STYLE}>
       {/* The header is navy in both modes, so it always uses the dark theme. */}
       <ConfigProvider theme={HEADER_THEME}>
         <Layout.Header style={HEADER_STYLE}>

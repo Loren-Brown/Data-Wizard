@@ -21,6 +21,10 @@ Every package, toolchain, container image, or external service the project uses.
 
 No runtime dependencies: HTTP is `Bun.serve` and Postgres is `Bun.sql`. Dev packages are shared with the app at the same versions: typescript 6.0.3, eslint 10.16.0, typescript-eslint 8.74.0, @eslint/js 10.0.1, globals 17.14.0 and @types/bun 1.4.5. Their approval status is in the app tables below.
 
+## Backend: `data-wizard/services/warehouse`
+
+No runtime dependencies: HTTP is `Bun.serve`, the users service is called with `fetch`, and warehouses are read with `Bun.sql`. Dev packages are the same as the users service's, at the same versions.
+
 ## Frontend: `data-wizard/app`
 
 ### Runtime

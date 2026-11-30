@@ -16,6 +16,8 @@ import {
   type SeedUser,
 } from "../src/services/user/mock-user-client.ts";
 import type { UserClient } from "../src/services/user/types.ts";
+import { createMockWarehouseClient } from "../src/services/warehouse/mock-warehouse-client.ts";
+import type { WarehouseClient } from "../src/services/warehouse/types.ts";
 
 /** Seed user with dev mode off. */
 export const ANALYST: SeedUser = ANALYST_SEED;
@@ -32,12 +34,15 @@ export interface RenderOptions {
   signedInAs?: SeedUser;
   /** Client to inject. Defaults to a fresh mock client. */
   client?: UserClient;
+  /** Warehouse client to inject. Defaults to a fresh mock client. */
+  warehouseClient?: WarehouseClient;
 }
 
 /** Result of a render helper, including the router for location checks. */
 export interface AppRenderResult extends RenderResult {
   router: ReturnType<typeof createMemoryRouter>;
   client: UserClient;
+  warehouseClient: WarehouseClient;
 }
 
 /**
@@ -71,6 +76,7 @@ export function renderWithProviders(
  */
 function renderRoutes(routeTable: RouteObject[], options: RenderOptions): AppRenderResult {
   const client = options.client ?? createMockUserClient();
+  const warehouseClient = options.warehouseClient ?? createMockWarehouseClient();
   if (options.signedInAs) {
     window.localStorage.setItem(SESSION_STORAGE_KEY, options.signedInAs.email);
   }
@@ -78,11 +84,11 @@ function renderRoutes(routeTable: RouteObject[], options: RenderOptions): AppRen
     initialEntries: [options.route ?? "/"],
   });
   const result = render(
-    <AppProviders client={client} motion={false}>
+    <AppProviders client={client} warehouseClient={warehouseClient} motion={false}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
-  return { ...result, router, client };
+  return { ...result, router, client, warehouseClient };
 }
 
 /**

@@ -51,8 +51,8 @@ export interface Connection extends ConnectionCreate {
   id: string;
 }
 
-/** Result of a health check. Never thrown: an unreachable service is `unavailable`. */
-export interface ServiceHealth {
+/** Result of the users service health check. Never thrown: an unreachable service is `unavailable`. */
+export interface UserServiceHealth {
   status: "ok" | "unavailable";
   /** `unknown` when the service itself could not be reached. */
   database: "ok" | "unreachable" | "unknown";
@@ -61,7 +61,7 @@ export interface ServiceHealth {
 /** Contract every users service client implementation must satisfy. */
 export interface UserClient {
   /** Checks the service and its database. Never rejects. */
-  checkHealth(): Promise<ServiceHealth>;
+  checkHealth(): Promise<UserServiceHealth>;
 
   /**
    * Looks up a user by email. Matching ignores case and surrounding whitespace.

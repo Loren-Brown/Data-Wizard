@@ -31,7 +31,7 @@ describe("router guards", () => {
 
   test("12. /status with dev mode on renders the Status view", async () => {
     const { router } = renderApp({ route: "/status", signedInAs: ENGINEER });
-    expect(await screen.findByRole("heading", { name: "Service Status" })).toBeTruthy();
+    expect(await screen.findByText(/checked every 5 seconds/i)).toBeTruthy();
     expect(router.state.location.pathname).toBe("/status");
   });
 
@@ -43,7 +43,7 @@ describe("router guards", () => {
   test("edge: turning dev mode off while on /status redirects to /", async () => {
     const user = userEvent.setup();
     const { router } = renderApp({ route: "/status", signedInAs: ENGINEER });
-    await screen.findByRole("heading", { name: "Service Status" });
+    await screen.findByText(/checked every 5 seconds/i);
 
     await user.click(screen.getByRole("button", { name: /user settings/i }));
     await user.click(await screen.findByRole("switch", { name: "Dev mode" }));
@@ -55,7 +55,7 @@ describe("router guards", () => {
 
   test("edge: restoring a session does not flash the sign-in page", async () => {
     const { router } = renderApp({ route: "/explorer", signedInAs: ANALYST });
-    expect(await screen.findByRole("heading", { name: "Warehouse Explorer" })).toBeTruthy();
+    expect(await screen.findByText("No warehouses: add one in Connections")).toBeTruthy();
     await act(() => Promise.resolve());
     expect(router.state.location.pathname).toBe("/explorer");
   });

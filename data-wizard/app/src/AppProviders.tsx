@@ -8,10 +8,12 @@ import { ServicesProvider } from "./services/ServicesContext.tsx";
 import { SessionProvider, useSession } from "./state/SessionContext.tsx";
 import { getThemeConfig } from "./theme/theme.ts";
 import type { UserClient } from "./services/user/types.ts";
+import type { WarehouseClient } from "./services/warehouse/types.ts";
 
 /** Props for {@link AppProviders}. */
 export interface AppProvidersProps {
   client: UserClient;
+  warehouseClient: WarehouseClient;
   children: ReactNode;
   /**
    * Enable Ant Design animations. Defaults to `true`. Tests pass `false`
@@ -22,15 +24,16 @@ export interface AppProvidersProps {
 
 /**
  * Wraps the app in every provider it needs.
- * @param props - The UserClient and the app tree.
+ * @param props - The service clients and the app tree.
  */
 export function AppProviders({
   client,
+  warehouseClient,
   children,
   motion = true,
 }: AppProvidersProps): React.JSX.Element {
   return (
-    <ServicesProvider userClient={client}>
+    <ServicesProvider userClient={client} warehouseClient={warehouseClient}>
       <SessionProvider client={client}>
         <ThemedApp motion={motion}>{children}</ThemedApp>
       </SessionProvider>

@@ -5,7 +5,7 @@ Scripts for running the users service (`data-wizard/services/users`) locally. Se
 | Script | What it does |
 |---|---|
 | `setup.sh` | Checks for Bun, creates `.env` from `.env.example` if missing, and runs `bun install --frozen-lockfile`. Safe to re-run. Called by the root `SETUP.sh`. |
-| `run.sh` | Creates `.env` if missing, then starts the service with hot reload (`bun run dev`) on `USERS_HOST:USERS_PORT` (default `127.0.0.1:4001`). |
+| `run.sh` | Started in the background by the root `SETUP.sh` (or run it yourself). Creates `.env` if missing, then starts the service with hot reload (`bun run dev`) on `USERS_HOST:USERS_PORT` (default `127.0.0.1:4001`). |
 
 ```sh
 ./scripts/dev/databases/setup.sh        # the data-wizard database must be running

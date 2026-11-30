@@ -3,14 +3,23 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
 import { HEALTH_POLL_INTERVAL_MS } from "../../../services/health/useServiceHealth.ts";
 import { createMockUserClient } from "../../../services/user/mock-user-client.ts";
+import { createMockWarehouseClient } from "../../../services/warehouse/mock-warehouse-client.ts";
 import { ENGINEER, renderApp } from "../../../../test/helpers.tsx";
 
-/** Returns the users service line. */
-async function usersRow(): Promise<HTMLElement> {
-  const name = await screen.findByText("Users service");
+/**
+ * Returns a service's line.
+ * @param serviceName - Display name, e.g. "Users service".
+ */
+async function serviceRow(serviceName: string): Promise<HTMLElement> {
+  const name = await screen.findByText(serviceName);
   const row = name.closest("li");
-  if (!row) throw new Error("Users service line not found");
+  if (!row) throw new Error(`${serviceName} line not found`);
   return row;
+}
+
+/** Returns the users service line. */
+function usersRow(): Promise<HTMLElement> {
+  return serviceRow("Users service");
 }
 
 /**
@@ -50,6 +59,33 @@ describe("StatusView", () => {
     expect(within(row).getByText("Database: unreachable")).toBeTruthy();
     expect(dotStatus(row)).toBe("ant-badge-status-error");
     expect(await screen.findByText("Users service is unavailable")).toBeTruthy();
+  });
+
+  test("20. lists the warehouse service with its users service dependency", async () => {
+    renderApp({ route: "/status", signedInAs: ENGINEER });
+    const row = await serviceRow("Warehouse service");
+    expect(await within(row).findByText("Healthy")).toBeTruthy();
+    expect(within(row).getByText("Users service: ok")).toBeTruthy();
+    expect(dotStatus(row)).toBe("ant-badge-status-success");
+  });
+
+  test("20. a warehouse outage shows one toast and leaves the users service healthy", async () => {
+    const warehouseClient = createMockWarehouseClient();
+    spyOn(warehouseClient, "checkHealth").mockResolvedValue({ status: "unavailable", usersService: "unknown" });
+    renderApp({ route: "/status", signedInAs: ENGINEER, warehouseClient });
+    const row = await serviceRow("Warehouse service");
+    expect(await within(row).findByText("Unavailable")).toBeTruthy();
+    expect(within(row).getByText("Users service: unknown")).toBeTruthy();
+    expect(await screen.findByText("Warehouse service is unavailable")).toBeTruthy();
+    expect(screen.queryAllByText("Warehouse service is unavailable")).toHaveLength(1);
+    expect(await within(await usersRow()).findByText("Healthy")).toBeTruthy();
+    expect(screen.queryByText("Users service is unavailable")).toBeNull();
+  });
+
+  test("has no page title (the tab already names the view)", async () => {
+    renderApp({ route: "/status", signedInAs: ENGINEER });
+    await screen.findByText(/every 5 seconds/i);
+    expect(screen.queryByRole("heading", { name: "Service Status" })).toBeNull();
   });
 
   test("polls every 5 seconds and says so", async () => {
