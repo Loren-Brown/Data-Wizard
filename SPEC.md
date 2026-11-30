@@ -95,15 +95,12 @@ ES Lint
 - [x] Create local dev startup scripts
 
 ### Database Setup
-- [ ] Create databse SPEC.md
-- [ ] Setup Postgress
-- [ ] Placeholder 'users' database
-- [ ] Placeholder 'test-warehouse' database
-- [ ] Placeholder 'trino' database
-- [ ] 'test-warehouse' schema setup
-- [ ] 'test-warehouse' CSV export scripts
-- [ ] 'users' schema setup
-- [ ] 'users' example data setup
+- [x] Create databse SPEC.md
+- [x] Setup Postgress
+- [x] Placeholder 'data-wizard' database
+- [x] Placeholder 'demo-warehouse' database
+- [x] 'demo-warehouse' schema setup
+- [x] 'demo-warehouse' CSV export scripts
 
 ### User Service
 - [ ] Create user service SPEC.md

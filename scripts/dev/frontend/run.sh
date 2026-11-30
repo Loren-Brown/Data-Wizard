@@ -5,8 +5,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/../../../data-wizard/app" && pwd)"
-# shellcheck source=env.sh
-source "$SCRIPT_DIR/env.sh"
+# shellcheck source=../lib/env.sh
+source "$SCRIPT_DIR/../lib/env.sh"
 
 if [[ ! -d "$APP_DIR/node_modules" ]]; then
   echo "Dependencies missing. Run scripts/dev/frontend/setup.sh first." >&2
