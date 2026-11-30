@@ -25,6 +25,10 @@ No runtime dependencies: HTTP is `Bun.serve` and Postgres is `Bun.sql`. Dev pack
 
 No runtime dependencies: HTTP is `Bun.serve`, the users service is called with `fetch`, and warehouses are read with `Bun.sql`. Dev packages are the same as the users service's, at the same versions.
 
+## Backend: `data-wizard/services/dataQuality`
+
+No runtime dependencies: HTTP is `Bun.serve`, the users, warehouse, and agent services are called with `fetch` and Bun's built-in `WebSocket`, and results are stored with `Bun.sql`. Dev packages are the same as the users service's, at the same versions.
+
 ## Backend: `data-wizard/services/agent`
 
 HTTP and WebSockets are `Bun.serve`, the users and warehouse services are called with `fetch`, and `getData` queries use `Bun.sql`. Dev packages are the same as the users service's, at the same versions.

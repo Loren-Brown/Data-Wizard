@@ -61,6 +61,14 @@ paths:
               additionalProperties: false
               properties:
                 warehouseConnectionId: { type: string, format: uuid }
+                persona:
+                  type: string
+                  enum: [gandolf, inspector]
+                  default: gandolf
+                  description: |
+                    `gandolf`: the snarky chat wizard (`AGENT_MAX_TURNS`). `inspector`: neutral,
+                    JSON-only answers for other services such as the data quality service
+                    (`AGENT_INSPECTOR_MAX_TURNS`). Same tools either way.
       responses:
         "201":
           description: Created.
@@ -207,10 +215,11 @@ components:
 
     SessionInfo:
       type: object
-      required: [sessionId, warehouseConnectionId, model, createdAt]
+      required: [sessionId, warehouseConnectionId, persona, model, createdAt]
       properties:
         sessionId: { type: string, format: uuid }
         warehouseConnectionId: { type: string, format: uuid }
+        persona: { type: string, enum: [gandolf, inspector] }
         model: { type: string, description: "The user's saved model, e.g. openai/gpt-5" }
         createdAt: { type: string, format: date-time }
 

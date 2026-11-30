@@ -47,6 +47,16 @@ flowchart LR
   - Each sample result is tagged with its request (size and reload count), and the viewer remounts per table, so a reply for an earlier selection is never shown.
 - **Not yet included:** column data quality, transforms, and the "Show original" toggle (later plans).
 
+
+### Data quality (`explorer/quality.tsx`)
+Data quality checks go through the [data quality service](../services/data-quality/README.md), and results are cached in `state/QualityContext.tsx`.
+
+- **Evaluate:** right-click a **table** in the tree to check every column, or a **column** (its Sample header or its Columns-tab row) to check just that column. A small spinner shows next to the table or column until the check finishes (up to 120 s).
+- **Colours:** a checked column gets a coloured dot: **green** at 0, **yellow** above 0 and below 5, **red** at 5 or more. The Columns tab's **Quality** column shows the score (`1.5 / 5`) or "Not checked".
+- **Hover:** hovering a checked column shows a `Popover` with the score, the check time, and each active issue (name, description, `+weight`, and attributes).
+- **Cache:** opening a table loads its stored results once, and every Evaluate response is merged in, so results survive switching tables. A check that's already running isn't started twice.
+- **Errors:** failures show a toast. If the user has no saved key, the toast says to set one in user settings → Open AI Key.
+
 ## Tests
 - `sign-in/tests/SignInView.test.tsx`: known and unknown email, form validation, no header or footer, client failure, the default-user helper text, and sign-in with the default email
 - `landing/tests/LandingView.test.tsx`: description and video placeholder
@@ -65,4 +75,5 @@ Not Found is covered by the routing tests in `src/tests/router.test.tsx`.
 - `react-router` (`useNavigate`)
 - Session context (`useSession`)
 - `services/warehouse` (`WarehouseClient`, through `useServices`)
+- `services/data-quality` and `state/QualityContext.tsx` (data quality in the Explorer)
 - `@ant-design/icons` (Explorer tree and toolbar icons)

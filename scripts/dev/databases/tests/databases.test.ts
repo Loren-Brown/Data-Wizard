@@ -192,6 +192,30 @@ describe("data-wizard schema", () => {
       ["api_key_hint", "text"],
       ["updated_at", "timestamp with time zone"],
     ]);
+    expect(await columns(app, "public", "column_data_quality")).toEqual([
+      ["uuid", "uuid"],
+      ["user_id", "uuid"],
+      ["connection_id", "uuid"],
+      ["schema_name", "text"],
+      ["table_name", "text"],
+      ["column_name", "text"],
+      ["issue_id", "text"],
+      ["problem_name", "text"],
+      ["problem_description", "text"],
+      ["issue_weight", "numeric"],
+      ["attributes", "jsonb"],
+      ["status", "text"],
+      ["created_at", "timestamp with time zone"],
+      ["updated_at", "timestamp with time zone"],
+    ]);
+    expect(await columns(app, "public", "column_quality_evaluation")).toEqual([
+      ["connection_id", "uuid"],
+      ["schema_name", "text"],
+      ["table_name", "text"],
+      ["column_name", "text"],
+      ["user_id", "uuid"],
+      ["evaluated_at", "timestamp with time zone"],
+    ]);
   });
 
   test("6. a user inserted without a uuid gets one generated", async () => {
@@ -225,6 +249,8 @@ describe("data-wizard schema", () => {
 
   test("8b. a second agent_settings row for the same user is rejected", async () => {
     await inRollback(app, async (tx) => {
+      // Start from no settings, whatever the live database holds (rolled back afterwards).
+      await tx`DELETE FROM agent_settings WHERE user_id = ${LOREN_ID}`;
       await tx`INSERT INTO agent_settings (user_id, model) VALUES (${LOREN_ID}, 'gpt-5')`;
       const error = await rejection(tx`INSERT INTO agent_settings (user_id, model) VALUES (${LOREN_ID}, 'gpt-5-mini')`);
       expect(error.message).toMatch(/duplicate key/i);
@@ -254,11 +280,61 @@ describe("data-wizard schema", () => {
 
   test("9a. deleting a user deletes their agent settings", async () => {
     await inRollback(app, async (tx) => {
+      // Start from no settings, whatever the live database holds (rolled back afterwards).
+      await tx`DELETE FROM agent_settings WHERE user_id = ${LOREN_ID}`;
       await tx`INSERT INTO agent_settings (user_id, model) VALUES (${LOREN_ID}, 'gpt-5')`;
       await tx`DELETE FROM users WHERE uuid = ${LOREN_ID}`;
       const [settings]: { count: number }[] = await tx`
         SELECT count(*)::int AS count FROM agent_settings WHERE user_id = ${LOREN_ID}`;
       expect(settings?.count).toBe(0);
+    });
+  });
+});
+
+describe("data quality tables", () => {
+  /**
+   * Inserts one quality issue for Loren's demo connection.
+   * @param tx - Connection or transaction.
+   * @param weight - Issue weight.
+   * @param status - Issue status.
+   */
+  function insertIssue(tx: SQL, weight: number, status = "active") {
+    return tx`
+      INSERT INTO column_data_quality
+        (user_id, connection_id, schema_name, table_name, column_name, issue_id, problem_name, problem_description, issue_weight, status)
+      SELECT ${LOREN_ID}, uuid, 'movie', 'ratings', 'rating', 'boolean_as_text', 'Boolean stored as text', 'x', ${weight}, ${status}
+      FROM warehouse_connections WHERE user_id = ${LOREN_ID} LIMIT 1`;
+  }
+
+  test("9b. an issue weight outside 0–5 and an unknown status are rejected; stale is allowed", async () => {
+    await inRollback(app, async (tx) => {
+      await insertIssue(tx, 2.5, "stale");
+    });
+    expect((await rejection(insertIssue(app, 5.5))).message).toMatch(/check constraint/i);
+    expect((await rejection(insertIssue(app, 1, "deleted"))).message).toMatch(/check constraint/i);
+  });
+
+  test("9c. one evaluation marker per column", async () => {
+    await inRollback(app, async (tx) => {
+      const insert = () => tx`
+        INSERT INTO column_quality_evaluation (connection_id, schema_name, table_name, column_name, user_id, evaluated_at)
+        SELECT uuid, 'movie', 'ratings', 'rating', ${LOREN_ID}, now() FROM warehouse_connections WHERE user_id = ${LOREN_ID} LIMIT 1`;
+      await insert();
+      expect((await rejection(insert())).message).toMatch(/duplicate key/i);
+    });
+  });
+
+  test("9d. deleting a connection deletes its quality issues and evaluation markers", async () => {
+    await inRollback(app, async (tx) => {
+      await insertIssue(tx, 1);
+      await tx`
+        INSERT INTO column_quality_evaluation (connection_id, schema_name, table_name, column_name, user_id, evaluated_at)
+        SELECT uuid, 'movie', 'ratings', 'rating', ${LOREN_ID}, now() FROM warehouse_connections WHERE user_id = ${LOREN_ID}`;
+      await tx`DELETE FROM warehouse_connections WHERE user_id = ${LOREN_ID}`;
+      const [issues]: { count: number }[] = await tx`SELECT count(*)::int AS count FROM column_data_quality`;
+      const [marks]: { count: number }[] = await tx`SELECT count(*)::int AS count FROM column_quality_evaluation`;
+      expect(issues?.count).toBe(0);
+      expect(marks?.count).toBe(0);
     });
   });
 });

@@ -21,6 +21,8 @@ export interface AppConfig {
   warehouseServiceUrl: string;
   /** Base URL of the Agent Service. */
   agentServiceUrl: string;
+  /** Base URL of the Data Quality Service. */
+  dataQualityServiceUrl: string;
 }
 
 /**
@@ -71,6 +73,10 @@ export function loadConfig(): AppConfig {
     agentServiceUrl: requireValue(
       "PUBLIC_AGENT_SERVICE_URL",
       readEnv(() => process.env.PUBLIC_AGENT_SERVICE_URL),
+    ),
+    dataQualityServiceUrl: requireValue(
+      "PUBLIC_DATA_QUALITY_SERVICE_URL",
+      readEnv(() => process.env.PUBLIC_DATA_QUALITY_SERVICE_URL),
     ),
   };
 }

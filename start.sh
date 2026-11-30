@@ -30,6 +30,7 @@ SERVICES=(
   "scripts/dev/services/users/run.sh|data-wizard/services/users|USERS_HOST|USERS_PORT|/users/health"
   "scripts/dev/services/warehouse/run.sh|data-wizard/services/warehouse|WAREHOUSE_HOST|WAREHOUSE_PORT|/warehouse/health"
   "scripts/dev/services/agent/run.sh|data-wizard/services/agent|AGENT_HOST|AGENT_PORT|/agent/health"
+  "scripts/dev/services/data-quality/run.sh|data-wizard/services/dataQuality|DATA_QUALITY_HOST|DATA_QUALITY_PORT|/data-quality/health"
 )
 
 # Started last, in the foreground.

@@ -50,6 +50,8 @@ export interface AppOptions {
   /** Browser origin allowed by CORS and the WebSocket origin check. */
   corsOrigin: string;
   maxTurns: number;
+  /** Most model turns per message for Inspector sessions. */
+  inspectorMaxTurns: number;
   sessionTtlMinutes: number;
   toolOutputMaxChars: number;
   /** Random token for the internal MCP endpoint. */
@@ -163,6 +165,7 @@ export function createApp(options: AppOptions): App {
     users: options.users,
     modelProviderFor: options.modelProviderFor,
     maxTurns: options.maxTurns,
+    inspectorMaxTurns: options.inspectorMaxTurns,
     logError,
   });
 

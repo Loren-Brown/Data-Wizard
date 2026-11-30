@@ -10,13 +10,17 @@ import { HttpError } from "../http.ts";
 import type { AgentSession } from "../session-store.ts";
 import type { UsersClient } from "../users-client.ts";
 import { createGandolf } from "./gandolf.ts";
+import { createInspector } from "./inspector.ts";
 import type { ModelProviderFactory } from "./model-provider.ts";
 
 /** What a turn needs besides the session. */
 export interface TurnDeps {
   users: UsersClient;
   modelProviderFor: ModelProviderFactory;
+  /** Most model turns per message for Gandolf. */
   maxTurns: number;
+  /** Most model turns per message for the Inspector (checks need more tool calls). */
+  inspectorMaxTurns: number;
   /** Logs unexpected errors (never with the key). */
   logError: (error: unknown) => void;
 }
@@ -86,10 +90,12 @@ export async function runTurn(
 
     // Tracing is off: traces would go to OpenAI, with user data, and fail with an OpenRouter key.
     const runner = new Runner({ modelProvider: deps.modelProviderFor(secret.apiKey), tracingDisabled: true });
-    const result = await runner.run(createGandolf(session.mcp, secret.model), text, {
+    const inspector = session.persona === "inspector";
+    const agent = inspector ? createInspector(session.mcp, secret.model) : createGandolf(session.mcp, secret.model);
+    const result = await runner.run(agent, text, {
       stream: true,
       session: session.history,
-      maxTurns: deps.maxTurns,
+      maxTurns: inspector ? deps.inspectorMaxTurns : deps.maxTurns,
       signal,
     });
     for await (const event of result) {

@@ -19,7 +19,8 @@ flowchart LR
   start --> users["users run.sh<br/>background"]
   users -- "/users/health 200" --> wh["warehouse run.sh<br/>background"]
   wh -- "/warehouse/health 200" --> agent["agent run.sh<br/>background"]
-  agent -- "/agent/health 200" --> fe["frontend run.sh<br/>prints to the terminal"]
+  agent -- "/agent/health 200" --> dq["data-quality run.sh<br/>background"]
+  dq -- "/data-quality/health 200" --> fe["frontend run.sh<br/>prints to the terminal"]
   fe -- "Ctrl+C" --> stop["stop every started process"]
 ```
 
@@ -29,7 +30,10 @@ flowchart LR
 | 2 | `services/users/setup.sh` | Users service dependencies and `.env` (with a random `AGENT_SETTINGS_ENCRYPTION_KEY`) | [users](services/users/README.md) |
 | 3 | `services/warehouse/setup.sh` | Warehouse service dependencies and `.env` | [warehouse](services/warehouse/README.md) |
 | 4 | `services/agent/setup.sh` | Agent service dependencies and `.env` | [agent](services/agent/README.md) |
-| 5 | `frontend/setup.sh` | `data-wizard/app` dependencies and `.env` | [frontend](frontend/README.md) |
+| 5 | `services/data-quality/setup.sh` | Data quality service dependencies and `.env` | [data quality](services/data-quality/README.md) |
+| 6 | `frontend/setup.sh` | `data-wizard/app` dependencies and `.env` | [frontend](frontend/README.md) |
+
+> **Local development only.** The services have no authentication (POC). Keep every host on `127.0.0.1`.
 
 Backend services go between the databases and the frontend, under `services/<name>/`.
 
@@ -53,7 +57,7 @@ To run the parts separately instead, start each in its own terminal: `services/u
 ## Stopping stale processes
 
 If a service is left running (a closed terminal, a crashed `start.sh`, a stuck `bun --hot` copy), `start.sh` refuses to start because the port is in use. [`stop.sh`](../../stop.sh) cleans up. It only matches:
-- bun or node processes **listening on a project port** (`USERS_PORT`, `WAREHOUSE_PORT`, `AGENT_PORT`, `APP_PORT`, read from each component's `.env`, then `.env.example`);
+- bun or node processes **listening on a project port** (`USERS_PORT`, `WAREHOUSE_PORT`, `AGENT_PORT`, `DATA_QUALITY_PORT`, `APP_PORT`, read from each component's `.env`, then `.env.example`);
 - bun processes whose **working directory is inside `data-wizard/`**.
 
 Anything else on those ports is reported and left alone. Your shell, editors, VS Code's own node processes, and the Postgres container are never touched. Each process gets SIGTERM, then SIGKILL after 5 seconds. In VS Code it's the task **Stop stale Data Wizard processes** (Terminal → Run Task…, defined in `.vscode/tasks.json`).

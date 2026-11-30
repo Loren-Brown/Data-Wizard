@@ -27,7 +27,7 @@ The full contract is in [openapi.yaml](openapi.yaml) (OpenAPI 3.1.0). A unit tes
 | Method | Path | Success |
 |---|---|---|
 | GET | `/agent/health` | `200 {status, usersService, warehouseService}`, or `503` when either is unreachable. Never calls the model API. |
-| POST | `/agent/session` | `201 {sessionId, warehouseConnectionId, model, createdAt}` for body `{warehouseConnectionId}` |
+| POST | `/agent/session` | `201 {sessionId, warehouseConnectionId, persona, model, createdAt}` for body `{warehouseConnectionId, persona?}` |
 | GET | `/agent/session/{sessionId}/socket` | `101` WebSocket upgrade (chat protocol below) |
 | GET | `/agent/session/{sessionId}/messages` | `200 {messages: ChatMessage[]}`, to redraw the chat |
 | DELETE | `/agent/session/{sessionId}` | `204`. Stops any run, closes the socket (4001), closes the session's MCP client. |
@@ -64,6 +64,10 @@ Rules:
 - **Close codes:** `4001` session deleted or expired, `4004` session not found.
 
 ## How it works
+
+### Personas
+- **`gandolf`** (default): the snarky wizard for chat, limited to `AGENT_MAX_TURNS` per message.
+- **`inspector`**: neutral and JSON-only, for other services. The data quality service uses it to check columns. It has the same MCP tools and its own limit, `AGENT_INSPECTOR_MAX_TURNS` (default 20), because checking a whole table takes more tool calls. Its instructions are in `src/agent/inspector.ts`.
 
 ### Sessions
 - Sessions live in memory (`src/session-store.ts`). Each holds the connection, the SDK's `MemorySession` history, the MCP client, a cached warehouse description, the active run, and the socket. **No secret is kept.**
@@ -115,7 +119,8 @@ The root `./setup.sh` sets it up, and the root `./start.sh` starts it after the 
 | `USERS_SERVICE_URL` / `WAREHOUSE_SERVICE_URL` | `http://127.0.0.1:4001` / `:4002` | Upstream services |
 | `MODEL_API_BASE_URL` | `https://openrouter.ai/api/v1` | OpenAI-compatible Chat Completions API for model calls |
 | `UPSTREAM_TIMEOUT_MS` | `5000` | Timeout for upstream calls and warehouse connections |
-| `AGENT_MAX_TURNS` | `10` | Most model turns per message (`max_turns_exceeded` beyond) |
+| `AGENT_MAX_TURNS` | `10` | Most model turns per message for Gandolf (`max_turns_exceeded` beyond) |
+| `AGENT_INSPECTOR_MAX_TURNS` | `20` | Most model turns per message for Inspector sessions |
 | `AGENT_SESSION_TTL_MINUTES` | `60` | Idle minutes before a session is removed |
 | `AGENT_QUERY_ROW_LIMIT` / `AGENT_QUERY_TIMEOUT_MS` | `200` / `10000` | `getData` row cap and statement timeout |
 | `AGENT_TOOL_OUTPUT_MAX_CHARS` | `20000` | Most characters of tool output sent to the model |

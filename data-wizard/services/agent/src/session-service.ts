@@ -10,6 +10,7 @@ import type { ToolContext } from "./mcp/tools.ts";
 import type { AgentSession, SessionStore } from "./session-store.ts";
 import type { SqlRunner } from "./sql-runner.ts";
 import type { UsersClient } from "./users-client.ts";
+import type { Persona } from "./types.ts";
 import type { WarehouseClient } from "./warehouse-client.ts";
 
 /** WebSocket close code sent when a session is deleted or expires. */
@@ -37,7 +38,7 @@ export interface SessionService {
    * @throws {HttpError} `404` unknown connection, `422` not Postgres,
    *   `409 agent_not_configured` no saved key, `502` users service down.
    */
-  create(warehouseConnectionId: string): Promise<AgentSession>;
+  create(warehouseConnectionId: string, persona?: Persona): Promise<AgentSession>;
   /** Stops the session's run, closes its socket and MCP client. The session must already be out of the store. */
   end(session: AgentSession, reason: string): Promise<void>;
   /** Returns the tool context bound to a session's warehouse. */
@@ -58,7 +59,7 @@ function isPostgres(address: string): boolean {
  */
 export function createSessionService(deps: SessionServiceDeps): SessionService {
   return {
-    async create(warehouseConnectionId) {
+    async create(warehouseConnectionId, persona = "gandolf") {
       const connection = await deps.users.getConnection(warehouseConnectionId);
       if (!connection) throw notFound("Warehouse connection");
       if (!isPostgres(connection.address)) {
@@ -75,6 +76,7 @@ export function createSessionService(deps: SessionServiceDeps): SessionService {
         id,
         userId: connection.userId,
         connection,
+        persona,
         model: secret.model,
         createdAt: now,
         lastUsedAt: now,

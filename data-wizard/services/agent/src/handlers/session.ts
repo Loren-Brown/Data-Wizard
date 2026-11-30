@@ -26,11 +26,12 @@ function requireSession(params: Record<string, string>, store: SessionStore): Ag
 
 /** Creates a session for a warehouse connection. */
 export const createSession: Handler = async ({ request, sessions }) => {
-  const { warehouseConnectionId } = parseSessionCreate(await readJson(request));
-  const session = await sessions.create(warehouseConnectionId);
+  const { warehouseConnectionId, persona } = parseSessionCreate(await readJson(request));
+  const session = await sessions.create(warehouseConnectionId, persona);
   const body: SessionInfo = {
     sessionId: session.id,
     warehouseConnectionId: session.connection.id,
+    persona: session.persona,
     model: session.model,
     createdAt: new Date(session.createdAt).toISOString(),
   };

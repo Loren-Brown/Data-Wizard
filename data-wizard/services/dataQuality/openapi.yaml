@@ -1,0 +1,285 @@
+openapi: 3.1.0
+info:
+  title: Data Wizard Data Quality Service
+  version: 0.1.0
+  description: |
+    **NOT A SECURE SERVICE.** Data Wizard is a proof of concept. This service
+    has no authentication or authorization: any caller that can reach it can
+    start checks (spending the connection owner's model credits), read every
+    result, and cause writes to the `data-wizard` database. Run it only on a
+    developer machine, bound to 127.0.0.1.
+
+    Checks a warehouse table or column for data quality issues. The agent
+    service's Inspector persona answers a fixed checklist with its warehouse
+    tools; findings are mapped to a fixed issue catalog, scored 0 (good) to 5
+    (bad), and stored in `data-wizard` (`column_data_quality`,
+    `column_quality_evaluation`). A re-check marks the column's earlier active
+    issues `stale`.
+
+    Errors look like `{ "error": { "code", "message", "field"? } }`. Every
+    response carries CORS headers for `CORS_ORIGIN`; `OPTIONS` returns `204`.
+servers:
+  - url: http://localhost:4004
+    description: Local development
+
+tags:
+  - name: health
+  - name: evaluate
+  - name: results
+
+paths:
+  /data-quality/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Service health
+      responses:
+        "200":
+          description: The database and every upstream service answer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Something is unreachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /data-quality/evaluate/table:
+    post:
+      tags: [evaluate]
+      operationId: evaluateTable
+      summary: Check every column of a table and store the results
+      description: |
+        Waits for the agent (up to `DQ_TIMEOUT_MS`, default 120 s). One agent
+        session and one prompt cover all the table's columns (at most
+        `DQ_MAX_COLUMNS`). A failed or timed-out check stores nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TableTarget" }
+      responses:
+        "200":
+          description: Every column's result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvaluationResult" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "502": { $ref: "#/components/responses/Upstream" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /data-quality/evaluate/column:
+    post:
+      tags: [evaluate]
+      operationId: evaluateColumn
+      summary: Check one column and store the result
+      description: Same as `evaluate/table`, for one column.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ColumnTarget" }
+      responses:
+        "200":
+          description: The column's result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvaluationResult" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "502": { $ref: "#/components/responses/Upstream" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /data-quality/results/{warehouseConnectionId}:
+    parameters:
+      - name: warehouseConnectionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: schema
+        in: query
+        schema: { type: string }
+      - name: table
+        in: query
+        description: Requires `schema`.
+        schema: { type: string }
+      - name: includeStale
+        in: query
+        description: Also return `stale` issues (history). Default false.
+        schema: { type: boolean, default: false }
+    get:
+      tags: [results]
+      operationId: getResults
+      summary: Stored results for a connection (optionally one schema or table)
+      description: |
+        One entry per evaluated column, with its last check time, status
+        (active issues only), and issues (`active`, `hidden`, `resolved`; plus
+        `stale` with `includeStale=true`). A never-checked table gives an empty list.
+      responses:
+        "200":
+          description: Stored results.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [columns]
+                properties:
+                  columns:
+                    type: array
+                    items: { $ref: "#/components/schemas/StoredColumnQuality" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, database, usersService, warehouseService, agentService]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+        database: { $ref: "#/components/schemas/DependencyState" }
+        usersService: { $ref: "#/components/schemas/DependencyState" }
+        warehouseService: { $ref: "#/components/schemas/DependencyState" }
+        agentService: { $ref: "#/components/schemas/DependencyState" }
+
+    DependencyState:
+      type: string
+      enum: [ok, unreachable]
+
+    TableTarget:
+      type: object
+      required: [warehouseConnectionId, schema, table]
+      additionalProperties: false
+      properties:
+        warehouseConnectionId: { type: string, format: uuid }
+        schema: { type: string, minLength: 1, maxLength: 128 }
+        table: { type: string, minLength: 1, maxLength: 128 }
+
+    ColumnTarget:
+      allOf:
+        - $ref: "#/components/schemas/TableTarget"
+      type: object
+      required: [column]
+      properties:
+        column: { type: string, minLength: 1, maxLength: 128 }
+
+    EvaluationResult:
+      type: object
+      required: [warehouseConnectionId, schema, table, evaluatedAt, columns]
+      properties:
+        warehouseConnectionId: { type: string, format: uuid }
+        schema: { type: string }
+        table: { type: string }
+        evaluatedAt: { type: string, format: date-time }
+        columns:
+          type: array
+          items: { $ref: "#/components/schemas/ColumnResult" }
+
+    ColumnResult:
+      type: object
+      required: [column, status, issues]
+      properties:
+        column: { type: string }
+        status:
+          type: number
+          minimum: 0
+          maximum: 5
+          description: "min(5, sum of active issue weights), one decimal. 0 is good (green), 5 is bad (red)."
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/Issue" }
+
+    StoredColumnQuality:
+      allOf:
+        - $ref: "#/components/schemas/ColumnResult"
+      type: object
+      required: [schema, table, evaluatedAt]
+      properties:
+        schema: { type: string }
+        table: { type: string }
+        evaluatedAt: { type: string, format: date-time }
+
+    Issue:
+      type: object
+      required: [id, issueId, name, description, weight, attributes, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        issueId:
+          type: string
+          description: Catalog id, e.g. `boolean_as_text` (see the README for the full catalog).
+        name: { type: string }
+        description: { type: string }
+        weight: { type: number, minimum: 0, maximum: 5 }
+        attributes:
+          type: object
+          description: Issue-specific evidence from the agent (counts, rates, examples, suggestions).
+        status: { type: string, enum: [active, hidden, resolved, stale] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_id
+                - invalid_json
+                - validation_failed
+                - not_found
+                - method_not_allowed
+                - warehouse_not_supported
+                - users_service_unavailable
+                - warehouse_service_unavailable
+                - agent_service_unavailable
+                - agent_not_configured
+                - agent_error
+                - agent_output_invalid
+                - evaluation_timeout
+                - evaluation_in_progress
+                - too_many_columns
+                - internal_error
+            message: { type: string }
+            field: { type: string }
+
+  responses:
+    ValidationFailed:
+      description: The body, query, or id is invalid.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Unknown connection, table, or column.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: "`agent_not_configured` (no saved key) or `evaluation_in_progress`."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unprocessable:
+      description: "`warehouse_not_supported` or `too_many_columns`."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Upstream:
+      description: "An upstream service failed, the agent reported an error, or its reply stayed malformed (`agent_output_invalid`)."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Timeout:
+      description: "`evaluation_timeout`: no usable reply within `DQ_TIMEOUT_MS`."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

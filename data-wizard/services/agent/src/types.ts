@@ -58,10 +58,17 @@ export type ChatMessage =
   | { role: "user" | "assistant"; text: string }
   | { role: "tool"; callId: string; name: string; arguments: string; output: string };
 
+/** Agent personas a session can use. */
+export const PERSONAS = ["gandolf", "inspector"] as const;
+
+/** `gandolf`: the snarky chat wizard (default). `inspector`: neutral, JSON-only, for other services. */
+export type Persona = (typeof PERSONAS)[number];
+
 /** Body of `POST /agent/session` (201). */
 export interface SessionInfo {
   sessionId: string;
   warehouseConnectionId: string;
+  persona: Persona;
   model: string;
   /** ISO timestamp. */
   createdAt: string;
