@@ -1,0 +1,170 @@
+# Data Wizard in containers. One command sets up and runs everything:
+#
+#   docker compose up --build        then open http://localhost:8080
+#
+#   docker compose down              stop (keeps the data)
+#   docker compose down -v           stop and delete the data (the next "up" starts fresh)
+#
+# NOT SECURE (proof of concept): no authentication, Postgres trust login, and a
+# fixed development encryption key unless AGENT_SETTINGS_ENCRYPTION_KEY is set.
+# Only the app (8080) and Postgres (5433) are published, on 127.0.0.1.
+# Overrides (shell or a root .env file): DATA_WIZARD_PORT, DATA_WIZARD_DB_PORT,
+# AGENT_SETTINGS_ENCRYPTION_KEY. See docker/README.md.
+name: data-wizard
+
+services:
+  # Both databases. The dev init scripts create and seed them on the first start
+  # (empty volume); the demo connection points at this container by name.
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+      DEMO_WAREHOUSE_ADDRESS: postgresql://admin@postgres:5432/demo-warehouse
+    volumes:
+      - ./scripts/dev/databases/sql:/docker-entrypoint-initdb.d:ro
+      - ./Assignment Notes/Example Datasets:/datasets:ro
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${DATA_WIZARD_DB_PORT:-5433}:5432"
+    healthcheck:
+      # Answers over TCP only after every init script has finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "admin", "-d", "data-wizard"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 120s
+    restart: unless-stopped
+
+  # The five services share one image. Each declares the same build, so Compose
+  # builds it locally (once; the rest come from the layer cache) and never tries
+  # to pull "data-wizard-services:local" from a registry.
+  users:
+    build: { context: ., dockerfile: docker/Dockerfile.services }
+    image: data-wizard-services:local
+    working_dir: /app/data-wizard/services/users
+    command: ["bun", "run", "start"]
+    environment:
+      USERS_HOST: 0.0.0.0
+      CORS_ORIGIN: http://localhost:${DATA_WIZARD_PORT:-8080}
+      DB_HOST: postgres
+      AGENT_SETTINGS_ENCRYPTION_KEY: ${AGENT_SETTINGS_ENCRYPTION_KEY:-ZGV2LW9ubHktZGF0YS13aXphcmQtYWdlbnQta2V5ISE=}
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4001/users/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  warehouse:
+    build: { context: ., dockerfile: docker/Dockerfile.services }
+    image: data-wizard-services:local
+    working_dir: /app/data-wizard/services/warehouse
+    command: ["bun", "run", "start"]
+    environment:
+      WAREHOUSE_HOST: 0.0.0.0
+      CORS_ORIGIN: http://localhost:${DATA_WIZARD_PORT:-8080}
+      USERS_SERVICE_URL: http://users:4001
+      TRANSFORM_SERVICE_URL: http://transform:4005
+    depends_on:
+      users: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4002/warehouse/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  agent:
+    build: { context: ., dockerfile: docker/Dockerfile.services }
+    image: data-wizard-services:local
+    working_dir: /app/data-wizard/services/agent
+    command: ["bun", "run", "start"]
+    environment:
+      AGENT_HOST: 0.0.0.0
+      CORS_ORIGIN: http://localhost:${DATA_WIZARD_PORT:-8080}
+      USERS_SERVICE_URL: http://users:4001
+      WAREHOUSE_SERVICE_URL: http://warehouse:4002
+    depends_on:
+      warehouse: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4003/agent/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  data-quality:
+    build: { context: ., dockerfile: docker/Dockerfile.services }
+    image: data-wizard-services:local
+    working_dir: /app/data-wizard/services/dataQuality
+    command: ["bun", "run", "start"]
+    environment:
+      DATA_QUALITY_HOST: 0.0.0.0
+      CORS_ORIGIN: http://localhost:${DATA_WIZARD_PORT:-8080}
+      USERS_SERVICE_URL: http://users:4001
+      WAREHOUSE_SERVICE_URL: http://warehouse:4002
+      AGENT_SERVICE_URL: http://agent:4003
+      DB_HOST: postgres
+    depends_on:
+      agent: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4004/data-quality/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  transform:
+    build: { context: ., dockerfile: docker/Dockerfile.services }
+    image: data-wizard-services:local
+    working_dir: /app/data-wizard/services/transform
+    command: ["bun", "run", "start"]
+    environment:
+      TRANSFORM_HOST: 0.0.0.0
+      CORS_ORIGIN: http://localhost:${DATA_WIZARD_PORT:-8080}
+      USERS_SERVICE_URL: http://users:4001
+      WAREHOUSE_SERVICE_URL: http://warehouse:4002
+      AGENT_SERVICE_URL: http://agent:4003
+      DATA_QUALITY_SERVICE_URL: http://data-quality:4004
+      DB_HOST: postgres
+    depends_on:
+      data-quality: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4005/transform/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # The built app plus a same-origin proxy to every service (docker/web-server.ts).
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+      args:
+        PUBLIC_USER_SERVICE_URL: /
+        PUBLIC_WAREHOUSE_SERVICE_URL: /
+        PUBLIC_AGENT_SERVICE_URL: /
+        PUBLIC_DATA_QUALITY_SERVICE_URL: /
+        PUBLIC_TRANSFORM_SERVICE_URL: /
+    image: data-wizard-web:local
+    environment:
+      WEB_ROUTES: /users=http://users:4001,/warehouse=http://warehouse:4002,/agent=http://agent:4003,/data-quality=http://data-quality:4004,/transform=http://transform:4005
+    ports:
+      - "127.0.0.1:${DATA_WIZARD_PORT:-8080}:8080"
+    depends_on:
+      transform: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  pgdata:

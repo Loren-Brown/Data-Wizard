@@ -74,3 +74,13 @@ HTTP and WebSockets are `Bun.serve`, the users and warehouse services are called
 | @eslint/js | 10.0.1 | [code](https://github.com/eslint/eslint) | ESLint's recommended base rules, used in `eslint.config.js`. | **Pending** |
 | globals | 17.14.0 | [code](https://github.com/sindresorhus/globals) | Browser global names for ESLint. | **Pending** |
 | @testing-library/dom | 10.4.2 | [code](https://github.com/testing-library/dom-testing-library) | Required peer dependency of @testing-library/react. | **Pending** |
+
+## Containers: `compose.yaml` and `docker/`
+
+`docker compose up --build` runs the whole project (see [docker/README.md](docker/README.md)). It adds no code packages: the web container's server (`docker/web-server.ts`) uses only Bun built-ins. `docker/package.json` holds the same dev tools as the services (TypeScript, ESLint, `@types/bun`, `typescript-eslint`, `@eslint/js`, `globals`), at the same versions, for its checks.
+
+| Image | Tag | Links | How it's used | Approval |
+|---|---|---|---|---|
+| oven/bun | 1.4.5-alpine | [image](https://hub.docker.com/r/oven/bun) · [site](https://bun.sh) | Base of the services image and the web image (build and run); the same Bun version as development. MIT. | Approved |
+| postgres | 18.7-alpine | [image](https://hub.docker.com/_/postgres) · [site](https://www.postgresql.org) | Both databases; the same image as the development container (`scripts/dev/databases`). PostgreSQL License. | Approved |
+

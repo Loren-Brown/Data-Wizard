@@ -2,6 +2,28 @@
 Creator: Loren Brown
 Repo: [Github](https://github.com/Loren-Brown/Golden-Analytics-Take-Home/tree/main)
 
+## Local Setup Instructions
+### Get the app running
+- Clone repo
+- Install Docker [Docker](https://www.docker.com/products/docker-desktop/).
+- Run `docker compose up --build` in the project root directory
+- Open the app in browser [localhost:8080](http://localhost:8080) 
+- Sign in with `loren.brown@data-wizard.demo`
+
+### Enable Agentic Data Evaluation & Data Transform Generation
+- Open user settings in the top right corner of the app
+- Select **Open Router Key**
+- Past in you Open Router API secret key (Provided to you directly, otherwise use your own)
+
+### Shutdown
+- `docker compose down`
+
+### Data Reset
+- `docker compose down -v`
+
+### More Details
+[docker/README.md](docker/README.md)
+
 ## Why build Data Wizard?
 **(Why you built what you built)**
 
@@ -131,7 +153,7 @@ Service Architecture Change
 ## TODO
 - [ ] Package project so its easy to run
 - [ ] Proof Read README.md
-- [ ] Code Cleanup
+- [x] Code Cleanup
 - [ ] Create new Open Router key for Demo
 - [ ] Video Demo
 - [ ] Add video demo to App Landing Page
@@ -139,5 +161,5 @@ Service Architecture Change
     - Add repo link
     - Add readme contents
     - Add video
-- [ ] Spell check documents
-- [ ] make repo public
+- [x] Spell check documents
+- [x] make repo public
