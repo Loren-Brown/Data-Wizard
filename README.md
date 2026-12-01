@@ -67,7 +67,7 @@ I leverage agents heavily when designing a system.  Specifically, I find it's gr
 I leveraged an agent-heavy and highly prescriptive development workflow to write and test code.  I wrote almost no code by instead focusing on agent tooling and spec writing.  I used skills and rules to plan my development cycles.  I focused heavily on tests suites and documentation to aid the agents and maintainers in understanding existing code and preventing regression issues.  In the end, I used $50 in claude tokens with Opus 5.5. 
 
 ### Challenges
-The main development challenge I encountered was setting up a project workflow from scratch.  I previously used Cursor but I recently switched to VSCode and Claude.  Because of this, I was basically working from scratch.  I likely spend 1/3 of my time setting up the project for agentic development. 
+The main development challenge I encountered was setting up a project workflow from scratch.  I previously used Cursor but I recently switched to VSCode and Claude.  Because of this, I was basically working from scratch.  I spent 1/3rd of my time setting up the project for agentic development. 
 
 A secondary challenge I always encounter with agentic development is managing code organization and documentation.  My claude settings reflect this struggle.  
 
