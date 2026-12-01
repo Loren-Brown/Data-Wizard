@@ -143,6 +143,17 @@ describe("images and .dockerignore", () => {
     }
   });
 
+  test("the web build sets every PUBLIC_ variable the app reads (no .env reaches the image)", async () => {
+    const names = new Set([...(await read("data-wizard/app/src/config.ts")).matchAll(/process\.env\.(PUBLIC_[A-Z_]+)/g)].map((m) => m[1] ?? ""));
+    expect(names.size).toBeGreaterThanOrEqual(7);
+    const dockerfile = await read("docker/Dockerfile.web");
+    for (const name of names) expect(dockerfile, name).toMatch(new RegExp(`\\b${name}=`));
+  });
+
+  test("the web build links the landing page's README to the project repository", async () => {
+    expect(await read("docker/Dockerfile.web")).toContain("PUBLIC_REPOSITORY_URL=https://github.com/Loren-Brown/Data-Wizard/blob/main");
+  });
+
   test(".dockerignore leaves out node_modules, .env files, build output, and git", async () => {
     const lines = (await read(".dockerignore")).split("\n").map((line) => line.trim());
     for (const pattern of ["**/node_modules", "**/.env", "**/dist", ".git"]) expect(lines).toContain(pattern);

@@ -52,7 +52,7 @@ The code has no fallback values. If a variable is missing or invalid, the dev se
 | `PUBLIC_AGENT_SERVICE_URL` | `http://localhost:4003` | browser | Agent service base URL |
 | `PUBLIC_DATA_QUALITY_SERVICE_URL` | `http://localhost:4004` | browser | Data quality service base URL |
 | `PUBLIC_TRANSFORM_SERVICE_URL` | `http://localhost:4005` | browser | Transform service base URL |
-| `PUBLIC_REPOSITORY_URL` | `https://github.com/Loren-Brown/Golden-Analytics-Take-Home/blob/main` | browser | Where the landing page's README links open repository files |
+| `PUBLIC_REPOSITORY_URL` | `https://github.com/Loren-Brown/Data-Wizard/blob/main` | browser | Where the landing page's README links open repository files |
 
 Only `PUBLIC_*` variables reach the browser bundle (see `bunfig.toml` and the `build` script). [src/config.ts](src/config.ts) reads them and checks that each is set and valid.
 
