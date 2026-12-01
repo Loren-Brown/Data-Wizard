@@ -5,7 +5,7 @@ One folder per page. Each view uses Ant Design components only. Views opened fro
 | View | Folder | Route | Summary |
 |---|---|---|---|
 | Sign In | `sign-in/` | `/sign-in` | Full-page card with Email and Password. Looks the user up by email through the users service (the `data-wizard` database); the password is ignored. Shows "No user found for that email." for an unknown email and "Sign-in failed. Try again." for other errors, including the service being down. The helper text shows the default user, `loren.brown@data-wizard.demo`. |
-| Landing | `landing/` | `/` | Project description and an "App tour" card with a video placeholder. |
+| Landing | `landing/` | `/` | The project's root `README.md`, rendered in a card by the [Markdown reader](../components/markdown-document/README.md). The README is bundled at build time (and reloads with the dev server); its repository links open the files on GitHub (`PUBLIC_REPOSITORY_URL`) in a new tab. |
 | Explorer | `explorer/` | `/explorer` | Warehouse Explorer; see [below](#warehouse-explorer). |
 | Status | `status/` | `/status` | Dev mode only. One line per backend service (the users, warehouse, and agent services): a coloured status dot (green healthy, red unavailable, blue checking), then the name, state, each dependency's state (e.g. "Database: ok", "Users service: ok"), and the last check time. Re-checked every 5 seconds; a top-right toast appears when a service becomes unavailable. See [service health](../services/health/README.md). |
 | Not Found | `not-found/` | `*` | 404 result with a "Back home" button. |
@@ -84,7 +84,7 @@ Fixes go through the [transform service](../services/transform/README.md), and e
 
 ## Tests
 - `sign-in/tests/SignInView.test.tsx`: known and unknown email, form validation, no header or footer, client failure, the default-user helper text, and sign-in with the default email
-- `landing/tests/LandingView.test.tsx`: description and video placeholder
+- `landing/tests/LandingView.test.tsx`: the root README's first heading, repository links pointing at GitHub, and the old placeholder gone
 - `explorer/tests/ExplorerView.test.tsx`:
   - tree: warehouses as top-level nodes with environment tags, the first opening automatically, lazy description loaded once, an unavailable warehouse with Retry, the empty state, a failed list, and a slow reply never showing under another warehouse
   - sample viewer: the prompt before selection, an auto-loaded sample with NULLs, pinned tabs (only the tab content scrolls), the sample size reloading, Reload, the Columns tab, switching tables, and a failed sample

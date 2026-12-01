@@ -15,7 +15,7 @@ Everything a user can see and do in the Data Wizard web app. Data Wizard is a pr
 
 ## Landing page
 
-- A description of Data Wizard and an "App tour" video placeholder.
+- **Project README:** the landing page shows the project's README as a formatted document, with headings, lists, and checkboxes. Its links to other project documents open the files on GitHub in a new tab.
 
 ## User settings (user menu in the header)
 

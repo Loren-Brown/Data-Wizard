@@ -1,24 +1,20 @@
-/** Landing page: project description and a placeholder for the tour video. */
-import { Card, Empty, Flex, Typography } from "antd";
+/**
+ * Landing page: the project's root README, rendered as a document. The README
+ * is bundled at build time (and reloads with the dev server); its repository
+ * links open the files on GitHub (`PUBLIC_REPOSITORY_URL`).
+ */
+import { useMemo } from "react";
+import { Card } from "antd";
+import readme from "../../../../../README.md" with { type: "text" };
+import { MarkdownDocument } from "../../components/markdown-document/MarkdownDocument.tsx";
+import { loadConfig } from "../../config.ts";
 
 /** Renders the landing page. */
 export function LandingView(): React.JSX.Element {
+  const repositoryUrl = useMemo(() => loadConfig().repositoryUrl, []);
   return (
-    <Flex vertical gap="large">
-      <Typography>
-        <Typography.Title>Data Wizard</Typography.Title>
-        <Typography.Paragraph>
-          A no-code agentic web application for creating and managing data transforms.
-        </Typography.Paragraph>
-        <Typography.Paragraph>
-          Explore your warehouse schema, check column data quality, and describe the transforms you
-          want in plain language. The agent turns them into SQL functions and views you can review
-          and export.
-        </Typography.Paragraph>
-      </Typography>
-      <Card title="App tour">
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="App tour video coming soon" />
-      </Card>
-    </Flex>
+    <Card>
+      <MarkdownDocument markdown={readme} linkBase={repositoryUrl} />
+    </Card>
   );
 }

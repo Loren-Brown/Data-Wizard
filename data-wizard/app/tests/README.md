@@ -43,7 +43,8 @@ The helpers render with `motion={false}` because happy-dom never fires animation
 | `src/layout/tests/AppLayout.test.tsx` | 14–18, drawer closes when widened |
 | `src/components/user-settings-menu/tests/UserSettingsMenu.test.tsx` | 19–21; users plan 28 (full-name label) |
 | `src/views/sign-in/tests/SignInView.test.tsx` | 22–25, client failure, default-user hint |
-| `src/views/landing/tests/LandingView.test.tsx` | 26 |
+| `src/views/landing/tests/LandingView.test.tsx` | The root README as the landing page (its first heading, GitHub links, the old placeholder gone) |
+| `src/components/markdown-document/tests/MarkdownDocument.test.tsx` | Markdown reader: headings, emphasis, nested lists, task checkboxes, link rewriting (repo paths → GitHub in a new tab, anchors and mailto kept), raw HTML shown as text |
 | `src/theme/tests/theme.test.tsx` | 27, motion switch |
 | `src/components/open-ai-key-modal/tests/OpenAiKeyModal.test.tsx` | Open Router Key form: model picker, key saved through the users service, hint, remove, load and save errors (agent plan cases 12–16) |
 | `src/tests/config.test.ts` | Env defaults and explicit values |
