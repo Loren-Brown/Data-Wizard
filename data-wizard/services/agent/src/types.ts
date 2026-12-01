@@ -19,7 +19,7 @@ export interface Connection {
   address: string;
 }
 
-/** A user's model and decrypted OpenAI key, from the users service's internal `/secret` endpoint. */
+/** A user's model and decrypted OpenRouter key, from the users service's internal `/secret` endpoint. */
 export interface AgentSecret {
   model: string;
   apiKey: string;

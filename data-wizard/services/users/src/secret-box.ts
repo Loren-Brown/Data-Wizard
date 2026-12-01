@@ -1,5 +1,5 @@
 /**
- * Encrypts and decrypts saved secrets (users' OpenAI API keys) with
+ * Encrypts and decrypts saved secrets (users' OpenRouter API keys) with
  * AES-256-GCM, using Web Crypto (built into Bun). Each encryption uses a new
  * random 12-byte IV; GCM's tag makes tampering or a wrong key detectable.
  */

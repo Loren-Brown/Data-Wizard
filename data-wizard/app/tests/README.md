@@ -45,7 +45,7 @@ The helpers render with `motion={false}` because happy-dom never fires animation
 | `src/views/sign-in/tests/SignInView.test.tsx` | 22–25, client failure, default-user hint |
 | `src/views/landing/tests/LandingView.test.tsx` | 26 |
 | `src/theme/tests/theme.test.tsx` | 27, motion switch |
-| `src/components/open-ai-key-modal/tests/OpenAiKeyModal.test.tsx` | Open AI Key form: model picker, key saved through the users service, hint, remove, load and save errors (agent plan cases 12–16) |
+| `src/components/open-ai-key-modal/tests/OpenAiKeyModal.test.tsx` | Open Router Key form: model picker, key saved through the users service, hint, remove, load and save errors (agent plan cases 12–16) |
 | `src/tests/config.test.ts` | Env defaults and explicit values |
 | `src/services/health/tests/useServiceHealth.test.tsx` | Health polling and toasts |
 | `src/views/status/tests/StatusView.test.tsx` | Status page lines, dots, and interval; warehouse plan 20; the agent service line and outage; the data quality line (data quality plan 31) |

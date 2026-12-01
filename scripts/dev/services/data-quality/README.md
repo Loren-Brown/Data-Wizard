@@ -18,7 +18,7 @@ Scripts for running the data quality service (`data-wizard/services/dataQuality`
 ./scripts/dev/services/data-quality/run.sh       # http://127.0.0.1:4004/data-quality/health
 ```
 
-Checks use the connection owner's saved OpenRouter key and model (user settings → Open AI Key in the app).
+Checks use the connection owner's saved OpenRouter key and model (user settings → Open Router Key in the app).
 
 ## Dependencies
 - [Bun](https://bun.sh) 1.4 or later

@@ -108,7 +108,7 @@ export function createFakeUsersClient(): FakeUsersClient {
       fake.secretCalls.push(userId);
       if (fake.down) return Promise.reject(new HttpError(502, "users_service_unavailable", "Users service unavailable: no response"));
       if (fake.unreadable.has(userId)) {
-        return Promise.reject(new HttpError(409, "agent_not_configured", "Your saved Open AI key can't be read."));
+        return Promise.reject(new HttpError(409, "agent_not_configured", "Your saved Open Router key can't be read."));
       }
       const secret = fake.secrets.get(userId);
       return Promise.resolve(secret ? { ...secret } : null);

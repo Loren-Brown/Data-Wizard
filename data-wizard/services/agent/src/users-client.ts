@@ -1,6 +1,6 @@
 /**
  * Client for the users service (`data-wizard/services/users`): warehouse
- * connections, and each user's agent model and decrypted OpenAI key.
+ * connections, and each user's agent model and decrypted OpenRouter key.
  */
 import { HttpError } from "./http.ts";
 import { ENVIRONMENTS, type AgentSecret, type Connection } from "./types.ts";
@@ -107,7 +107,7 @@ export function createHttpUsersClient(options: HttpUsersClientOptions): UsersCli
         throw new HttpError(
           409,
           "agent_not_configured",
-          "Your saved Open AI key can't be read. Save it again in user settings.",
+          "Your saved Open Router key can't be read. Save it again in user settings → Open Router Key.",
         );
       }
       // The body is never put into the error: it holds the key.

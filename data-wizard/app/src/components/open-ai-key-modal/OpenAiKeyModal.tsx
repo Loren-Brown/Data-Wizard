@@ -80,7 +80,7 @@ function keyHelp(settings: AgentSettings): string {
 }
 
 /**
- * Renders the Open AI Key modal form.
+ * Renders the Open Router Key modal form.
  * @param props - Visibility and close callback.
  */
 export function OpenAiKeyModal({ open, onClose }: OpenAiKeyModalProps): React.JSX.Element {
@@ -217,9 +217,9 @@ export function OpenAiKeyModal({ open, onClose }: OpenAiKeyModalProps): React.JS
           <Select options={MODEL_OPTIONS} optionRender={renderModelOption} />
         </Form.Item>
         <Form.Item
-          label="Open AI key"
+          label="Open Router key"
           name="apiKey"
-          rules={settings.hasApiKey ? [] : [{ required: true, whitespace: true, message: "Paste an Open AI key" }]}
+          rules={settings.hasApiKey ? [] : [{ required: true, whitespace: true, message: "Paste an Open Router key" }]}
           extra={keyHelp(settings)}
         >
           <Input.Password autoComplete="off" spellCheck={false} />
@@ -235,7 +235,7 @@ export function OpenAiKeyModal({ open, onClose }: OpenAiKeyModalProps): React.JS
 
   return (
     <Modal
-      title="Open AI Key"
+      title="Open Router Key"
       open={open}
       okText="Save"
       okButtonProps={{ disabled: !settings, loading: saving }}

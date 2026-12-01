@@ -1,11 +1,12 @@
 # Data Wizard Project Summary
-Authored by Loren Brown
+Creator: Loren Brown
+Repo: [Github](https://github.com/Loren-Brown/Golden-Analytics-Take-Home/tree/main)
 
 ## Why build Data Wizard?
 **(Why you built what you built)**
 
 ### Idea
-Data normalization and transform management is one of the most time consuming tasks when building an analytics system.  I have always wanted tooling to manage these transforms and better problem accessability for non-technical people.  I originally had the idea of a managment portal for manualy defined transfroms but I realized that would not be accessable.  I landed on an agentic transform generator tool where users could be fully abstracted from the SQL.  
+I buil this app because data normalization and transform management is one of the most time consuming tasks when building an analytics system.  I have always wanted tooling to manage these transforms and better problem accessability for non-technical people.  I originally had the idea of a managment portal for manualy defined transfroms but I realized that would not be accessable.  I landed on an agentic transform generator tool where users could be fully abstracted from the SQL.  
 
 The data quality evaluation feature was original an add-on feature from a seperate project idea but I realized it would be critical to the transfrom functionality.  I'm very happy with how the POC turned out.  The project is felxible and extendable.  It can easily be leveraged to design and implement a production ready system.  
 
@@ -24,11 +25,6 @@ The data quality evaluation feature was original an add-on feature from a sepera
     - Built with a microservice architecture
     - Well documented
     - Standard interfaces
-
-### Impact
-
-### Design
-
 
 ## How was AI leveraged?
 **(How you used AI to build it)**
@@ -103,27 +99,37 @@ Overall, I am very happy the with state of my project.  Considering the time I s
 Service Architecture Change
     - Make one data-wizard api that abstracts the backing services
 
+## Additional Documentation
+### User Generated
+- [Main Prohect Spec](SPEC.md)
+- [Project Brainstorm Notes](<Assignment Notes/PROJECT_IDEAS.md>)
+- Component Specs
+    - [App SPEC](data-wizard/app/SPEC.md)
+    - [Users Service SPEC](data-wizard/services/users/SPEC.md)
+    - [Warehouse Service SPEC](data-wizard/services/warehouse/SPEC.md)
+    - [Agent Service SPEC](data-wizard/services/agent/SPEC.md)
+    - [Data Quality Service SPEC](data-wizard/services/dataQuality/SPEC.md)
+    - [Transform Service SPEC](data-wizard/services/transform/SPEC.md)
 
-# Data Wizard
-
-A no-code agentic web application for creating and managing data transforms.
-
-
+### AI Generated
+- [App Feature List](FEATURES.md)
+- [Project Dependencies List](DEPENDENCIES.md)
+- [User Prompt History](<AI Ussage/prompts/HISTORY.md>)
+- Agent Generated Plans (based off user specs)
+    - [Local DB](<AI Ussage/plans/2026-11-29_1554_local-postgres-databases.md>)
+    - [User Service](<AI Ussage/plans/2026-11-29_1701_users-service.md>)
+    - [Warehouse Service](<AI Ussage/plans/2026-11-29_1858_warehouse-service.md>)
+    - [Unused Data Table Pagination](<AI Ussage/plans/2026-11-29_2028_sample-pagination.md>)
+    - [Agent Service](<AI Ussage/plans/2026-11-29_2147_agent-service.md>)
+    - [Data Quality Service](<AI Ussage/plans/2026-11-29_2331_data-quality-service.md>)
+    - [Data Quality Service Speed Improvement](<AI Ussage/plans/2026-11-30_1110_data-quality-speed-up.md>)
+    - [Data Quality Service Directory Refactor](<AI Ussage/plans/2026-11-30_1230_data-quality-prompt-folder.md>)
+    - [Service Directory Refactor](<AI Ussage/plans/2026-11-30_1253_users-warehouse-file-layout.md>)
+    - [Transform Service](<AI Ussage/plans/2026-11-30_1410_transform-service.md>)
 
 ## TODO
-- [ ] (Optional) Add more data quality checks
-    - City column without a country column
 - [ ] Package project so its easy to run
-- [ ] Finish README.md
-    - Project Summary
-    - What I want to change/add
-    - What went well
-    - What wen poorly
-    - Explain Code Ussage
-    - Summarize AI Ussage
-        - Plan Histroy
-        - Major Prompts
-        - Cost/Credit Ussage
+- [ ] Proof Read README.md
 - [ ] Code Cleanup
 - [ ] Create new Open Router key for Demo
 - [ ] Video Demo

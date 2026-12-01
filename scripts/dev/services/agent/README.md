@@ -13,7 +13,7 @@ Scripts for running the agent service (`data-wizard/services/agent`) locally. Se
 ./scripts/dev/services/warehouse/run.sh
 ./scripts/dev/services/agent/setup.sh
 ./scripts/dev/services/agent/run.sh        # http://127.0.0.1:4003/agent/health
-# Save an OpenRouter key and model in the app (user settings → Open AI Key), then:
+# Save an OpenRouter key and model in the app (user settings → Open Router Key), then:
 bun scripts/dev/services/agent/chat.ts 00000000-0000-4000-8000-0000000000c1
 ```
 

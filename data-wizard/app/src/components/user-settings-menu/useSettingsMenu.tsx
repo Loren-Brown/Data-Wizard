@@ -27,7 +27,7 @@ const CLOSING_KEYS: ReadonlySet<string> = new Set([
 export interface SettingsMenuOptions {
   /** Opens the Connections view. */
   onOpenConnections: () => void;
-  /** Opens the Open AI key form. */
+  /** Opens the Open Router key form. */
   onOpenOpenAiKey: () => void;
   /** Called after a click that should close the container. */
   onClose: () => void;
@@ -38,7 +38,7 @@ export interface SettingsMenuOptions {
  *
  * Toggle rows hold a display-only Switch; the click bubbles to the menu item,
  * which flips the preference once and leaves the container open.
- * @param options - Callbacks for the Open AI key form and closing the container.
+ * @param options - Callbacks for the Open Router key form and closing the container.
  */
 export function useSettingsMenu({
   onOpenConnections,
@@ -77,7 +77,7 @@ export function useSettingsMenu({
       icon: <ApiOutlined />,
       label: "Connections",
     },
-    { key: SETTINGS_KEYS.openAiKey, icon: <KeyOutlined />, label: "Open AI Key" },
+    { key: SETTINGS_KEYS.openAiKey, icon: <KeyOutlined />, label: "Open Router Key" },
     { type: "divider" },
     { key: SETTINGS_KEYS.signOut, icon: <LogoutOutlined />, label: "Sign out", danger: true },
   ];

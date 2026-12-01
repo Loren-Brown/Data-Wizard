@@ -36,7 +36,7 @@ export interface TransformContextValue {
 }
 
 /** Message shown when the user has no saved key. */
-export const FIX_NOT_CONFIGURED_MESSAGE = "Save an API key and model first: open user settings → Open AI Key, then try Fix again.";
+export const FIX_NOT_CONFIGURED_MESSAGE = "Save an API key and model first: open user settings → Open Router Key, then try Fix again.";
 
 /** Message shown when there are no issues to fix. */
 export const NO_ISSUES_MESSAGE = "There are no data quality issues to fix here. Right-click → Evaluate first.";

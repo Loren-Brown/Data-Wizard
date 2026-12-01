@@ -1,6 +1,6 @@
 /**
  * Header dropdown with the user's settings. Toggles keep the dropdown open;
- * actions (Open AI Key, Sign out) close it.
+ * actions (Open Router Key, Sign out) close it.
  */
 import { useState } from "react";
 import { Button, Dropdown } from "antd";
@@ -12,13 +12,13 @@ import { useSettingsMenu } from "./useSettingsMenu.tsx";
 export interface UserSettingsMenuProps {
   /** Opens the Connections view. */
   onOpenConnections: () => void;
-  /** Opens the Open AI key form. */
+  /** Opens the Open Router key form. */
   onOpenOpenAiKey: () => void;
 }
 
 /**
  * Renders the settings trigger button and its dropdown.
- * @param props - Callback that opens the Open AI key form.
+ * @param props - Callback that opens the Open Router key form.
  */
 export function UserSettingsMenu({
   onOpenConnections,

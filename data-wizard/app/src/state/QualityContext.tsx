@@ -41,7 +41,7 @@ interface PendingChecks {
 
 /** Message shown when the user has no saved key. */
 export const NOT_CONFIGURED_MESSAGE =
-  "Save an API key and model first: open user settings → Open AI Key, then try Evaluate again.";
+  "Save an API key and model first: open user settings → Open Router Key, then try Evaluate again.";
 
 const QualityContext = createContext<QualityContextValue | null>(null);
 

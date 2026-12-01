@@ -19,7 +19,7 @@ Scripts for running the transform service (`data-wizard/services/transform`) loc
 ./scripts/dev/services/transform/run.sh          # http://127.0.0.1:4005/transform/health
 ```
 
-Fixes use the connection owner's saved OpenRouter key and model (user settings → Open AI Key in the app). The warehouse service calls this service for `view=virtual` reads; it starts earlier and stays healthy without it.
+Fixes use the connection owner's saved OpenRouter key and model (user settings → Open Router Key in the app). The warehouse service calls this service for `view=virtual` reads; it starts earlier and stays healthy without it.
 
 ## Dependencies
 - [Bun](https://bun.sh) 1.4 or later
