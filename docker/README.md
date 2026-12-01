@@ -71,6 +71,7 @@ flowchart LR
   - That script loads the committed `.env.example`, and compose's environment values override it (environment variables win over `--env-file`).
 - **`Dockerfile.web`:**
   - builds the app with every `PUBLIC_*_SERVICE_URL=/`, so the browser calls the same origin (no CORS, no service ports exposed);
+  - sets `PUBLIC_REPOSITORY_URL` (build arg, default `https://github.com/Loren-Brown/Data-Wizard/blob/main`), where the landing page's README links open;
   - copies the build and `web-server.ts` into a second, small Bun image;
   - the landing page bundles the root `README.md`.
 - **`web-server.ts`:** a dependency-free Bun server.
