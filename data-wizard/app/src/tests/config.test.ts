@@ -45,7 +45,7 @@ describe("loadConfig", () => {
       agentServiceUrl: "http://localhost:4003",
       dataQualityServiceUrl: "http://localhost:4004",
       transformServiceUrl: "http://localhost:4005",
-      repositoryUrl: "https://github.com/Loren-Brown/Golden-Analytics-Take-Home/blob/main",
+      repositoryUrl: "https://github.com/Loren-Brown/Data-Wizard/blob/main",
     });
   });
 

@@ -4,7 +4,7 @@ import { GithubOutlined } from "@ant-design/icons";
 import packageJson from "../../package.json";
 
 /** Public repository for the project. */
-export const REPO_URL = "https://github.com/Loren-Brown/Golden-Analytics-Take-Home";
+export const REPO_URL = "https://github.com/Loren-Brown/Data-Wizard";
 
 const FOOTER_STYLE = { position: "sticky", bottom: 0, zIndex: 10 } as const;
 
