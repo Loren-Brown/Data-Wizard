@@ -7,6 +7,9 @@ Data Wizard is an agentic data warehouse data quality evaluation tool and transf
 
 Feature List [App Feature List](FEATURES.md)
 
+## Demo
+[![Video Title](https://www.youtube.com/watch?v=knMszvXUoJg)](https://www.youtube.com/watch?v=knMszvXUoJg)
+
 ## Local Setup Instructions
 ### Get the app running
 - Clone repo
@@ -123,8 +126,11 @@ Overall, I am very happy the with state of my project.  Considering the time I s
     - I need to add a dedicated warehouse picker for better multi warehouse support
     - Accessability features need to be added
     - Better UX for existing transforms
-Service Architecture Change
+- Service Architecture Change
     - Make one data-wizard api that abstracts the backing services
+- Improve transform service
+    - Better storage pattern
+    - More flexible
 
 ## Additional Documentation
 ### User Generated
