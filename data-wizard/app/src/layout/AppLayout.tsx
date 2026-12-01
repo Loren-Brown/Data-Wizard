@@ -167,7 +167,7 @@ interface MobileDrawerProps {
 /**
  * Hamburger drawer with the tabs and the user settings (mobile only).
  * Unmounted with the mobile layout, so widening the window closes it.
- * @param props - Drawer state, tab menu props, and the Connections and Open AI Key callbacks.
+ * @param props - Drawer state, tab menu props, and the Connections and Open Router Key callbacks.
  */
 function MobileDrawer(props: MobileDrawerProps): React.JSX.Element {
   const settingsMenu = useSettingsMenu({

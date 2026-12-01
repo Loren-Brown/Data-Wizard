@@ -5,7 +5,7 @@ info:
   description: |
     CRUD API over the local `data-wizard` Postgres database: users, UI
     preferences, warehouse connections, and agent settings (model and
-    encrypted OpenAI API key).
+    encrypted OpenRouter API key).
 
     **POC / dev only: there is no authentication.** Every caller is trusted.
     JSON uses camelCase. IDs are UUIDs; a malformed id returns `400 invalid_id`.

@@ -1,4 +1,4 @@
-/** Tests for the Open AI Key form: key and model saved through the users service (agent plan cases 12–16). */
+/** Tests for the Open Router Key form: key and model saved through the users service (agent plan cases 12–16). */
 import { describe, expect, spyOn, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +11,7 @@ import { legacyKeyStorageKey } from "../OpenAiKeyModal.tsx";
 const KEY = "sk-proj-1234567890wxyz";
 
 /**
- * Renders the app signed in and opens the Open AI key form from the settings menu.
+ * Renders the app signed in and opens the Open Router key form from the settings menu.
  * @param client - Optional client to inject.
  * @returns user-event instance, the dialog element, and the client.
  */
@@ -19,8 +19,8 @@ async function openForm(client: UserClient = createMockUserClient()) {
   const user = userEvent.setup();
   renderApp({ signedInAs: ANALYST, client });
   await user.click(await screen.findByRole("button", { name: /user settings/i }));
-  await user.click(await screen.findByRole("menuitem", { name: /open ai key/i }));
-  const dialog = await screen.findByRole("dialog", { name: "Open AI Key" });
+  await user.click(await screen.findByRole("menuitem", { name: /open router key/i }));
+  const dialog = await screen.findByRole("dialog", { name: "Open Router Key" });
   // Wait for the settings to load (the model picker appears).
   await within(dialog).findByRole("combobox", { name: "Model" });
   return { user, dialog, client };
@@ -28,7 +28,7 @@ async function openForm(client: UserClient = createMockUserClient()) {
 
 /** Returns the password-style key box inside the dialog. */
 function keyBox(dialog: HTMLElement): HTMLInputElement {
-  return within(dialog).getByLabelText<HTMLInputElement>("Open AI key");
+  return within(dialog).getByLabelText<HTMLInputElement>("Open Router key");
 }
 
 /**
@@ -62,7 +62,7 @@ async function clientWithSavedKey(model = "openai/gpt-5-mini"): Promise<UserClie
 }
 
 describe("OpenAiKeyModal: loading", () => {
-  test("12. Open AI Key opens the form and closes the dropdown", async () => {
+  test("12. Open Router Key opens the form and closes the dropdown", async () => {
     const { dialog } = await openForm();
     expect(dialog).toBeTruthy();
     await waitFor(() => {
@@ -92,8 +92,8 @@ describe("OpenAiKeyModal: loading", () => {
     const user = userEvent.setup();
     renderApp({ signedInAs: ANALYST, client });
     await user.click(await screen.findByRole("button", { name: /user settings/i }));
-    await user.click(await screen.findByRole("menuitem", { name: /open ai key/i }));
-    const dialog = await screen.findByRole("dialog", { name: "Open AI Key" });
+    await user.click(await screen.findByRole("menuitem", { name: /open router key/i }));
+    const dialog = await screen.findByRole("dialog", { name: "Open Router Key" });
 
     expect(await within(dialog).findByText("Could not load your agent settings.")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: /retry/i }));
@@ -108,7 +108,7 @@ describe("OpenAiKeyModal: saving", () => {
     const save = spyOn(client, "saveAgentSettings");
     const { user, dialog } = await openForm(client);
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(await within(dialog).findByText("Paste an Open AI key")).toBeTruthy();
+    expect(await within(dialog).findByText("Paste an Open Router key")).toBeTruthy();
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -123,7 +123,7 @@ describe("OpenAiKeyModal: saving", () => {
 
     expect(await screen.findByText("Agent settings saved")).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Open AI Key" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Open Router Key" })).toBeNull();
     });
     expect(save).toHaveBeenCalledWith(ANALYST.userId, { model: "openai/gpt-5-mini", apiKey: KEY });
     expect(await client.getAgentSettings(ANALYST.userId)).toMatchObject({ model: "openai/gpt-5-mini", hasApiKey: true });
@@ -167,7 +167,7 @@ describe("OpenAiKeyModal: saving", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     expect(await within(dialog).findByText("Could not save your agent settings. Try again.")).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "Open AI Key" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Open Router Key" })).toBeTruthy();
     expect(keyBox(dialog).value).toBe(KEY);
   });
 
@@ -179,7 +179,7 @@ describe("OpenAiKeyModal: saving", () => {
     await user.paste(KEY);
     await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Open AI Key" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Open Router Key" })).toBeNull();
     });
     expect(save).not.toHaveBeenCalled();
   });

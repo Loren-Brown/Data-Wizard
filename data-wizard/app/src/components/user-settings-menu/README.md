@@ -12,7 +12,7 @@ The user settings shown in the header dropdown on desktop and in the hamburger d
 | Dark mode | Inline switch; saves the preference | No |
 | Dev mode | Inline switch; saves the preference (shows or hides the Status tab) | No |
 | Connections | Opens the [Connections view](../connections-modal/README.md) | Yes |
-| Open AI Key | Opens the [Open AI key form](../open-ai-key-modal/README.md) | Yes |
+| Open Router Key | Opens the [Open Router key form](../open-ai-key-modal/README.md) | Yes |
 | Sign out | Signs out and goes to `/sign-in` | Yes |
 
 ## Notes

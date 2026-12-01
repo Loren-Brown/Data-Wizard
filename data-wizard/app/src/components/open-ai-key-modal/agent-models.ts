@@ -1,5 +1,5 @@
 /**
- * Models offered in the Open AI Key form's model picker. The agent service
+ * Models offered in the Open Router Key form's model picker. The agent service
  * reaches models through OpenRouter, so IDs are OpenRouter model IDs
  * (`provider/model`). The users service accepts any well-formed ID, so this
  * list can change without a database or service change.

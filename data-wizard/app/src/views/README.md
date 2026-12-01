@@ -54,7 +54,7 @@ Data quality checks go through the [data quality service](../services/data-quali
 - **Colours:** a checked column gets a coloured dot: **green** at 0, **yellow** above 0 and below 5, **red** at 5 or more. The Columns tab's **Quality** column shows the score (`1.5 / 5`) or "Not checked".
 - **Hover:** hovering a checked column shows a `Popover` with the score, the check time, and each active issue (name, description, `+weight`, and attributes).
 - **Cache:** opening a table loads its stored results once, and every Evaluate response is merged in, so results survive switching tables. A check that's already running isn't started twice.
-- **Errors:** failures show a toast. If the user has no saved key, the toast says to set one in user settings → Open AI Key.
+- **Errors:** failures show a toast. If the user has no saved key, the toast says to set one in user settings → Open Router Key.
 
 ### Transforms (`explorer/transform.tsx`)
 Fixes go through the [transform service](../services/transform/README.md), and each warehouse's change history is kept in `state/TransformContext.tsx`. **No SQL is ever shown.**

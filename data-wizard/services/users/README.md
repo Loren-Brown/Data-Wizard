@@ -35,7 +35,7 @@ The full contract is in [openapi.yaml](openapi.yaml) (OpenAPI 3.1.0). A unit tes
 
 ```mermaid
 flowchart LR
-  app[App: Open AI Key form] -- "PUT {model, apiKey}" --> h[agent-settings handler]
+  app[App: Open Router Key form] -- "PUT {model, apiKey}" --> h[agent-settings handler]
   h -- "AES-256-GCM encrypt (Web Crypto)" --> db[(agent_settings:<br/>ciphertext, iv, hint)]
   agent[Agent service] -- GET …/secret --> h
   h -- decrypt --> agent

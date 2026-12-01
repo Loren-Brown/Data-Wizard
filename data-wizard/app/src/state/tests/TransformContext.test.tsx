@@ -65,6 +65,7 @@ describe("TransformContext", () => {
     });
     expect(made).toBe(false);
     expect(await screen.findByText(FIX_NOT_CONFIGURED_MESSAGE)).toBeTruthy();
+    expect(FIX_NOT_CONFIGURED_MESSAGE).toContain("user settings → Open Router Key");
   });
 
   test("export hands the file to the download function; nothing to export is a toast", async () => {

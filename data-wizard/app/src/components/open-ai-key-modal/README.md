@@ -1,11 +1,11 @@
-# Open AI Key Form
+# Open Router Key Form
 
-A floating form (Ant Design `Modal`) for the user's **agent settings**: the model the agent (Gandolf) uses and the user's private API key. The agent service reaches models through **OpenRouter**, so the key is an OpenRouter key and the models are OpenRouter model IDs (e.g. `openai/gpt-5`). The menu item and title still say "Open AI Key". It opens from **Open AI Key** in the user settings.
+A floating form (Ant Design `Modal`) for the user's **agent settings**: the model the agent (Gandolf) uses and the user's private API key. The agent service reaches models through **OpenRouter**, so the key is an OpenRouter key and the models are OpenRouter model IDs (e.g. `openai/gpt-5`). The menu item and the form title say "Open Router Key". It opens from **Open Router Key** in the user settings. (The folder and component keep their original `open-ai-key-modal` / `OpenAiKeyModal` names.)
 
 ## Behavior
 - **Opening** loads the saved settings from the users service, with a spinner while it loads. If loading fails, an error appears with a **Retry** button.
 - **Model** is an antd `Select` listing `AGENT_MODELS` (`agent-models.ts`): `openai/gpt-5` (default), `openai/gpt-5-mini`, `openai/gpt-5-nano`. Each option shows a name and a one-line note. The saved model is preselected, or `DEFAULT_AGENT_MODEL` when nothing is saved.
-- **Open AI key** is a password box. With no saved key it's required ("Paste an Open AI key"). With a saved key, the help text reads "A key ending in …abcd is saved. Leave blank to keep it…", and a blank box saves only the model.
+- **Open Router key** is a password box. With no saved key it's required ("Paste an Open Router key"). With a saved key, the help text reads "A key ending in …abcd is saved. Leave blank to keep it…", and a blank box saves only the model.
 - **Save** sends `{model, apiKey?}` to the users service, shows "Agent settings saved", and closes the form. On failure an inline error appears and the form stays open with the input intact.
 - **Remove saved key** (shown only when a key is saved) deletes the key and keeps the model.
 - **Cancel** closes the form without saving.
@@ -16,7 +16,7 @@ sequenceDiagram
   participant M as OpenAiKeyModal
   participant C as UserClient
   participant S as users service
-  U->>M: Open AI Key
+  U->>M: Open Router Key
   M->>C: getAgentSettings(userId)
   C->>S: GET /users/agent-settings/{userId}
   S-->>M: {model, hasApiKey, apiKeyHint}

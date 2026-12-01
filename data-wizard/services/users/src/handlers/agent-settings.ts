@@ -1,5 +1,5 @@
 /**
- * Agent settings: the model and OpenAI API key each user's agent runs with.
+ * Agent settings: the model and OpenRouter API key each user's agent runs with.
  *   GET    /users/agent-settings/{userId}          settings, with only a key hint
  *   PUT    /users/agent-settings/{userId}          save model (and key)
  *   DELETE /users/agent-settings/{userId}/api-key  remove the key

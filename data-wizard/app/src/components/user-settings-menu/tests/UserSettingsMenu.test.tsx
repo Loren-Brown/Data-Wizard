@@ -18,14 +18,14 @@ describe("UserSettingsMenu", () => {
     expect(await screen.findByRole("button", { name: "User settings for Loren Brown" })).toBeTruthy();
   });
 
-  test("19. shows dark mode, dev mode, Connections, Open AI Key, and Sign out", async () => {
+  test("19. shows dark mode, dev mode, Connections, Open Router Key, and Sign out", async () => {
     renderApp({ signedInAs: ANALYST });
     await openMenu();
     expect(screen.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Dev mode" })).toBeTruthy();
     const connections = screen.getByRole("menuitem", { name: /connections/i });
     expect(connections.getAttribute("aria-disabled")).not.toBe("true");
-    expect(screen.getByRole("menuitem", { name: /open ai key/i })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /open router key/i })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toBeTruthy();
   });
 

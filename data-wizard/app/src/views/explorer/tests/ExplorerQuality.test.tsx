@@ -152,6 +152,7 @@ describe("ExplorerView: data quality", () => {
     client.failNext = new DataQualityServiceError(409, "agent_not_configured", "Save an API key first");
     await evaluateFrom(user, within(tree).getByText("movies"));
     expect(await screen.findByText(NOT_CONFIGURED_MESSAGE)).toBeTruthy();
+    expect(NOT_CONFIGURED_MESSAGE).toContain("user settings → Open Router Key");
     expect(sampleHeaderLabel("genres").dataset.qualityColor).toBeUndefined();
   });
 
