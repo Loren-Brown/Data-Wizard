@@ -74,8 +74,8 @@ Fixes go through the [transform service](../services/transform/README.md), and e
   - **When it finishes:** the draft is ready and the Explorer switches to **Virtual**.
 - **The draft:**
   - a banner above the panels shows its summary with **Approve** and **Rollback**;
-  - its tables in the tree have the same buttons;
-  - the tables of the most recently applied change get a **Rollback** button, which undoes that change.
+  - its tables in the tree have the same buttons, on the right edge of the row;
+  - the tables of the most recently applied change get a **Rollback** button (also on the right), which undoes that change.
 - **Reset and Export:** each warehouse node has them in Virtual mode, on the right edge of its row (tree titles fill the row width, set through the Tree's `styles.itemTitle`).
   - **Reset** asks for confirmation, then clears every virtual table, including a draft.
   - **Export** downloads the approved transforms as a **SQL script** or a **dbt project**.
@@ -91,7 +91,7 @@ Fixes go through the [transform service](../services/transform/README.md), and e
   - layout: the 1/3 and 2/3 columns on desktop
   - mobile: the tree swapped for the viewer, a right swipe returning (with the table still selected), short, vertical, or leftward swipes ignored, the Back button, and no Back button on desktop
 
-- `explorer/tests/ExplorerTransform.test.tsx`: the toggle (in the tree header, greyed out until a draft exists and again after the last rollback, starts on Original, the yellow Virtual tag and outline on the tree and table panels, removed in Original), Fix (disabled with no issues, the spinner, the preview spinner naming the table or column, the switch to Virtual with the selection following, disabled while a draft is pending, no Fix or Evaluate menu in Virtual), dots hidden in Virtual and no SQL in the page, Approve then Rollback from the tree, Rollback from the banner, Reset and Export on the right of the warehouse row, Reset with its confirmation, and Export (refused before approval, then the dbt file)
+- `explorer/tests/ExplorerTransform.test.tsx`: the toggle (in the tree header, greyed out until a draft exists and again after the last rollback, starts on Original, the yellow Virtual tag and outline on the tree and table panels, removed in Original), Fix (disabled with no issues, the spinner, the preview spinner naming the table or column, the switch to Virtual with the selection following, disabled while a draft is pending, no Fix or Evaluate menu in Virtual), dots hidden in Virtual and no SQL in the page, Approve then Rollback from the tree (on the right of the table's row), Rollback from the banner, Reset and Export on the right of the warehouse row, Reset with its confirmation, and Export (refused before approval, then the dbt file)
 - `status/tests/StatusView.test.tsx`: one line per service with a status dot, healthy and unavailable states, the toast, the warehouse, agent, data quality, and transform services and their dependencies, and the 5-second interval
 
 Not Found is covered by the routing tests in `src/tests/router.test.tsx`.
