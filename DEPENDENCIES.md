@@ -54,6 +54,7 @@ HTTP and WebSockets are `Bun.serve`, the users and warehouse services are called
 | react-dom | 19.3.1 | [code](https://github.com/facebook/react) · [site](https://react.dev) | Renders React into the browser DOM. | Approved |
 | react-router | 8.5.3 | [code](https://github.com/remix-run/react-router) · [site](https://reactrouter.com) | Client routing in data mode (`createBrowserRouter`); route guards. | Approved |
 | antd | 6.7.2 | [code](https://github.com/ant-design/ant-design) · [site](https://ant.design) | UI toolkit: layout, menus, forms, modals, theming (dark mode via `darkAlgorithm`). | Approved |
+| marked | 18.2.1 | [code](https://github.com/markedjs/marked) · [site](https://marked.js.org) | Markdown parser for the landing page's README reader (`components/markdown-document`). No dependencies of its own. MIT. | Approved |
 | @ant-design/icons | 6.3.4 | [code](https://github.com/ant-design/ant-design-icons) · [site](https://ant.design/components/icon) | Icons used in the header, menus, and footer. | Approved |
 
 ### Development

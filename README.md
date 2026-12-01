@@ -6,21 +6,21 @@ Repo: [Github](https://github.com/Loren-Brown/Golden-Analytics-Take-Home/tree/ma
 **(Why you built what you built)**
 
 ### Idea
-I buil this app because data normalization and transform management is one of the most time consuming tasks when building an analytics system.  I have always wanted tooling to manage these transforms and better problem accessability for non-technical people.  I originally had the idea of a managment portal for manualy defined transfroms but I realized that would not be accessable.  I landed on an agentic transform generator tool where users could be fully abstracted from the SQL.  
+I built this app because data normalization and transform management is one of the most time consuming tasks when building an analytics system.  I have always wanted tooling to manage these transforms and better problem accessability for non-technical people.  I originally had the idea of a management portal for manually defined transforms but I realized that would not be accessible.  I landed on an agentic transform generator tool where users could be fully abstracted from the SQL.  
 
-The data quality evaluation feature was original an add-on feature from a seperate project idea but I realized it would be critical to the transfrom functionality.  I'm very happy with how the POC turned out.  The project is felxible and extendable.  It can easily be leveraged to design and implement a production ready system.  
+The data quality evaluation feature was original an add-on feature from a separate project idea but I realized it would be critical to the transform functionality.  I'm very happy with how the POC turned out.  The project is flexible and extendable.  It can easily be leveraged to design and implement a production ready system.  
 
-### Core Conceps
+### Core Concepts
 - Agentic data quality evaluation
-    - Plain english explinations
+    - Plain english explanations
     - Easy to use and navigate
 - Agentic virtual view generation
     - Viewable
     - Exportable
     - No-code
 - Bring Your Own Agent (BYOA)
-    - Alligns with Golden Analytics buisness modle
-    - Gives customers controll of agent trust
+    - Aligns with Golden Analytics business model
+    - Gives customers control of agent trust
 - Extendable
     - Built with a microservice architecture
     - Well documented
@@ -29,16 +29,16 @@ The data quality evaluation feature was original an add-on feature from a sepera
 ## How was AI leveraged?
 **(How you used AI to build it)**
 
-### Reaserch
-I leverage agents heaviliy when designing a system.  Specifically, I find it's great for tool evaluation and basic architecture review.  It specifically helped me identify Bun and Trino as good fits for this project.  I ended up not using Trino but it could be leveraged in the future.
+### Research
+I leverage agents heavily when designing a system.  Specifically, I find it's great for tool evaluation and basic architecture review.  It specifically helped me identify Bun and Trino as good fits for this project.  I ended up not using Trino but it could be leveraged in the future.
 
 ### Implementation
-I leveraged an agent-heavy and highly perscriptive developmnet worflow to write and test code.  I wrote almost no code by instead focusing on agent tooling and spec writing.  I used skills and rules to plan my development cycles.  I focused heaviliy on tests suites and documentation to aid the agents and maintainers in understanding existing code and preventing regression issues.  In the end, I used $50 in claude tokens with Opus 5.5. 
+I leveraged an agent-heavy and highly prescriptive development workflow to write and test code.  I wrote almost no code by instead focusing on agent tooling and spec writing.  I used skills and rules to plan my development cycles.  I focused heavily on tests suites and documentation to aid the agents and maintainers in understanding existing code and preventing regression issues.  In the end, I used $50 in claude tokens with Opus 5.5. 
 
-### Challneges
-The main development challenge I encountered was setting up a project workflow from scratch.  I previously used Cursor but I recently switched to VSCode and Claude.  Becasue of this, I was basically working from scratch.  I likely spend 1/3 of my time setting up the project for agentic development. 
+### Challenges
+The main development challenge I encountered was setting up a project workflow from scratch.  I previously used Cursor but I recently switched to VSCode and Claude.  Because of this, I was basically working from scratch.  I likely spend 1/3 of my time setting up the project for agentic development. 
 
-A secondary challenge I always encounter with agentic developmenet is managing code organization and documentation.  My claude settings reflect this struggle.  
+A secondary challenge I always encounter with agentic development is managing code organization and documentation.  My claude settings reflect this struggle.  
 
 A third challenge I often encounter is dependency creep.  Agents often want to pull in dependencies that are not needed or well suited for the job. I made sure that all dependencies must be approved by me and documented.
 
@@ -51,7 +51,7 @@ A third challenge I often encounter is dependency creep.  Agents often want to p
     - File structure plan
     - Test Plan with cases defined
     - Dependencies
-    - Implmentation steps with checkboxes
+    - Implementation steps with checkboxes
         - Includes documentation steps
 - User resolves design issues flagged by Agent
 - User Approves Plan
@@ -60,7 +60,7 @@ A third challenge I often encounter is dependency creep.  Agents often want to p
 - User reviews code & app
     - Could add agentic code review step here
 - Minor changes are implemented
-- Code is commited
+- Code is committed
 
 ### Minor Change Workflow
 - User requests change
@@ -73,22 +73,22 @@ A third challenge I often encounter is dependency creep.  Agents often want to p
 ## What would I add or change?
 **(What you would do if you had more time)**
 
-Overall, I am very happy the with state of my project.  Considering the time I spent, I think I ended up with highly functional proof of concept app that could potentially be leveraged at Golden Analytics and turned ino a real product.  Th remaining work is mostly a result of time and resource constrints for this take-home assesment.  
+Overall, I am very happy the with state of my project.  Considering the time I spent, I think I ended up with highly functional proof of concept app that could potentially be leveraged at Golden Analytics and turned ino a real product.  Th remaining work is mostly a result of time and resource constraints for this take-home assessment.  
 
 ### Planned Features
-- User Agent Interaction to better solve problmes
+- User Agent Interaction to better solve problems
 - Add deterministic data quality evaluation tools
     - Better performance
     - Cheaper (Less Agent Tokens)
 - Expanded Data Quality Service
     - Add way more agentic checks
-- Optional MCP interface to easily integrate external angents
+- Optional MCP interface to easily integrate external agents
 - Real Security
 - Real Warehouse Integrations
 
 ### Planned Changes
 - Agentic Performance Improvements
-    - Parrallelism
+    - Parallelism
     - Better prompt engineering
 - UX and UI Improvements
     - Rollback message could be nicer
@@ -101,10 +101,11 @@ Service Architecture Change
 
 ## Additional Documentation
 ### User Generated
-- [Main Prohect Spec](SPEC.md)
+- [Main Project Spec](SPEC.md)
 - [Project Brainstorm Notes](<Assignment Notes/PROJECT_IDEAS.md>)
 - Component Specs
     - [App SPEC](data-wizard/app/SPEC.md)
+    - [Databases SPEC](scripts/dev/databases/SPEC.md)
     - [Users Service SPEC](data-wizard/services/users/SPEC.md)
     - [Warehouse Service SPEC](data-wizard/services/warehouse/SPEC.md)
     - [Agent Service SPEC](data-wizard/services/agent/SPEC.md)
@@ -135,4 +136,8 @@ Service Architecture Change
 - [ ] Video Demo
 - [ ] Add video demo to App Landing Page
 - [ ] Finish Landing Page
+    - Add repo link
+    - Add readme contents
+    - Add video
 - [ ] Spell check documents
+- [ ] make repo public

@@ -6,7 +6,7 @@ What works today:
 - Emulated sign-in (email lookup; the password is ignored)
 - App shell: sticky header with Home, Explorer and Status tabs, user settings on the right, sticky footer, and a hamburger drawer on mobile
 - User settings: dark mode, dev mode, Connections (warehouse connections, through the users service), Open Router Key form (model and key, saved encrypted by the users service), Sign out
-- Landing page, a Warehouse Explorer (pick a warehouse, browse schemas and tables, see columns, view sample rows), and a dev-mode-only Status page showing each service's health (polled every 5 seconds)
+- Landing page showing the project's root README as a formatted document (links to repo files open on GitHub), a Warehouse Explorer (pick a warehouse, browse schemas and tables, see columns, view sample rows), and a dev-mode-only Status page showing each service's health (polled every 5 seconds)
 
 User data comes from the [users service](../services/users/README.md) and the `data-wizard` database. Warehouse data comes from the [warehouse service](../services/warehouse/README.md). The [agent service](../services/agent/README.md) is connected for its health check only (shown on the Status page); chat comes later. Data quality checks (right-click → Evaluate in the Explorer) go through the [data quality service](../services/dataQuality/README.md), and fixes (right-click → Fix, the Original / Virtual toggle, Approve, Rollback, Reset, Export) through the [transform service](../services/transform/README.md). None of the services is secure (POC); run them locally only. Set `PUBLIC_USE_MOCK_SERVICES=true` to use in-memory mocks instead, with no database or service needed.
 
@@ -52,6 +52,7 @@ The code has no fallback values. If a variable is missing or invalid, the dev se
 | `PUBLIC_AGENT_SERVICE_URL` | `http://localhost:4003` | browser | Agent service base URL |
 | `PUBLIC_DATA_QUALITY_SERVICE_URL` | `http://localhost:4004` | browser | Data quality service base URL |
 | `PUBLIC_TRANSFORM_SERVICE_URL` | `http://localhost:4005` | browser | Transform service base URL |
+| `PUBLIC_REPOSITORY_URL` | `https://github.com/Loren-Brown/Golden-Analytics-Take-Home/blob/main` | browser | Where the landing page's README links open repository files |
 
 Only `PUBLIC_*` variables reach the browser bundle (see `bunfig.toml` and the `build` script). [src/config.ts](src/config.ts) reads them and checks that each is set and valid.
 
@@ -83,7 +84,7 @@ flowchart TD
 | `src/config.ts` | Browser configuration | |
 | `src/router.tsx`, `src/routing/` | Route table and guards | [routing](src/routing/README.md) |
 | `src/layout/` | App shell | [layout](src/layout/README.md) |
-| `src/components/` | Custom components | [settings menu](src/components/user-settings-menu/README.md), [Open Router key form](src/components/open-ai-key-modal/README.md), [Connections](src/components/connections-modal/README.md) |
+| `src/components/` | Custom components | [settings menu](src/components/user-settings-menu/README.md), [Open Router key form](src/components/open-ai-key-modal/README.md), [Connections](src/components/connections-modal/README.md), [Markdown reader](src/components/markdown-document/README.md) |
 | `src/views/` | One folder per page | [views](src/views/README.md) |
 | `src/state/` | Session context and storage, the data quality cache, and the transform state | |
 | `src/theme/` | Ant Design theme selection | |
@@ -97,4 +98,4 @@ flowchart TD
 
 ## Dependencies
 
-All packages are listed with versions and approval status in [/DEPENDENCIES.md](../../DEPENDENCIES.md). Runtime: `react`, `react-dom`, `react-router`, `antd`, `@ant-design/icons`.
+All packages are listed with versions and approval status in [/DEPENDENCIES.md](../../DEPENDENCIES.md). Runtime: `react`, `react-dom`, `react-router`, `antd`, `@ant-design/icons`, `marked`.

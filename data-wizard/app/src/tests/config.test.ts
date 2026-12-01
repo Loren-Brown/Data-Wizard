@@ -10,6 +10,7 @@ const saved = {
   agentUrl: process.env.PUBLIC_AGENT_SERVICE_URL,
   dataQualityUrl: process.env.PUBLIC_DATA_QUALITY_SERVICE_URL,
   transformUrl: process.env.PUBLIC_TRANSFORM_SERVICE_URL,
+  repositoryUrl: process.env.PUBLIC_REPOSITORY_URL,
 };
 
 afterEach(() => {
@@ -19,6 +20,7 @@ afterEach(() => {
   process.env.PUBLIC_AGENT_SERVICE_URL = saved.agentUrl;
   process.env.PUBLIC_DATA_QUALITY_SERVICE_URL = saved.dataQualityUrl;
   process.env.PUBLIC_TRANSFORM_SERVICE_URL = saved.transformUrl;
+  process.env.PUBLIC_REPOSITORY_URL = saved.repositoryUrl;
 });
 
 /**
@@ -43,6 +45,7 @@ describe("loadConfig", () => {
       agentServiceUrl: "http://localhost:4003",
       dataQualityServiceUrl: "http://localhost:4004",
       transformServiceUrl: "http://localhost:4005",
+      repositoryUrl: "https://github.com/Loren-Brown/Golden-Analytics-Take-Home/blob/main",
     });
   });
 
@@ -53,6 +56,7 @@ describe("loadConfig", () => {
     process.env.PUBLIC_AGENT_SERVICE_URL = "http://agent.internal:9002";
     process.env.PUBLIC_DATA_QUALITY_SERVICE_URL = "http://dq.internal:9003";
     process.env.PUBLIC_TRANSFORM_SERVICE_URL = "http://tf.internal:9005";
+    process.env.PUBLIC_REPOSITORY_URL = "https://git.example/repo/blob/dev";
     expect(loadConfig()).toEqual({
       useMockServices: false,
       userServiceUrl: "http://users.internal:9000",
@@ -60,6 +64,7 @@ describe("loadConfig", () => {
       agentServiceUrl: "http://agent.internal:9002",
       dataQualityServiceUrl: "http://dq.internal:9003",
       transformServiceUrl: "http://tf.internal:9005",
+      repositoryUrl: "https://git.example/repo/blob/dev",
     });
   });
 
@@ -89,6 +94,11 @@ describe("loadConfig", () => {
     const error = configError();
     expect(error).toBeInstanceOf(EnvConfigError);
     expect((error as Error).message).toContain("PUBLIC_AGENT_SERVICE_URL is not set");
+  });
+
+  test("a missing PUBLIC_REPOSITORY_URL throws an error naming it", () => {
+    delete process.env.PUBLIC_REPOSITORY_URL;
+    expect((configError() as Error).message).toContain("PUBLIC_REPOSITORY_URL is not set");
   });
 
   test("a missing PUBLIC_TRANSFORM_SERVICE_URL throws an error naming it", () => {

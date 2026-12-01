@@ -25,6 +25,8 @@ export interface AppConfig {
   dataQualityServiceUrl: string;
   /** Base URL of the transform service. */
   transformServiceUrl: string;
+  /** Where repository files are browsed, e.g. `https://github.com/o/r/blob/main` (landing page links). */
+  repositoryUrl: string;
 }
 
 /**
@@ -84,5 +86,6 @@ export function loadConfig(): AppConfig {
       "PUBLIC_TRANSFORM_SERVICE_URL",
       readEnv(() => process.env.PUBLIC_TRANSFORM_SERVICE_URL),
     ),
+    repositoryUrl: requireValue("PUBLIC_REPOSITORY_URL", readEnv(() => process.env.PUBLIC_REPOSITORY_URL)),
   };
 }
