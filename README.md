@@ -5,6 +5,8 @@ Repo: [Github](https://github.com/Loren-Brown/Golden-Analytics-Take-Home/tree/ma
 ## What is Data Wizard?
 Data Wizard is an agentic data warehouse data quality evaluation tool and transform generator.  It attempts to make data normalization for analytics systems "self service".  Its a non-technical no-code application that allows the user to evaluate data and schemas and automatically generate and inspect transforms.  The user can then export the transforms so an engineer can implement the fix.  The app features a "Bring Your Own Agent" model that leverages Open Router. 
 
+Feature List [App Feature List](FEATURES.md)
+
 ## Local Setup Instructions
 ### Get the app running
 - Clone repo
