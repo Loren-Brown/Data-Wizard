@@ -42,6 +42,7 @@ const app = createApp({
   corsOrigin: config.corsOrigin,
   maxTurns: config.maxTurns,
   inspectorMaxTurns: config.inspectorMaxTurns,
+  transformerMaxTurns: config.transformerMaxTurns,
   sessionTtlMinutes: config.sessionTtlMinutes,
   toolOutputMaxChars: config.tools.toolOutputMaxChars,
   internalToken: crypto.randomUUID() + crypto.randomUUID(),

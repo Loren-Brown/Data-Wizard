@@ -9,6 +9,7 @@ const saved = {
   warehouseUrl: process.env.PUBLIC_WAREHOUSE_SERVICE_URL,
   agentUrl: process.env.PUBLIC_AGENT_SERVICE_URL,
   dataQualityUrl: process.env.PUBLIC_DATA_QUALITY_SERVICE_URL,
+  transformUrl: process.env.PUBLIC_TRANSFORM_SERVICE_URL,
 };
 
 afterEach(() => {
@@ -17,6 +18,7 @@ afterEach(() => {
   process.env.PUBLIC_WAREHOUSE_SERVICE_URL = saved.warehouseUrl;
   process.env.PUBLIC_AGENT_SERVICE_URL = saved.agentUrl;
   process.env.PUBLIC_DATA_QUALITY_SERVICE_URL = saved.dataQualityUrl;
+  process.env.PUBLIC_TRANSFORM_SERVICE_URL = saved.transformUrl;
 });
 
 /**
@@ -40,6 +42,7 @@ describe("loadConfig", () => {
       warehouseServiceUrl: "http://localhost:4002",
       agentServiceUrl: "http://localhost:4003",
       dataQualityServiceUrl: "http://localhost:4004",
+      transformServiceUrl: "http://localhost:4005",
     });
   });
 
@@ -49,12 +52,14 @@ describe("loadConfig", () => {
     process.env.PUBLIC_WAREHOUSE_SERVICE_URL = "http://warehouse.internal:9001";
     process.env.PUBLIC_AGENT_SERVICE_URL = "http://agent.internal:9002";
     process.env.PUBLIC_DATA_QUALITY_SERVICE_URL = "http://dq.internal:9003";
+    process.env.PUBLIC_TRANSFORM_SERVICE_URL = "http://tf.internal:9005";
     expect(loadConfig()).toEqual({
       useMockServices: false,
       userServiceUrl: "http://users.internal:9000",
       warehouseServiceUrl: "http://warehouse.internal:9001",
       agentServiceUrl: "http://agent.internal:9002",
       dataQualityServiceUrl: "http://dq.internal:9003",
+      transformServiceUrl: "http://tf.internal:9005",
     });
   });
 
@@ -84,6 +89,11 @@ describe("loadConfig", () => {
     const error = configError();
     expect(error).toBeInstanceOf(EnvConfigError);
     expect((error as Error).message).toContain("PUBLIC_AGENT_SERVICE_URL is not set");
+  });
+
+  test("a missing PUBLIC_TRANSFORM_SERVICE_URL throws an error naming it", () => {
+    delete process.env.PUBLIC_TRANSFORM_SERVICE_URL;
+    expect((configError() as Error).message).toContain("PUBLIC_TRANSFORM_SERVICE_URL is not set");
   });
 
   test("a missing PUBLIC_DATA_QUALITY_SERVICE_URL throws an error naming it", () => {

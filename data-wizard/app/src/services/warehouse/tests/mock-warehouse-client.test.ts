@@ -60,3 +60,32 @@ describe("createMockWarehouseClient", () => {
     expect((await client.describeWarehouse(DEMO_WAREHOUSE.warehouseConnectionId)).schemas).toHaveLength(1);
   });
 });
+
+test("view=virtual lays the transform's virtual tables over the demo schemas (transform service plan)", async () => {
+  const client = createMockWarehouseClient(undefined, () => [
+    {
+      schema: "movie",
+      name: "movies_virtual",
+      virtualOf: "movies",
+      origin: "draft",
+      columns: [{ name: "movie_id", type: "integer" }],
+      primaryKey: ["movie_id"],
+      rows: [{ movie_id: 1 }],
+    },
+  ]);
+  const id = DEMO_WAREHOUSE.warehouseConnectionId;
+  const virtual = await client.describeWarehouse(id, "virtual");
+  expect(virtual.schemas[0]?.tables.map((t) => [t.name, t.origin])).toEqual([
+    ["movies_virtual", "draft"],
+    ["ratings", "original"],
+  ]);
+  expect((await client.describeWarehouse(id)).schemas[0]?.tables.map((t) => t.name)).toEqual(["movies", "ratings"]);
+  expect((await client.sampleData({ warehouseConnectionId: id, schema: "movie", table: "movies_virtual", view: "virtual" })).rows).toEqual([{ movie_id: 1 }]);
+  // A replaced original is swapped out of the virtual warehouse.
+  try {
+    await client.sampleData({ warehouseConnectionId: id, schema: "movie", table: "movies", view: "virtual" });
+    throw new Error("Expected a rejection");
+  } catch (error) {
+    expect((error as Error).message).toBe("Table not found");
+  }
+});

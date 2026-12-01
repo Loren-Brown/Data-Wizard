@@ -118,6 +118,15 @@ describe("StatusView", () => {
     }
   });
 
+  test("lists the transform service with its five dependencies (transform service plan)", async () => {
+    renderApp({ route: "/status", signedInAs: ENGINEER });
+    const row = await serviceRow("Transform service");
+    expect(await within(row).findByText("Healthy")).toBeTruthy();
+    for (const dependency of ["Database: ok", "Users service: ok", "Warehouse service: ok", "Data quality service: ok", "Agent service: ok"]) {
+      expect(within(row).getByText(dependency)).toBeTruthy();
+    }
+  });
+
   test("has no page title (the tab already names the view)", async () => {
     renderApp({ route: "/status", signedInAs: ENGINEER });
     await screen.findByText(/every 5 seconds/i);

@@ -70,4 +70,22 @@ export const MONITORED_SERVICES: readonly MonitoredService[] = [
       };
     },
   },
+  {
+    key: "transform",
+    name: "Transform service",
+    description: "Fixes data quality issues with virtual tables (drafts to approve or roll back) and exports them",
+    check: async ({ transformClient }) => {
+      const health = await transformClient.checkHealth();
+      return {
+        status: health.status,
+        dependencies: [
+          { name: "Database", state: health.database },
+          { name: "Users service", state: health.usersService },
+          { name: "Warehouse service", state: health.warehouseService },
+          { name: "Data quality service", state: health.dataQualityService },
+          { name: "Agent service", state: health.agentService },
+        ],
+      };
+    },
+  },
 ];

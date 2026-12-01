@@ -1,0 +1,64 @@
+# Macros: reusable SQL the agent can call in a template, e.g.
+#   {{ text_to_boolean('t.remote_work') }}
+# They stand in for SQL functions, which a read-only warehouse can't create.
+# A call is expanded to plain SQL before the query runs; each argument is a
+# SQL expression inserted where its {{ parameter }} appears (possibly more than
+# once). The dbt export writes each macro as macros/<name>.sql.
+#
+# Each entry:
+#   name         snake_case, unique (not source or ref)
+#   description  shown to the agent
+#   parameters   parameter names, in call order
+#   template     SQL using {{ parameter }} for each parameter
+#
+# Edits are validated when the service starts (src/prompts/macro-catalog.ts).
+
+- name: empty_to_null
+  description: "Trims text and turns an empty string into NULL."
+  parameters: [value]
+  template: "nullif(btrim(({{ value }})::text), '')"
+
+- name: normalize_whitespace
+  description: "Trims text, collapses runs of whitespace to one space, and turns an empty string into NULL."
+  parameters: [value]
+  template: "nullif(regexp_replace(btrim(({{ value }})::text), '\\s+', ' ', 'g'), '')"
+
+- name: title_case
+  description: "Trims text and capitalizes each word (Active, ACTIVE, active -> Active)."
+  parameters: [value]
+  template: "initcap(btrim(({{ value }})::text))"
+
+- name: normalize_email
+  description: "Trims and lower-cases an email address; an empty string becomes NULL."
+  parameters: [value]
+  template: "nullif(lower(btrim(({{ value }})::text)), '')"
+
+- name: normalize_phone
+  description: "Keeps only digits and a leading +; an empty result becomes NULL."
+  parameters: [value]
+  template: "nullif(regexp_replace(btrim(({{ value }})::text), '[^0-9+]', '', 'g'), '')"
+
+- name: text_to_boolean
+  description: "Turns true/false, t/f, yes/no, y/n, 1/0 (any case) into a boolean; anything else becomes NULL."
+  parameters: [value]
+  template: "CASE lower(btrim(({{ value }})::text)) WHEN 'true' THEN true WHEN 't' THEN true WHEN 'yes' THEN true WHEN 'y' THEN true WHEN '1' THEN true WHEN 'false' THEN false WHEN 'f' THEN false WHEN 'no' THEN false WHEN 'n' THEN false WHEN '0' THEN false END"
+
+- name: safe_numeric
+  description: "Turns text like '$1,234.50' into a number, dropping everything but digits, '.' and '-'; anything that still isn't a number becomes NULL (never an error)."
+  parameters: [value]
+  template: "CASE WHEN regexp_replace(({{ value }})::text, '[^0-9.\\-]', '', 'g') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN regexp_replace(({{ value }})::text, '[^0-9.\\-]', '', 'g')::numeric END"
+
+- name: money_2dp
+  description: "Like safe_numeric, rounded to 2 decimal places, for money."
+  parameters: [value]
+  template: "round(CASE WHEN regexp_replace(({{ value }})::text, '[^0-9.\\-]', '', 'g') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN regexp_replace(({{ value }})::text, '[^0-9.\\-]', '', 'g')::numeric END, 2)"
+
+- name: parse_date_iso
+  description: "Turns 'YYYY-MM-DD' (optionally followed by a time) or 'MM/DD/YYYY' text into a date; anything else becomes NULL."
+  parameters: [value]
+  template: "CASE WHEN btrim(({{ value }})::text) ~ '^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])' THEN to_date(substr(btrim(({{ value }})::text), 1, 10), 'YYYY-MM-DD') WHEN btrim(({{ value }})::text) ~ '^(0?[1-9]|1[0-2])/(0?[1-9]|[12][0-9]|3[01])/\\d{4}$' THEN to_date(btrim(({{ value }})::text), 'MM/DD/YYYY') END"
+
+- name: split_list
+  description: "Splits list text (like 'sql, python') on a one-character separator into a text array of trimmed, non-empty items. Use with unnest() to make one row per item."
+  parameters: [value, separator]
+  template: "array_remove(ARRAY(SELECT btrim(item) FROM unnest(string_to_array(({{ value }})::text, '{{ separator }}')) AS item), '')"

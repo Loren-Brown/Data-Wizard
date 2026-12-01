@@ -12,6 +12,8 @@ import type { UserClient } from "./services/user/types.ts";
 import type { WarehouseClient } from "./services/warehouse/types.ts";
 import type { AgentClient } from "./services/agent/types.ts";
 import type { DataQualityClient } from "./services/data-quality/types.ts";
+import type { ExportFile, TransformClient } from "./services/transform/types.ts";
+import { TransformProvider } from "./state/TransformContext.tsx";
 
 /** Props for {@link AppProviders}. */
 export interface AppProvidersProps {
@@ -19,7 +21,10 @@ export interface AppProvidersProps {
   warehouseClient: WarehouseClient;
   agentClient: AgentClient;
   dataQualityClient: DataQualityClient;
+  transformClient: TransformClient;
   children: ReactNode;
+  /** Receives exported files; defaults to a browser download (tests inject a recorder). */
+  download?: (file: ExportFile) => void;
   /**
    * Enable Ant Design animations. Defaults to `true`. Tests pass `false`
    * because the test DOM never fires animation-end events.
@@ -36,8 +41,10 @@ export function AppProviders({
   warehouseClient,
   agentClient,
   dataQualityClient,
+  transformClient,
   children,
   motion = true,
+  download,
 }: AppProvidersProps): React.JSX.Element {
   return (
     <ServicesProvider
@@ -45,9 +52,12 @@ export function AppProviders({
       warehouseClient={warehouseClient}
       agentClient={agentClient}
       dataQualityClient={dataQualityClient}
+      transformClient={transformClient}
     >
       <SessionProvider client={client}>
-        <ThemedApp motion={motion}>{children}</ThemedApp>
+        <ThemedApp motion={motion} {...(download ? { download } : {})}>
+          {children}
+        </ThemedApp>
       </SessionProvider>
     </ServicesProvider>
   );
@@ -57,15 +67,19 @@ export function AppProviders({
 function ThemedApp({
   children,
   motion,
+  download,
 }: {
   children: ReactNode;
   motion: boolean;
+  download?: (file: ExportFile) => void;
 }): React.JSX.Element {
   const { user } = useSession();
   return (
     <ConfigProvider theme={getThemeConfig(user?.preferences.darkMode ?? false, { motion })}>
       <AntApp>
-        <QualityProvider>{children}</QualityProvider>
+        <QualityProvider>
+          <TransformProvider {...(download ? { download } : {})}>{children}</TransformProvider>
+        </QualityProvider>
       </AntApp>
     </ConfigProvider>
   );

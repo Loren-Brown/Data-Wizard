@@ -31,6 +31,7 @@ SERVICES=(
   "scripts/dev/services/warehouse/run.sh|data-wizard/services/warehouse|WAREHOUSE_HOST|WAREHOUSE_PORT|/warehouse/health"
   "scripts/dev/services/agent/run.sh|data-wizard/services/agent|AGENT_HOST|AGENT_PORT|/agent/health"
   "scripts/dev/services/data-quality/run.sh|data-wizard/services/dataQuality|DATA_QUALITY_HOST|DATA_QUALITY_PORT|/data-quality/health"
+  "scripts/dev/services/transform/run.sh|data-wizard/services/transform|TRANSFORM_HOST|TRANSFORM_PORT|/transform/health"
 )
 
 # Started last, in the foreground.

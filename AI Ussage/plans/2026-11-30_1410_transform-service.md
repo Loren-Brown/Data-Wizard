@@ -1,7 +1,7 @@
 # Plan: Transform Service and Virtual Warehouse
 
 - **Created:** 2026-11-30 14:10 PST · **Revised:** 2026-11-30 (decisions; see §8) · 2026-11-30 (`_virtual` shown everywhere) · 2026-11-30 (table schema)
-- **Status:** DRAFT
+- **Status:** IMPLEMENTED (2026-11-30). A manual check with a real OpenRouter key is pending; see §9.
 - **Source:** `data-wizard/services/transform/SPEC.md`, and the developer's decisions in conversation (2026-11-30):
   - the warehouse stays fully read-only;
   - virtual views are `SELECT`s plus macros;
@@ -301,32 +301,32 @@ The agent client, fake agent, upstream helpers, prompt templates, and preview sc
 Work test-first. Each phase starts with its tests (see §7). Phases run in order, and each ends green.
 
 **Phase 0: spikes (record the findings in §9)**
-- [ ] Confirm the one-row probe returns column names (including for empty results and duplicate names) and that `PREPARE` plus savepoints work for several queries in one read-only transaction.
-- [ ] Confirm the OpenRouter structured output accepts the transformer schema, with nested arrays.
+- [x] Confirm the one-row probe returns column names (including for empty results and duplicate names) and that `PREPARE` plus savepoints work for several queries in one read-only transaction.
+- [ ] Confirm the OpenRouter structured output accepts the transformer schema, with nested arrays (needs a real key; manual).
 
 **Phase 1: database**
-- [ ] The two tables, the partial unique index, and the lookup indexes in `10-data-wizard-schema.sql`, with tests in `scripts/dev/databases/tests/`. Apply them to the running DB with a script, as before.
+- [x] The two tables, the partial unique index, and the lookup indexes in `10-data-wizard-schema.sql`, with tests in `scripts/dev/databases/tests/`. Apply them to the running DB with a script, as before.
 
 **Phase 2: warehouse service**
-- [ ] `src/clients/transform-client.ts`: `getVirtual(connectionId, {draft})`.
-- [ ] Gateway: `checkQueries(address, queries, trialRows)` and `sampleQuery(address, sql, limit)`, read-only, with savepoints.
-- [ ] Handlers: the `view` option on description and data, with the overlay logic in `src/virtual/overlay.ts`, and `POST /warehouse/virtual/check`.
-- [ ] Config `TRANSFORM_SERVICE_URL`; `openapi.yaml`; README (Safety model: virtual SQL runs in the same read-only wrapper).
+- [x] `src/clients/transform-client.ts`: `getVirtual(connectionId, {draft})`.
+- [x] Gateway: `checkQueries(address, queries, trialRows)` and `sampleQuery(address, sql, limit)`, read-only, with savepoints.
+- [x] Handlers: the `view` option on description and data, with the overlay logic in `src/virtual/overlay.ts`, and `POST /warehouse/virtual/check`.
+- [x] Config `TRANSFORM_SERVICE_URL`; `openapi.yaml`; README (Safety model: virtual SQL runs in the same read-only wrapper).
 
 **Phase 3: agent service**
-- [ ] The `transformer` persona, `outputSchema` for it, `AGENT_TRANSFORMER_MAX_TURNS`, OpenAPI, and README.
+- [x] The `transformer` persona, `outputSchema` for it, `AGENT_TRANSFORMER_MAX_TURNS`, OpenAPI, and README.
 
 **Phase 4: transform service**
-- [ ] Scaffold: package files, config, http, validation, health, OpenAPI with the "NOT A SECURE SERVICE" notice, README.
-- [ ] `compile/`, then `prompts/` (`macros.yaml` with about 8 macros: `normalize_whitespace`, `normalize_email`, `normalize_phone`, `parse_date_iso`, `money_2dp`, `text_to_boolean`, `safe_numeric`, `split_list`), then `storage/`, then `changes/`, then `export/`, then the handlers.
-- [ ] `scripts/preview-prompt.ts` and `bun run prompt:preview`.
-- [ ] Dev scripts: `scripts/dev/services/transform/{setup.sh, run.sh, README.md}`. **Register them in `setup.sh` (`STEPS`, after data-quality) and `start.sh` (`SERVICES`, after data-quality), and add the port to `stop.sh` (`PORTS`).**
+- [x] Scaffold: package files, config, http, validation, health, OpenAPI with the "NOT A SECURE SERVICE" notice, README.
+- [x] `compile/`, then `prompts/` (`macros.yaml` with about 8 macros: `normalize_whitespace`, `normalize_email`, `normalize_phone`, `parse_date_iso`, `money_2dp`, `text_to_boolean`, `safe_numeric`, `split_list`), then `storage/`, then `changes/`, then `export/`, then the handlers.
+- [x] `scripts/preview-prompt.ts` and `bun run prompt:preview`.
+- [x] Dev scripts: `scripts/dev/services/transform/{setup.sh, run.sh, README.md}`. **Register them in `setup.sh` (`STEPS`, after data-quality) and `start.sh` (`SERVICES`, after data-quality), and add the port to `stop.sh` (`PORTS`).**
 
 **Phase 5: app**
-- [ ] `src/services/transform/`: types, errors, HTTP and mock clients, README, and tests. Config `PUBLIC_TRANSFORM_SERVICE_URL`; `ServicesContext`; test helpers.
-- [ ] Warehouse client: the `view` parameter on `description` and `sample` (and in the mock).
-- [ ] `src/state/TransformContext.tsx`: changes per connection (the draft and the applied sets), the running fix, and fix, approve, rollback, reset, and export actions. After each change, the description and sample reload.
-- [ ] Explorer:
+- [x] `src/services/transform/`: types, errors, HTTP and mock clients, README, and tests. Config `PUBLIC_TRANSFORM_SERVICE_URL`; `ServicesContext`; test helpers.
+- [x] Warehouse client: the `view` parameter on `description` and `sample` (and in the mock).
+- [x] `src/state/TransformContext.tsx`: changes per connection (the draft and the applied sets), the running fix, and fix, approve, rollback, reset, and export actions. After each change, the description and sample reload.
+- [x] Explorer:
   - an **Original / Virtual** `Segmented` master toggle that drives the tree and the sample;
   - **Fix** in the right-click menus (enabled when there are active issues and no draft), with a spinner while it runs, then a switch to **Virtual** to show the draft;
   - **Approve** and **Rollback** buttons on the draft's tables;
@@ -336,10 +336,10 @@ Work test-first. Each phase starts with its tests (see §7). Phases run in order
   - quality dots hidden in Virtual mode;
   - **Virtual styling:** in Virtual mode the tree and sample panels use a tinted background and border (antd theme tokens such as `colorPrimaryBg` and `colorPrimaryBorder`, so it works in dark mode), with a "Virtual warehouse" tag next to the toggle;
   - no SQL anywhere.
-- [ ] Status page: a transform service line (Database, Users, Warehouse, Data quality, and Agent dependencies).
+- [x] Status page: a transform service line (Database, Users, Warehouse, Data quality, and Agent dependencies).
 
 **Docs**
-- [ ] Transform README:
+- [x] Transform README:
   - the not-secure notice;
   - the model (change sets, drafts, rollback);
   - templates and macros;
@@ -348,8 +348,8 @@ Work test-first. Each phase starts with its tests (see §7). Phases run in order
   - code layout;
   - tests;
   - configuration.
-- [ ] `src/prompts/README.md`.
-- [ ] Also updated:
+- [x] `src/prompts/README.md`.
+- [x] Also updated:
   - the warehouse, agent, app, and services READMEs;
   - `scripts/dev/README.md`;
   - `DEPENDENCIES.md` (no new packages: `Bun.Archive`, `Bun.YAML`, and `Bun.sql`);
@@ -413,7 +413,7 @@ Work test-first. Each phase starts with its tests (see §7). Phases run in order
 
 ## 7. Test change implementation checklist
 
-- [ ] Databases (test-first, in `scripts/dev/databases/tests/`, rolled back):
+- [x] Databases (test-first, in `scripts/dev/databases/tests/`, rolled back):
   - both tables and their columns exist;
   - the status, mode, version, and `jsonb` array CHECKs reject bad rows;
   - the timestamp-and-status CHECKs (e.g. `applied` without `applied_at`; `disabled` without `disabled_at`);
@@ -421,15 +421,15 @@ Work test-first. Each phase starts with its tests (see §7). Phases run in order
   - the duplicate `(change_set, schema, table)` and `(connection, schema, table, version)` keys;
   - cascades from the user, the connection, and the change set;
   - the current-state query picks the draft over applied and the newest applied version, and ignores rolled-back and disabled change sets.
-- [ ] Warehouse: `tests/unit/virtual/overlay.test.ts`, `tests/unit/handlers/` (the `view` option, check), `tests/unit/clients/transform-client.test.ts`, `tests/integration/virtual-check.test.ts`.
-- [ ] Agent: `tests/unit/persona.test.ts` (transformer cases).
-- [ ] Transform:
+- [x] Warehouse: `tests/unit/virtual/overlay.test.ts`, `tests/unit/handlers/` (the `view` option, check), `tests/unit/clients/transform-client.test.ts`, `tests/integration/virtual-check.test.ts`.
+- [x] Agent: `tests/unit/persona.test.ts` (transformer cases).
+- [x] Transform:
   - `tests/unit/compile/` (template, macros, compiler), `tests/unit/changes/` (state, fixer), `tests/unit/export/`, `tests/unit/prompts/`, `tests/unit/handlers/`, config, OpenAPI;
   - `tests/integration/` (repository, server);
   - helpers: the fake agent (a copy of the data quality one), fake warehouse, fake data quality service, in-memory repository.
-- [ ] App: `src/services/transform/tests/`, warehouse client tests, `src/state/tests/TransformContext.test.tsx`, `src/views/explorer/tests/ExplorerTransform.test.tsx`, and the Status view test.
-- [ ] Docs: the test tables in each README.
-- [ ] Run every service's `check` and integration suite, and the app tests. The pre-commit hook covers the changed components.
+- [x] App: `src/services/transform/tests/`, warehouse client tests, `src/state/tests/TransformContext.test.tsx`, `src/views/explorer/tests/ExplorerTransform.test.tsx`, and the Status view test.
+- [x] Docs: the test tables in each README.
+- [x] Run every service's `check` and integration suite, and the app tests. The pre-commit hook covers the changed components.
 
 ---
 
@@ -448,4 +448,58 @@ Work test-first. Each phase starts with its tests (see §7). Phases run in order
 
 ## 9. Implementation notes
 
-_(Filled in after implementation.)_
+**Phase 0 findings**
+- **Column names:** the probe `SELECT x.* FROM (SELECT 1) AS one LEFT JOIN LATERAL (<q>) AS x ON true LIMIT $1` always returns one row, whose keys are the column names, even for an empty result.
+- **Duplicate names:** they collapse to one key, so a mismatch between the count of `result_types` and the count of keys detects them.
+- **Types and savepoints:** `PREPARE` and `pg_prepared_statements.result_types` work in a read-only transaction, and savepoints isolate a failing query.
+- **Prepared statements belong to the session,** not the transaction, so each check uses a unique name and always deallocates.
+- **Probe first:** it runs before `PREPARE`, so multi-statement text is refused by the bound, wrapped probe before it can reach `PREPARE`.
+- **Structured output** with the transformer schema still needs a real OpenRouter key: manual.
+
+**Deviations and additions**
+- **The fix prompt** lives in the transform service (`src/prompts/`: `fix.md`, `current*.md`, `sample*.md`, `repair.md`, `example-reply.json`, `macros.yaml`), following the Service File Organization rule, with `bun run prompt:preview`. The agent's `transformer` persona holds only the system prompt.
+- **Ten macros:** `empty_to_null`, `normalize_whitespace`, `title_case`, `normalize_email`, `normalize_phone`, `text_to_boolean`, `safe_numeric`, `money_2dp`, `parse_date_iso`, and `split_list`. Every one is run on real Postgres in `tests/integration/macros.test.ts`, and bad inputs become NULL rather than an error.
+- **Serving compiles from the current templates** on every read, so a `ref()` always uses the current version of the table it names. `compiled_sql` is stored for the record. A fix also re-checks current virtual tables that `ref()` a changed table.
+- **Reply validation** (`changes/validate-reply.ts`) checks that:
+  - the target is returned as `replace`;
+  - a `replace` table names an original table;
+  - a `new` table isn't named like an original, and neither is its `_virtual` name;
+  - primary key columns are in the output.
+- **Warehouse service:**
+  - virtual reads that Postgres rejects return `422 virtual_query_failed`;
+  - the check endpoint takes 1–20 queries of up to 50,000 characters, with `trialRows` from 1 to 1000 (default 100);
+  - the transform service gives warehouse calls at least a 60 s timeout, because a check runs every query.
+- **Bun SQL parameters:** `jsonb` and array values are sent as JSON text and cast (`::text::jsonb`, `jsonb_array_elements_text`), because Bun re-encodes a string bound directly to `jsonb`.
+- **Installing the transform service's dev dependencies** used a temporary Bun cache (`BUN_INSTALL_CACHE_DIR`), because the sandbox can't write `~/.bun`. `bun.lock` is committed as usual.
+- **App:**
+  - the Explorer reloads virtual descriptions per transform revision, from a deferred effect (the React rules forbid setting state synchronously inside an effect);
+  - the selection follows the toggle through `virtualOf`;
+  - Fix is enabled while the original's issues are still unknown (the service answers `422 no_issues`), and disabled once they are known to be none;
+  - the mock warehouse serves the mock transform client's virtual tables.
+- **Two database tests made independent of live data** (9c, 9d): they clear the user's evaluation markers inside their rollback.
+
+**Results** (all typecheck- and lint-clean)
+
+| Component | Unit | Integration |
+|---|---|---|
+| Databases | 41 of 43 pass | — |
+| Users | 105 | 11 of 12 pass |
+| Warehouse | 120 | 23 |
+| Agent | 127 | 16 (1 skipped, the live-model test) |
+| Data quality | 155 | 9 |
+| Transform | 150 | 25 |
+| App | 207 (and `bun run build` succeeds) | — |
+
+- **The three failures were already failing before this work, and are unrelated:**
+  - databases test 10 and users test 18 expect the default user's `devMode` to be `false`, but the live database has it `true`;
+  - databases test 3 re-runs `setup.sh`, which needs Docker (blocked in the sandbox).
+- **The new tables were applied to the running `data-wizard` database** with a one-off script. `./setup.sh` creates them on a fresh setup.
+
+**Still to do (manual)**
+- `./restart.sh`. The transform service starts after data quality, and it needs `bun install`; `./setup.sh`, or `scripts/dev/services/transform/setup.sh`, does that.
+- With a real OpenRouter key, in the Explorer:
+  1. Evaluate a table, then Fix it;
+  2. check the draft in Virtual mode, then Approve, Rollback, and Export;
+  3. read the `[transform] fix …` line in the service output.
+
+  Confirm the model accepts structured output with tools; the repair loop is the fallback if it doesn't.

@@ -45,7 +45,6 @@ flowchart LR
 - **Stale replies:**
   - Descriptions are stored per warehouse id, with a request counter per warehouse so a Retry wins over an earlier reply.
   - Each sample result is tagged with its request (size and reload count), and the viewer remounts per table, so a reply for an earlier selection is never shown.
-- **Not yet included:** column data quality, transforms, and the "Show original" toggle (later plans).
 
 
 ### Data quality (`explorer/quality.tsx`)
@@ -57,6 +56,32 @@ Data quality checks go through the [data quality service](../services/data-quali
 - **Cache:** opening a table loads its stored results once, and every Evaluate response is merged in, so results survive switching tables. A check that's already running isn't started twice.
 - **Errors:** failures show a toast. If the user has no saved key, the toast says to set one in user settings → Open AI Key.
 
+### Transforms (`explorer/transform.tsx`)
+Fixes go through the [transform service](../services/transform/README.md), and each warehouse's change history is kept in `state/TransformContext.tsx`. **No SQL is ever shown.**
+
+- **The toggle:** one master **Original / Virtual** `Segmented` toggle, always shown on the right of the tree's "Warehouses" header, switches both the tree and the sample.
+  - **Greyed out** (Virtual disabled, with a tooltip saying to right-click a table → Fix) until some warehouse has a draft or an applied fix. When the last one is rolled back or reset, it greys out again and the Explorer shows the original.
+  - **Virtual mode** shows the warehouse with its virtual tables: a fixed table appears as `<table>_virtual` **in place of** the original, and new tables appear as `<name>_virtual`.
+  - **Virtual styling:**
+    - a yellow **"Virtual"** tag in the tree header ("Warehouses") and in the table header of the data preview;
+    - a yellow outline around both panels, in the theme's warning colour, so dark mode works (an outline doesn't change the layout);
+    - no background tint.
+  - **Selection:** the selected table follows the toggle (`movies` ↔ `movies_virtual`).
+  - **Memory:** the toggle is remembered only for the visit.
+- **Fix:** right-click a table (tree) or a column (Sample header or Columns row) → **Fix**, in the **Original** view only. The virtual view has no right-click menu: no Fix, and no Evaluate.
+  - **When disabled:** while a fix runs, while a draft is pending, or when the original's issues are loaded and there are none (Evaluate first).
+  - **While it runs:** a spinner shows next to the table, and a large spinner covers the whole data preview, saying what is being fixed ("Fixing movie.movies… this can take a few minutes.").
+  - **When it finishes:** the draft is ready and the Explorer switches to **Virtual**.
+- **The draft:**
+  - a banner above the panels shows its summary with **Approve** and **Rollback**;
+  - its tables in the tree have the same buttons;
+  - the tables of the most recently applied change get a **Rollback** button, which undoes that change.
+- **Reset and Export:** each warehouse node has them in Virtual mode, on the right edge of its row (tree titles fill the row width, set through the Tree's `styles.itemTitle`).
+  - **Reset** asks for confirmation, then clears every virtual table, including a draft.
+  - **Export** downloads the approved transforms as a **SQL script** or a **dbt project**.
+- **Quality in the virtual view:** quality dots, the Quality column, and Evaluate are hidden, because data quality only checks original tables.
+- **Errors:** failures show a toast. A missing key says to set one in user settings, and "no issues" says to Evaluate first.
+
 ## Tests
 - `sign-in/tests/SignInView.test.tsx`: known and unknown email, form validation, no header or footer, client failure, the default-user helper text, and sign-in with the default email
 - `landing/tests/LandingView.test.tsx`: description and video placeholder
@@ -66,7 +91,8 @@ Data quality checks go through the [data quality service](../services/data-quali
   - layout: the 1/3 and 2/3 columns on desktop
   - mobile: the tree swapped for the viewer, a right swipe returning (with the table still selected), short, vertical, or leftward swipes ignored, the Back button, and no Back button on desktop
 
-- `status/tests/StatusView.test.tsx`: one line per service with a status dot, healthy and unavailable states, the toast, the warehouse and agent services and their dependencies, and the 5-second interval
+- `explorer/tests/ExplorerTransform.test.tsx`: the toggle (in the tree header, greyed out until a draft exists and again after the last rollback, starts on Original, the yellow Virtual tag and outline on the tree and table panels, removed in Original), Fix (disabled with no issues, the spinner, the preview spinner naming the table or column, the switch to Virtual with the selection following, disabled while a draft is pending, no Fix or Evaluate menu in Virtual), dots hidden in Virtual and no SQL in the page, Approve then Rollback from the tree, Rollback from the banner, Reset and Export on the right of the warehouse row, Reset with its confirmation, and Export (refused before approval, then the dbt file)
+- `status/tests/StatusView.test.tsx`: one line per service with a status dot, healthy and unavailable states, the toast, the warehouse, agent, data quality, and transform services and their dependencies, and the 5-second interval
 
 Not Found is covered by the routing tests in `src/tests/router.test.tsx`.
 
@@ -76,4 +102,5 @@ Not Found is covered by the routing tests in `src/tests/router.test.tsx`.
 - Session context (`useSession`)
 - `services/warehouse` (`WarehouseClient`, through `useServices`)
 - `services/data-quality` and `state/QualityContext.tsx` (data quality in the Explorer)
+- `services/transform` and `state/TransformContext.tsx` (transforms in the Explorer)
 - `@ant-design/icons` (Explorer tree and toolbar icons)

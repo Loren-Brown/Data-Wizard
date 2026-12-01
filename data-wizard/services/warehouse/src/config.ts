@@ -21,7 +21,9 @@ export interface ServiceConfig {
   corsOrigin: string;
   /** Base URL of the users service, e.g. `http://127.0.0.1:4001`. */
   usersServiceUrl: string;
-  /** Timeout for each users service call. */
+  /** Base URL of the transform service (virtual tables), e.g. `http://127.0.0.1:4005`. */
+  transformServiceUrl: string;
+  /** Timeout for each users or transform service call. */
   upstreamTimeoutMs: number;
   warehouse: WarehouseLimits;
 }
@@ -117,6 +119,7 @@ export function loadConfig(env: Env): ServiceConfig {
     port: requirePort(env, "WAREHOUSE_PORT"),
     corsOrigin: requireValue(env, "CORS_ORIGIN"),
     usersServiceUrl: requireHttpUrl(env, "USERS_SERVICE_URL"),
+    transformServiceUrl: requireHttpUrl(env, "TRANSFORM_SERVICE_URL"),
     upstreamTimeoutMs: requireTimeout(env, "UPSTREAM_TIMEOUT_MS"),
     warehouse: {
       connectTimeoutMs: requireTimeout(env, "WAREHOUSE_CONNECT_TIMEOUT_MS"),

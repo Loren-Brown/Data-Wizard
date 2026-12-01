@@ -36,6 +36,8 @@ export interface ServiceConfig {
   maxTurns: number;
   /** Most model turns per message for Inspector sessions. */
   inspectorMaxTurns: number;
+  /** Most model turns per message for transformer sessions. */
+  transformerMaxTurns: number;
   /** Idle minutes before a session is removed. */
   sessionTtlMinutes: number;
   tools: ToolLimits;
@@ -120,6 +122,7 @@ export function loadConfig(env: Env): ServiceConfig {
     upstreamTimeoutMs: requireInteger(env, "UPSTREAM_TIMEOUT_MS", 1, 600_000),
     maxTurns: requireInteger(env, "AGENT_MAX_TURNS", 1, 100),
     inspectorMaxTurns: requireInteger(env, "AGENT_INSPECTOR_MAX_TURNS", 1, 100),
+    transformerMaxTurns: requireInteger(env, "AGENT_TRANSFORMER_MAX_TURNS", 1, 100),
     sessionTtlMinutes: requireInteger(env, "AGENT_SESSION_TTL_MINUTES", 1, 1440),
     tools: {
       queryRowLimit: requireInteger(env, "AGENT_QUERY_ROW_LIMIT", 1, 10_000),

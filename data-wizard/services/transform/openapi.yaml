@@ -1,0 +1,404 @@
+openapi: 3.1.0
+info:
+  title: Data Wizard Transform Service
+  version: 0.1.0
+  description: |
+    NOT A SECURE SERVICE. Data Wizard is a proof of concept: this service has
+    no authentication or authorization. Any caller that can reach it can start
+    fixes (spending the connection owner's model credits), approve, roll back,
+    reset, and export. Run it only on a developer machine, bound to 127.0.0.1.
+
+    Fixes data quality issues with **virtual tables**: read-only SELECT
+    queries over a warehouse's original tables, written by the agent service's
+    transformer persona and stored in `data-wizard`. The warehouse is never
+    written to. A fix is saved as a **draft**; it is then approved or rolled
+    back. With no draft, rollback undoes the most recently applied change set.
+    Reset marks every change set disabled (kept as history). Virtual tables
+    are served as `<table>_virtual`; the warehouse service lays them over the
+    real warehouse (`view=virtual`) using `GET /transform/virtual/{id}`.
+
+    JSON uses camelCase. Errors look like `{ "error": { "code", "message", "field"? } }`.
+    Change sets never include SQL; only the virtual endpoint and the export do.
+servers:
+  - url: http://localhost:4005
+    description: Local development
+
+tags:
+  - name: health
+  - name: fixes
+  - name: changes
+  - name: virtual
+  - name: export
+
+paths:
+  /transform/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Health of the service and its dependencies
+      responses:
+        "200":
+          description: Everything answers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Something is down (named in the body).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /transform/fix:
+    post:
+      tags: [fixes]
+      operationId: fix
+      summary: Fix a table's or column's data quality issues as a draft
+      description: |
+        Collects the target's active data quality issues, the original table,
+        a sample, and the table's current virtual version (a fix edits it in
+        place), then asks the transformer. Its reply is parsed, compiled
+        (`source()`, `ref()`, macros), and checked through the warehouse
+        service (read-only); errors are sent back to the agent up to
+        `TF_FIX_ATTEMPTS` times. Waits for the agent, up to `TF_TIMEOUT_MS`
+        (180 s). A failed or timed-out fix saves nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouseConnectionId, schema, table]
+              additionalProperties: false
+              properties:
+                warehouseConnectionId: { type: string, format: uuid }
+                schema: { type: string, minLength: 1 }
+                table: { type: string, minLength: 1 }
+                column: { type: string, minLength: 1, description: Set for a column fix. }
+      responses:
+        "201":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChangeSet" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`draft_pending` (approve or roll back first), `fix_in_progress`, or `agent_not_configured`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`no_issues` (no active data quality issues; run Evaluate first) or `warehouse_not_supported`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502": { $ref: "#/components/responses/Upstream" }
+        "504":
+          description: "`fix_timeout`: the agent didn't finish in time."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /transform/changes/{warehouseConnectionId}:
+    parameters:
+      - $ref: "#/components/parameters/WarehouseConnectionId"
+    get:
+      tags: [changes]
+      operationId: getChanges
+      summary: The draft and the applied change sets (newest first)
+      responses:
+        "200":
+          description: The change history.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draft, applied]
+                properties:
+                  draft:
+                    oneOf:
+                      - $ref: "#/components/schemas/ChangeSet"
+                      - type: "null"
+                  applied:
+                    type: array
+                    items: { $ref: "#/components/schemas/ChangeSet" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    delete:
+      tags: [changes]
+      operationId: reset
+      summary: Reset — disable every change set of the connection
+      description: Change sets are kept as history but ignored everywhere, so the virtual warehouse equals the original.
+      responses:
+        "204": { description: Reset. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /transform/changes/{warehouseConnectionId}/approve:
+    parameters:
+      - $ref: "#/components/parameters/WarehouseConnectionId"
+    post:
+      tags: [changes]
+      operationId: approve
+      summary: Apply the draft
+      responses:
+        "200":
+          description: The applied change set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChangeSet" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: "`no_draft`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /transform/changes/{warehouseConnectionId}/rollback:
+    parameters:
+      - $ref: "#/components/parameters/WarehouseConnectionId"
+    post:
+      tags: [changes]
+      operationId: rollback
+      summary: Discard the draft, or undo the most recently applied change set
+      description: |
+        With a draft, the draft is discarded. Otherwise the latest applied
+        change set is rolled back: each of its tables returns to its previous
+        version, or to the original table, and tables it added disappear.
+      responses:
+        "200":
+          description: What was rolled back.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rolledBack]
+                properties:
+                  rolledBack: { $ref: "#/components/schemas/ChangeSet" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: "`nothing_to_roll_back`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /transform/virtual/{warehouseConnectionId}:
+    parameters:
+      - $ref: "#/components/parameters/WarehouseConnectionId"
+    get:
+      tags: [virtual]
+      operationId: getVirtual
+      summary: The current virtual tables, with compiled SQL (used by the warehouse service)
+      description: |
+        Per table: the draft (unless `draft=false`), else the newest applied
+        version. SQL is compiled from the current templates, so a `ref()`
+        always uses the current version of the table it names.
+      parameters:
+        - name: draft
+          in: query
+          required: false
+          schema: { type: boolean, default: true }
+      responses:
+        "200":
+          description: The virtual tables.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tables]
+                properties:
+                  tables:
+                    type: array
+                    items: { $ref: "#/components/schemas/VirtualTable" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /transform/export/{warehouseConnectionId}:
+    parameters:
+      - $ref: "#/components/parameters/WarehouseConnectionId"
+    get:
+      tags: [export]
+      operationId: exportTransforms
+      summary: Download the applied transforms as a SQL script or a dbt project
+      description: |
+        Applied tables only (never the draft). Every view is named
+        `<table>_virtual` in its original schema. `sql`: one script of
+        `CREATE OR REPLACE VIEW` statements in dependency order, macros
+        expanded. `dbt`: a `.tar.gz` dbt project (models, sources, schema
+        tests for single-column keys, and the macros used).
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema: { type: string, enum: [sql, dbt] }
+      responses:
+        "200":
+          description: The file, as an attachment (`Content-Disposition`).
+          content:
+            application/sql:
+              schema: { type: string }
+            application/gzip:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: "`nothing_to_export`: no approved transforms."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /transform/macros:
+    get:
+      tags: [virtual]
+      operationId: listMacros
+      summary: The macros a transform may call
+      responses:
+        "200":
+          description: The macro catalog (no SQL).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [macros]
+                properties:
+                  macros:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, parameters, description]
+                      properties:
+                        name: { type: string }
+                        parameters: { type: array, items: { type: string } }
+                        description: { type: string }
+
+components:
+  parameters:
+    WarehouseConnectionId:
+      name: warehouseConnectionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: "`invalid_id`, `invalid_json`, or `validation_failed` (with `field`)."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: "`not_found`: unknown connection, table, or column."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Upstream:
+      description: |
+        An upstream service failed (`users_service_unavailable`,
+        `warehouse_service_unavailable`, `data_quality_service_unavailable`,
+        `agent_service_unavailable`, `agent_error`), or the agent's transform
+        still failed after the fix attempts (`transform_invalid`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Health:
+      type: object
+      required: [status, database, usersService, warehouseService, dataQualityService, agentService]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+        database: { $ref: "#/components/schemas/DependencyState" }
+        usersService: { $ref: "#/components/schemas/DependencyState" }
+        warehouseService: { $ref: "#/components/schemas/DependencyState" }
+        dataQualityService: { $ref: "#/components/schemas/DependencyState" }
+        agentService: { $ref: "#/components/schemas/DependencyState" }
+
+    DependencyState:
+      type: string
+      enum: [ok, unreachable]
+
+    VirtualColumn:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string }
+        type: { type: string, description: "Postgres type name from the warehouse check, e.g. integer, text[]." }
+
+    ChangeSetTable:
+      type: object
+      required: [schema, name, virtualOf, mode, version, columns, primaryKey]
+      properties:
+        schema: { type: string }
+        name: { type: string, description: "Served name, `<table>_virtual`." }
+        virtualOf: { type: [string, "null"], description: The original table it replaces (`null` for a new table). }
+        mode: { type: string, enum: [replace, new] }
+        version: { type: integer, minimum: 1 }
+        columns: { type: array, items: { $ref: "#/components/schemas/VirtualColumn" } }
+        primaryKey: { type: array, items: { type: string }, description: Declared, not enforced. }
+
+    ChangeSet:
+      type: object
+      description: One fix. Never includes SQL.
+      required: [changeSetId, warehouseConnectionId, target, issueIds, summary, status, tables, createdAt, appliedAt, rolledBackAt]
+      properties:
+        changeSetId: { type: string, format: uuid }
+        warehouseConnectionId: { type: string, format: uuid }
+        target:
+          type: object
+          required: [schema, table, column]
+          properties:
+            schema: { type: string }
+            table: { type: string }
+            column: { type: [string, "null"] }
+        issueIds: { type: array, items: { type: string } }
+        summary: { type: string, description: Plain-language description of the change for the user. }
+        status: { type: string, enum: [draft, applied, rolled_back, discarded] }
+        tables: { type: array, items: { $ref: "#/components/schemas/ChangeSetTable" } }
+        createdAt: { type: string, format: date-time }
+        appliedAt: { type: [string, "null"], format: date-time }
+        rolledBackAt: { type: [string, "null"], format: date-time }
+
+    VirtualTable:
+      type: object
+      required: [schema, name, virtualOf, mode, origin, changeSetId, version, compiledSql, columns, primaryKey]
+      properties:
+        schema: { type: string }
+        name: { type: string, description: "`<table>_virtual`." }
+        virtualOf: { type: [string, "null"] }
+        mode: { type: string, enum: [replace, new] }
+        origin: { type: string, enum: [applied, draft] }
+        changeSetId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        compiledSql: { type: string, description: One self-contained SELECT; refs are WITH steps. }
+        columns: { type: array, items: { $ref: "#/components/schemas/VirtualColumn" } }
+        primaryKey: { type: array, items: { type: string } }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_id
+                - invalid_json
+                - validation_failed
+                - not_found
+                - method_not_allowed
+                - warehouse_not_supported
+                - users_service_unavailable
+                - warehouse_service_unavailable
+                - data_quality_service_unavailable
+                - agent_service_unavailable
+                - agent_not_configured
+                - agent_error
+                - transform_invalid
+                - fix_timeout
+                - fix_in_progress
+                - draft_pending
+                - no_draft
+                - no_issues
+                - nothing_to_roll_back
+                - nothing_to_export
+                - internal_error
+            message: { type: string }
+            field: { type: string }

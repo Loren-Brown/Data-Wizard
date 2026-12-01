@@ -12,7 +12,9 @@ export type ErrorCode =
   | "method_not_allowed"
   | "warehouse_not_supported"
   | "users_service_unavailable"
+  | "transform_service_unavailable"
   | "warehouse_unavailable"
+  | "virtual_query_failed"
   | "internal_error";
 
 /** An error that maps directly to an HTTP error response. */

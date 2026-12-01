@@ -216,6 +216,36 @@ describe("data-wizard schema", () => {
       ["user_id", "uuid"],
       ["evaluated_at", "timestamp with time zone"],
     ]);
+    expect(await columns(app, "public", "transform_change_set")).toEqual([
+      ["uuid", "uuid"],
+      ["user_id", "uuid"],
+      ["connection_id", "uuid"],
+      ["target_schema", "text"],
+      ["target_table", "text"],
+      ["target_column", "text"],
+      ["issue_ids", "ARRAY"],
+      ["summary", "text"],
+      ["status", "text"],
+      ["disabled", "boolean"],
+      ["created_at", "timestamp with time zone"],
+      ["applied_at", "timestamp with time zone"],
+      ["rolled_back_at", "timestamp with time zone"],
+      ["disabled_at", "timestamp with time zone"],
+    ]);
+    expect(await columns(app, "public", "virtual_table_version")).toEqual([
+      ["uuid", "uuid"],
+      ["change_set_id", "uuid"],
+      ["connection_id", "uuid"],
+      ["schema_name", "text"],
+      ["table_name", "text"],
+      ["mode", "text"],
+      ["version", "integer"],
+      ["sql_template", "text"],
+      ["compiled_sql", "text"],
+      ["columns", "jsonb"],
+      ["primary_key", "jsonb"],
+      ["created_at", "timestamp with time zone"],
+    ]);
   });
 
   test("6. a user inserted without a uuid gets one generated", async () => {
@@ -316,6 +346,8 @@ describe("data quality tables", () => {
 
   test("9c. one evaluation marker per column", async () => {
     await inRollback(app, async (tx) => {
+      // Start from no marker, whatever the live database holds (rolled back afterwards).
+      await tx`DELETE FROM column_quality_evaluation WHERE user_id = ${LOREN_ID}`;
       const insert = () => tx`
         INSERT INTO column_quality_evaluation (connection_id, schema_name, table_name, column_name, user_id, evaluated_at)
         SELECT uuid, 'movie', 'ratings', 'rating', ${LOREN_ID}, now() FROM warehouse_connections WHERE user_id = ${LOREN_ID} LIMIT 1`;
@@ -326,6 +358,7 @@ describe("data quality tables", () => {
 
   test("9d. deleting a connection deletes its quality issues and evaluation markers", async () => {
     await inRollback(app, async (tx) => {
+      await tx`DELETE FROM column_quality_evaluation WHERE user_id = ${LOREN_ID}`;
       await insertIssue(tx, 1);
       await tx`
         INSERT INTO column_quality_evaluation (connection_id, schema_name, table_name, column_name, user_id, evaluated_at)
@@ -493,4 +526,184 @@ describe("setup.sh", () => {
     },
     180_000,
   );
+});
+
+describe("transform tables (transform service plan)", () => {
+  /** Change set fields a test may set. */
+  interface ChangeSetFields {
+    status?: string;
+    appliedAt?: string | null;
+    rolledBackAt?: string | null;
+    disabled?: boolean;
+  }
+
+  /**
+   * Inserts a change set for Loren's first connection and returns its uuid.
+   * @param tx - Connection or transaction.
+   * @param fields - Status, timestamps, and disabled flag.
+   */
+  async function insertChangeSet(tx: SQL, fields: ChangeSetFields = {}): Promise<string> {
+    const status = fields.status ?? "draft";
+    const appliedAt = fields.appliedAt === undefined ? (status === "applied" || status === "rolled_back" ? new Date() : null) : fields.appliedAt;
+    const rolledBackAt = fields.rolledBackAt === undefined ? (status === "rolled_back" ? new Date() : null) : fields.rolledBackAt;
+    const disabled = fields.disabled ?? false;
+    const [row]: { uuid: string }[] = await tx`
+      INSERT INTO transform_change_set
+        (user_id, connection_id, target_schema, target_table, summary, status, applied_at, rolled_back_at, disabled, disabled_at)
+      SELECT ${LOREN_ID}, uuid, 'employee', 'messy', 'Normalize status', ${status}, ${appliedAt}, ${rolledBackAt}, ${disabled},
+        ${disabled ? new Date() : null}
+      FROM warehouse_connections WHERE user_id = ${LOREN_ID} ORDER BY uuid LIMIT 1
+      RETURNING uuid`;
+    if (!row) throw new Error("Loren has no warehouse connection");
+    return row.uuid;
+  }
+
+  /**
+   * Inserts a virtual table version into a change set.
+   * @param tx - Connection or transaction.
+   * @param changeSetId - Change set uuid.
+   * @param version - Version number.
+   * @param overrides - Column overrides (mode, table name, columns JSON).
+   * @param overrides.mode - replace or new.
+   * @param overrides.table - Base table name.
+   * @param overrides.columns - columns jsonb text.
+   */
+  function insertVersion(
+    tx: SQL,
+    changeSetId: string,
+    version: number,
+    overrides: { mode?: string; table?: string; columns?: string } = {},
+  ) {
+    return tx`
+      INSERT INTO virtual_table_version
+        (change_set_id, connection_id, schema_name, table_name, mode, version, sql_template, compiled_sql, columns)
+      SELECT ${changeSetId}, connection_id, 'employee', ${overrides.table ?? "messy"}, ${overrides.mode ?? "replace"}, ${version},
+        'SELECT 1', 'SELECT 1', ${overrides.columns ?? "[]"}::text::jsonb
+      FROM transform_change_set WHERE uuid = ${changeSetId}`;
+  }
+
+  /** The plan's current-state query: per table, the draft if included, else the newest applied version. */
+  function currentState(tx: SQL, includeDraft: boolean) {
+    return tx`
+      SELECT DISTINCT ON (v.schema_name, v.table_name) v.table_name, v.version, c.status AS change_set_status
+      FROM virtual_table_version v
+      JOIN transform_change_set c ON c.uuid = v.change_set_id
+      WHERE v.connection_id = (SELECT uuid FROM warehouse_connections WHERE user_id = ${LOREN_ID} ORDER BY uuid LIMIT 1)
+        AND NOT c.disabled
+        AND (c.status = 'applied' OR (c.status = 'draft' AND ${includeDraft}))
+      ORDER BY v.schema_name, v.table_name, (c.status = 'draft') DESC, v.version DESC` as Promise<
+      { table_name: string; version: number; change_set_status: string }[]
+    >;
+  }
+
+  test("9e. a second live draft for a connection is rejected; allowed once the first is disabled", async () => {
+    await inRollback(app, async (tx) => {
+      await insertChangeSet(tx);
+      expect((await rejection(insertChangeSet(tx))).message).toMatch(/transform_change_set_one_draft_idx/);
+    });
+    await inRollback(app, async (tx) => {
+      await insertChangeSet(tx, { disabled: true });
+      await insertChangeSet(tx);
+    });
+  });
+
+  test.each([
+    ["an unknown status", { status: "deleted" }, "transform_change_set_status_check"],
+    ["applied without applied_at", { status: "applied", appliedAt: null }, "transform_change_set_applied_check"],
+    ["a draft with applied_at", { status: "draft", appliedAt: "2026-11-30T00:00:00Z" }, "transform_change_set_applied_check"],
+    ["rolled back without rolled_back_at", { status: "rolled_back", rolledBackAt: null }, "transform_change_set_rolled_back_check"],
+  ] as const)("9f. a change set with %s is rejected", async (_label, fields, constraint) => {
+    await inRollback(app, async (tx) => {
+      expect((await rejection(insertChangeSet(tx, fields))).message).toContain(constraint);
+    });
+  });
+
+  test("9f. disabled without disabled_at is rejected", async () => {
+    await inRollback(app, async (tx) => {
+      const id = await insertChangeSet(tx);
+      expect((await rejection(tx`UPDATE transform_change_set SET disabled = true WHERE uuid = ${id}`)).message).toContain(
+        "transform_change_set_disabled_check",
+      );
+    });
+  });
+
+  test.each([
+    ["an unknown mode", { mode: "merge" }, "virtual_table_version_mode_check"],
+    ["columns that aren't an array", { columns: '{"a": 1}' }, "virtual_table_version_columns_check"],
+  ] as const)("9g. a version with %s is rejected", async (_label, overrides, constraint) => {
+    await inRollback(app, async (tx) => {
+      const id = await insertChangeSet(tx);
+      expect((await rejection(insertVersion(tx, id, 1, overrides))).message).toContain(constraint);
+    });
+  });
+
+  test("9g. version 0 is rejected", async () => {
+    await inRollback(app, async (tx) => {
+      const id = await insertChangeSet(tx);
+      expect((await rejection(insertVersion(tx, id, 0))).message).toContain("virtual_table_version_version_check");
+    });
+  });
+
+  test("9h. a table twice in one change set, or a reused version number, is rejected", async () => {
+    await inRollback(app, async (tx) => {
+      const id = await insertChangeSet(tx);
+      await insertVersion(tx, id, 1);
+      expect((await rejection(insertVersion(tx, id, 2))).message).toContain("virtual_table_version_table_key");
+    });
+    await inRollback(app, async (tx) => {
+      const first = await insertChangeSet(tx, { status: "applied" });
+      await insertVersion(tx, first, 1);
+      const second = await insertChangeSet(tx);
+      expect((await rejection(insertVersion(tx, second, 1))).message).toContain("virtual_table_version_version_key");
+    });
+  });
+
+  test("9i. deleting a change set, a connection, or a user deletes its transforms", async () => {
+    await inRollback(app, async (tx) => {
+      const id = await insertChangeSet(tx);
+      await insertVersion(tx, id, 1);
+      await tx`DELETE FROM transform_change_set WHERE uuid = ${id}`;
+      const [left]: { count: number }[] = await tx`SELECT count(*)::int AS count FROM virtual_table_version WHERE change_set_id = ${id}`;
+      expect(left?.count).toBe(0);
+    });
+    await inRollback(app, async (tx) => {
+      const id = await insertChangeSet(tx);
+      await insertVersion(tx, id, 1);
+      await tx`DELETE FROM warehouse_connections WHERE uuid = (SELECT connection_id FROM transform_change_set WHERE uuid = ${id})`;
+      const [left]: { count: number }[] = await tx`SELECT count(*)::int AS count FROM transform_change_set WHERE uuid = ${id}`;
+      expect(left?.count).toBe(0);
+    });
+    await inRollback(app, async (tx) => {
+      const id = await insertChangeSet(tx);
+      await tx`DELETE FROM users WHERE uuid = ${LOREN_ID}`;
+      const [left]: { count: number }[] = await tx`SELECT count(*)::int AS count FROM transform_change_set WHERE uuid = ${id}`;
+      expect(left?.count).toBe(0);
+    });
+  });
+
+  test("9j. the current-state query: draft over applied, newest applied, rolled back and disabled ignored", async () => {
+    await inRollback(app, async (tx) => {
+      // Start from no transforms for Loren (rolled back afterwards).
+      await tx`DELETE FROM transform_change_set WHERE user_id = ${LOREN_ID}`;
+      const v1 = await insertChangeSet(tx, { status: "applied" });
+      await insertVersion(tx, v1, 1);
+      const v2 = await insertChangeSet(tx, { status: "applied" });
+      await insertVersion(tx, v2, 2);
+      const rolledBack = await insertChangeSet(tx, { status: "rolled_back" });
+      await insertVersion(tx, rolledBack, 3);
+      const disabled = await insertChangeSet(tx, { status: "applied", disabled: true });
+      await insertVersion(tx, disabled, 4);
+      const draft = await insertChangeSet(tx);
+      await insertVersion(tx, draft, 5);
+      await insertVersion(tx, draft, 1, { mode: "new", table: "employee_skills" });
+
+      expect((await currentState(tx, false)).map((row) => [row.table_name, row.version, row.change_set_status])).toEqual([
+        ["messy", 2, "applied"],
+      ]);
+      expect((await currentState(tx, true)).map((row) => [row.table_name, row.version, row.change_set_status])).toEqual([
+        ["employee_skills", 1, "draft"],
+        ["messy", 5, "draft"],
+      ]);
+    });
+  });
 });

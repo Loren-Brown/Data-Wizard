@@ -24,12 +24,19 @@ export interface WarehouseColumn {
   primaryKey: boolean;
 }
 
+/** Which warehouse to read: the real one, or the virtual one with transforms applied. */
+export type WarehouseView = "original" | "virtual";
+
 /** A table or view. */
 export interface WarehouseTable {
   name: string;
   kind: "table" | "view";
   /** Columns in table order. */
   columns: WarehouseColumn[];
+  /** Virtual view only: original, an applied virtual table, or the pending draft. */
+  origin?: "original" | "virtual" | "draft";
+  /** Virtual view only: the original table a virtual table replaces (`null` for originals and new tables). */
+  virtualOf?: string | null;
 }
 
 /** A schema and its tables. */
@@ -50,6 +57,8 @@ export interface SampleRequest {
   table: string;
   /** 1 to 1000; the service defaults to 25. */
   sampleLimit?: number;
+  /** `original` (default) or `virtual`. */
+  view?: WarehouseView;
 }
 
 /** `POST /warehouse/data` result. */
@@ -58,6 +67,7 @@ export interface DataSample {
   schema: string;
   table: string;
   sampleLimit: number;
+  view?: WarehouseView;
   /** Column names in table order. */
   columns: string[];
   /** One object per row. `bigint`/`numeric` values are strings; NULL is `null`. */
@@ -83,10 +93,11 @@ export interface WarehouseClient {
   listWarehouses(userId: string): Promise<Warehouse[]>;
 
   /**
-   * Describes a warehouse's schemas, tables, and columns.
+   * Describes a warehouse's schemas, tables, and columns. With `view: "virtual"`,
+   * the transform service's virtual tables are laid over it.
    * @throws {WarehouseServiceError} e.g. `422 warehouse_not_supported`, `502 warehouse_unavailable`.
    */
-  describeWarehouse(warehouseConnectionId: string): Promise<WarehouseDescription>;
+  describeWarehouse(warehouseConnectionId: string, view?: WarehouseView): Promise<WarehouseDescription>;
 
   /**
    * Reads sample rows from one table or view.

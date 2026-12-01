@@ -52,6 +52,8 @@ export interface AppOptions {
   maxTurns: number;
   /** Most model turns per message for Inspector sessions. */
   inspectorMaxTurns: number;
+  /** Most model turns per message for transformer sessions. */
+  transformerMaxTurns: number;
   sessionTtlMinutes: number;
   toolOutputMaxChars: number;
   /** Random token for the internal MCP endpoint. */
@@ -166,6 +168,7 @@ export function createApp(options: AppOptions): App {
     modelProviderFor: options.modelProviderFor,
     maxTurns: options.maxTurns,
     inspectorMaxTurns: options.inspectorMaxTurns,
+    transformerMaxTurns: options.transformerMaxTurns,
     logError,
   });
 

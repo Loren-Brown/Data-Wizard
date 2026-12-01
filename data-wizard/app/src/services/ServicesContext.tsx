@@ -6,6 +6,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { AgentClient } from "./agent/types.ts";
 import type { DataQualityClient } from "./data-quality/types.ts";
+import type { TransformClient } from "./transform/types.ts";
 import type { UserClient } from "./user/types.ts";
 import type { WarehouseClient } from "./warehouse/types.ts";
 
@@ -15,6 +16,7 @@ export interface ServiceClients {
   warehouseClient: WarehouseClient;
   agentClient: AgentClient;
   dataQualityClient: DataQualityClient;
+  transformClient: TransformClient;
 }
 
 const ServicesContext = createContext<ServiceClients | null>(null);
@@ -28,11 +30,12 @@ export function ServicesProvider({
   warehouseClient,
   agentClient,
   dataQualityClient,
+  transformClient,
   children,
 }: ServiceClients & { children: ReactNode }): React.JSX.Element {
   const value = useMemo(
-    () => ({ userClient, warehouseClient, agentClient, dataQualityClient }),
-    [userClient, warehouseClient, agentClient, dataQualityClient],
+    () => ({ userClient, warehouseClient, agentClient, dataQualityClient, transformClient }),
+    [userClient, warehouseClient, agentClient, dataQualityClient, transformClient],
   );
   return <ServicesContext.Provider value={value}>{children}</ServicesContext.Provider>;
 }

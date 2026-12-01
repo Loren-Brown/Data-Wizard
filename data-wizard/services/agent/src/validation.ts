@@ -58,7 +58,7 @@ function parseOutputSchema(value: unknown, persona: Persona): OutputSchema | nul
   const fail = (message: string): never => {
     throw new HttpError(400, "validation_failed", message, "outputSchema");
   };
-  if (persona !== "inspector") fail('outputSchema is only allowed with persona "inspector"');
+  if (persona === "gandolf") fail('outputSchema is only allowed with persona "inspector" or "transformer"');
   if (!isRecord(value)) return fail("outputSchema must be an object with name and schema");
   const extra = Object.keys(value).find((key) => key !== "name" && key !== "schema");
   if (extra !== undefined) fail(`outputSchema has an unknown field: ${extra}`);

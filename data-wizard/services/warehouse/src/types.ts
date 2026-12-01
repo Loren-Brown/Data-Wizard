@@ -32,12 +32,25 @@ export interface Column {
   primaryKey: boolean;
 }
 
+/** Which warehouse a request reads: the real one, or the virtual one with transforms applied. */
+export const VIEWS = ["original", "virtual"] as const;
+
+/** A warehouse view. */
+export type View = (typeof VIEWS)[number];
+
+/** Where a table in a virtual description comes from. */
+export type TableOrigin = "original" | "virtual" | "draft";
+
 /** A table or view in a schema. */
 export interface Table {
   name: string;
   kind: "table" | "view";
   /** Columns in table order. */
   columns: Column[];
+  /** Virtual view only: original, an applied virtual table, or a draft one. */
+  origin?: TableOrigin;
+  /** Virtual view only: the original table a virtual table replaces (`null` for originals and new tables). */
+  virtualOf?: string | null;
 }
 
 /** A schema and its tables, sorted by name. */
@@ -57,6 +70,8 @@ export interface SampleRequest {
   schema: string;
   table: string;
   sampleLimit: number;
+  /** Original (default) or virtual. */
+  view: View;
 }
 
 /** Rows read from one table. */
@@ -74,3 +89,69 @@ export const DEFAULT_SAMPLE_LIMIT = 25;
 
 /** Largest allowed sample size. */
 export const MAX_SAMPLE_LIMIT = 1000;
+
+/** A virtual table column, as reported by the transform service. */
+export interface VirtualColumn {
+  name: string;
+  /** Postgres type name from the warehouse check. */
+  type: string;
+}
+
+/**
+ * One current virtual table, from the transform service's
+ * `GET /transform/virtual/{warehouseConnectionId}`.
+ */
+export interface VirtualTable {
+  schema: string;
+  /** Served name, with the `_virtual` postfix. */
+  name: string;
+  /** The original table it replaces, or `null` for a new table. */
+  virtualOf: string | null;
+  mode: "replace" | "new";
+  /** An approved version, or the pending draft. */
+  origin: "applied" | "draft";
+  changeSetId: string;
+  version: number;
+  /** A single self-contained SELECT. Runs only inside the read-only wrapper. */
+  compiledSql: string;
+  columns: VirtualColumn[];
+  /** Declared (not enforced) primary key columns. */
+  primaryKey: string[];
+}
+
+/** One query to check, in `POST /warehouse/virtual/check`. */
+export interface CheckQuery {
+  /** Caller's label for the result (e.g. the virtual table name). */
+  name: string;
+  sql: string;
+}
+
+/** Validated body of `POST /warehouse/virtual/check`. */
+export interface CheckRequest {
+  warehouseConnectionId: string;
+  queries: CheckQuery[];
+  /** Rows read on trial to catch errors that only happen on data. */
+  trialRows: number;
+}
+
+/** The outcome of checking one query. */
+export interface CheckResult {
+  name: string;
+  ok: boolean;
+  /** Output columns and their types, when ok. */
+  columns?: VirtualColumn[];
+  /** The Postgres error, when not ok. */
+  error?: string;
+}
+
+/** The `_virtual` postfix the transform service gives every virtual table. */
+export const VIRTUAL_SUFFIX = "_virtual";
+
+/** Most queries one check request may hold. */
+export const MAX_CHECK_QUERIES = 20;
+
+/** Longest query a check request may hold, in characters. */
+export const MAX_CHECK_SQL_CHARS = 50_000;
+
+/** Trial rows when a check request gives none. */
+export const DEFAULT_TRIAL_ROWS = 100;

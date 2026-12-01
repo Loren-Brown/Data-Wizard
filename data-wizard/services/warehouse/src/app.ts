@@ -7,8 +7,10 @@ import { sampleData } from "./handlers/data.ts";
 import { describeWarehouse } from "./handlers/description.ts";
 import { getHealth } from "./handlers/health.ts";
 import type { Handler } from "./handlers/types.ts";
+import { checkVirtualQueries } from "./handlers/virtual-check.ts";
 import { listWarehouses } from "./handlers/warehouses.ts";
 import { corsHeaders, errorBody, HttpError, respond } from "./http.ts";
+import type { TransformClient } from "./clients/transform-client.ts";
 import type { UsersClient } from "./clients/users-client.ts";
 import type { WarehouseGateway } from "./gateway/warehouse-gateway.ts";
 
@@ -27,6 +29,7 @@ export const ROUTES: readonly Route[] = [
   { method: "GET", path: "/warehouse/health", handler: getHealth },
   { method: "POST", path: "/warehouse/data", handler: sampleData },
   { method: "GET", path: "/warehouse/description/{warehouseConnectionId}", handler: describeWarehouse },
+  { method: "POST", path: "/warehouse/virtual/check", handler: checkVirtualQueries },
   { method: "GET", path: "/warehouse/{userId}", handler: listWarehouses },
 ];
 
@@ -34,6 +37,8 @@ export const ROUTES: readonly Route[] = [
 export interface AppOptions {
   users: UsersClient;
   warehouses: WarehouseGateway;
+  /** Transform service client (virtual tables). */
+  transforms: TransformClient;
   /** Browser origin allowed by CORS. */
   corsOrigin: string;
   /** Called with unexpected (non-HttpError) errors. Defaults to `console.error`. */
@@ -138,6 +143,7 @@ export function createApp(options: AppOptions): App {
         request,
         users: options.users,
         warehouses: options.warehouses,
+        transforms: options.transforms,
       });
       return respond(result.status, result.body, cors);
     } catch (error) {
