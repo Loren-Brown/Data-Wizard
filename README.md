@@ -7,8 +7,9 @@ Data Wizard is an agentic data warehouse data quality evaluation tool and transf
 
 Feature List [App Feature List](FEATURES.md)
 
-## Demo
-[![Video Title](https://www.youtube.com/watch?v=knMszvXUoJg)](https://www.youtube.com/watch?v=knMszvXUoJg)
+## Video Demo
+[![Data Wizard Demo](https://img.youtube.com/vi/knMszvXUoJg/0.jpg)](https://www.youtube.com/watch?v=knMszvXUoJg)
+
 
 ## Local Setup Instructions
 ### Get the app running
