@@ -59,7 +59,7 @@ flowchart LR
 - **`docker/Dockerfile.web`:** two stages, both on the pinned Bun image, so no nginx.
   1. Build: runs the app's existing `bun run build` with the `PUBLIC_*` values for containers.
   2. Run: copies `dist/` and `docker/web-server.ts`. The server has no dependencies (`Bun.serve`, `Bun.file`, `fetch`, Bun WebSockets) and reads its routes (prefix → upstream) from environment variables.
-- **`.dockerignore`:** leaves out `node_modules`, every `.env` (secrets never enter an image), `dist`, `.git`, `.dev-logs`, and `AI Ussage`.
+- **`.dockerignore`:** leaves out `node_modules`, every `.env` (secrets never enter an image), `dist`, `.git`, `.dev-logs`, and `AI Usage`.
 
 ### The environment values that differ from local development
 1. **Bind on all interfaces:** `USERS_HOST`, `WAREHOUSE_HOST`, `AGENT_HOST`, `DATA_QUALITY_HOST`, and `TRANSFORM_HOST` are `0.0.0.0`. The agent's own MCP calls already switch to `127.0.0.1` for a wildcard bind.
@@ -177,7 +177,7 @@ Docker can't run in the agent's sandbox, so:
 - **Deep routes:** the built page loads its bundle as `./index-<hash>.js`. The web server serves a file missing at a deeper path from the root by name, so a future nested page route still loads (tested).
 - **Postgres volume:** mounted at `/var/lib/postgresql`, as the Postgres 18 image expects. Its healthcheck uses `pg_isready` over TCP, which only succeeds after the init scripts finish.
 - **Run as non-root:** both images run as the image's `bun` user.
-- **The datasets and `AI Ussage`** are left out of the build context (Postgres mounts the datasets at run time), which keeps image builds fast.
+- **The datasets and `AI Usage`** are left out of the build context (Postgres mounts the datasets at run time), which keeps image builds fast.
 - **The pre-commit hook** checks only the Bun packages under `data-wizard/`. `docker/` is checked with `cd docker && bun run check`, as documented.
 - **The root `README.md`** is the developer's file, so the Quick start snippet is given in the conversation, not written.
 

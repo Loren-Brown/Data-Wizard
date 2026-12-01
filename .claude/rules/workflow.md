@@ -33,7 +33,7 @@
 
 ## Plans
 Location and naming:
-- Store all plans in `AI Ussage/plans/` (matches `plansDirectory` in `.claude/settings.json`)
+- Store all plans in `AI Usage/plans/` (matches `plansDirectory` in `.claude/settings.json`)
 - File name format: `YYYY-MM-DD_HHMM_<meaningful-name>.md` (local time of creation)
 - Each plan has a `Status:` line: DRAFT, APPROVED, IMPLEMENTED, or ABANDONED
 

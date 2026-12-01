@@ -26,7 +26,7 @@ describe("resolveLink", () => {
     ["data-wizard/app/SPEC.md", `${BASE}/data-wizard/app/SPEC.md`],
     ["./FEATURES.md", `${BASE}/FEATURES.md`],
     ["/README.md", `${BASE}/README.md`],
-    ["AI%20Ussage/plans/x.md", `${BASE}/AI%20Ussage/plans/x.md`],
+    ["AI%20Usage/plans/x.md", `${BASE}/AI%20Usage/plans/x.md`],
     ["https://example.com/page", "https://example.com/page"],
     ["#section", "#section"],
     ["mailto:a@b.c", "mailto:a@b.c"],
