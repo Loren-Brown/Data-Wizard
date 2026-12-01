@@ -222,6 +222,19 @@ describe("ExplorerView: approve, rollback, reset, export", () => {
     expect(within(tree).queryByText("movies_virtual")).toBeNull();
   });
 
+  test("Approve and Rollback sit on the right edge of the table's row", async () => {
+    const { user, tree } = await openEvaluatedMovies();
+    await fixMovies(user, tree);
+    const buttons = (await within(tree).findByRole("button", { name: "Approve movies_virtual" })).closest<HTMLElement>(
+      "[data-testid='table-change-actions']",
+    );
+    expect(within(buttons ?? document.body).getByRole("button", { name: "Roll back movies_virtual" })).toBeTruthy();
+    const row = buttons?.parentElement;
+    expect(row?.className).toContain("justify-space-between");
+    expect(row?.lastElementChild).toBe(buttons ?? null);
+    expect(row?.firstElementChild?.textContent).toBe("movies_virtual");
+  });
+
   test("Rollback in the draft banner discards the draft", async () => {
     const { user, tree } = await openEvaluatedMovies();
     await fixMovies(user, tree);

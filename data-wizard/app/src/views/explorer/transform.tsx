@@ -14,7 +14,7 @@
  * They read and update the shared transform state (TransformContext).
  */
 import type { ReactNode } from "react";
-import { Alert, Button, Dropdown, Popconfirm, Segmented, Space, Spin, Tag, theme, Tooltip } from "antd";
+import { Alert, Button, Dropdown, Flex, Popconfirm, Segmented, Space, Spin, Tag, theme, Tooltip } from "antd";
 import { DownloadOutlined, UndoOutlined } from "@ant-design/icons";
 import type { WarehouseView } from "../../services/warehouse/types.ts";
 import type { ChangeHistory } from "../../services/transform/types.ts";
@@ -145,9 +145,9 @@ function buttonsFor(history: ChangeHistory | undefined, schema: string, name: st
 }
 
 /**
- * A table's tree title in the virtual view: the name, a spinner while a fix
- * of its original runs, Approve / Rollback for the draft, and Rollback for
- * the latest change. No right-click menu: Fix is offered in the original view only.
+ * A table's tree title in the virtual view: the name and a spinner while a
+ * fix of its original runs on the left; on the right edge of the row,
+ * Approve / Rollback for the draft, and Rollback for the latest change. No right-click menu: Fix is offered in the original view only.
  * @param props - Warehouse, schema, table, and what it replaces.
  * @param props.warehouseId - Warehouse connection id.
  * @param props.schema - Schema name.
@@ -180,31 +180,38 @@ export function VirtualTableTitle({
     event.stopPropagation();
     void action();
   };
+  // Name on the left; Approve / Rollback on the right edge of the row.
   return (
-    <Space size={4} wrap>
-      {name}
-      {base !== null && <FixSpinner target={target} />}
-      {buttons === "draft" && (
-        <>
-          <Button size="small" type="primary" aria-label={`Approve ${name}`} onClick={click(() => transforms.approve(warehouseId))}>
-            Approve
-          </Button>
-          <Button size="small" aria-label={`Roll back ${name}`} onClick={click(() => transforms.rollback(warehouseId))}>
-            Rollback
-          </Button>
-        </>
+    <Flex justify="space-between" align="center" gap="small" wrap>
+      <Space size={4}>
+        {name}
+        {base !== null && <FixSpinner target={target} />}
+      </Space>
+      {buttons !== null && (
+        <Space size={4} data-testid="table-change-actions">
+          {buttons === "draft" && (
+            <>
+              <Button size="small" type="primary" aria-label={`Approve ${name}`} onClick={click(() => transforms.approve(warehouseId))}>
+                Approve
+              </Button>
+              <Button size="small" aria-label={`Roll back ${name}`} onClick={click(() => transforms.rollback(warehouseId))}>
+                Rollback
+              </Button>
+            </>
+          )}
+          {buttons === "latest" && (
+            <Button
+              size="small"
+              icon={<UndoOutlined />}
+              aria-label={`Roll back ${name}`}
+              onClick={click(() => transforms.rollback(warehouseId))}
+            >
+              Rollback
+            </Button>
+          )}
+        </Space>
       )}
-      {buttons === "latest" && (
-        <Button
-          size="small"
-          icon={<UndoOutlined />}
-          aria-label={`Roll back ${name}`}
-          onClick={click(() => transforms.rollback(warehouseId))}
-        >
-          Rollback
-        </Button>
-      )}
-    </Space>
+    </Flex>
   );
 }
 
