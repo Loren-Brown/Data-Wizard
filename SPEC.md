@@ -6,10 +6,10 @@ A no-code agentic web application for creating and managing data transforms.
 
 ## Features
 - User Sign In
-- User UI Seetings View
+- User UI settings View
     - Dev Mode
     - Dark Mode
-- User Warehouse Connetion Settings View
+- User Warehouse connection Settings View
 - Warehouse Explorer View
 - Service Heath View (Dev Mode On)
 - Basic warehouse data quality analysis tools
@@ -20,11 +20,11 @@ A no-code agentic web application for creating and managing data transforms.
 - Bring You Own Agent (BYOA) integration for transform generator
 - Transform export
 
-### Strech Goal
+### stretch Goal
 - Schema Documentation Viewer + Editor
 
 ### Future Additions
-- Imporved warehouse integrations
+- improved warehouse integrations
 - App and Service Observability
 - Real Secure Sign In
 - More complex transform features
@@ -37,13 +37,9 @@ A no-code agentic web application for creating and managing data transforms.
     - Agent interaction
 
 ## Tech Stack
-Postgress 
+postgres 
     - Hosts example/dev warehouse
     - Hosts user DB
-    - Hosts Trino DB
-Trino
-    - Manages SQL functions and views
-    - Memory connector for easy local cached setup
 Node + Express
     - Backend
     - Typescript
@@ -51,7 +47,7 @@ Node + Express
     - Maybe experiment with NestJS
 React
     - Frontend
-    - Tyepscript
+    - TypeScript
 React-router
     - Standard routing framework
 Bun
@@ -72,8 +68,8 @@ ES Lint
 ### Project Setup
 - [x] Create .claude directory with basic rules and configs
 - [x] Setup basic .gitignore
-- [x] Setup basic project filestructure
-- [x] Create AI Ussage documentation skill
+- [x] Setup basic project file structure
+- [x] Create AI Usage documentation skill
 - [x] Create master SPEC.md
 
 ### Basic App Setup
@@ -84,7 +80,7 @@ ES Lint
     - [x] User Settings View
     - [x] Warehouse Explorer View
     - [x] Service Health View (Dev)
-    - [ ] ~~Trino Confog Explorer View (Dev)~~
+    - [ ] ~~Trino Config Explorer View (Dev)~~
     - [x] Warehouse Data Quality Indicators
     - [x] Warehouse Transform Comparison View
     - [ ] Agent/Chat Window View
@@ -95,8 +91,8 @@ ES Lint
 - [x] Create local dev startup scripts
 
 ### Database Setup
-- [x] Create databse SPEC.md
-- [x] Setup Postgress
+- [x] Create database SPEC.md
+- [x] Setup Postgres
 - [x] Placeholder 'data-wizard' database
 - [x] Placeholder 'demo-warehouse' database
 - [x] 'demo-warehouse' schema setup
@@ -105,46 +101,46 @@ ES Lint
 ### User Service
 - [x] Create user service SPEC.md
 - [x] Implement basic users service API
-- [x] Implmenet users service test suite
-- [x] Implmenet users service frontend integration + test suite
+- [x] implement users service test suite
+- [x] implement users service frontend integration + test suite
 - [x] Create 'Service Health' developer app view
-- [x] Implmenet user UI setings app view
-- [x] Implmenet user Warehouse connection setings app view
-- [x] Implmenet user login view (fake)
+- [x] implement user UI settings app view
+- [x] implement user Warehouse connection setings app view
+- [x] implement user login view (fake)
 
 ### Warehouse Service
 - [x] Create warehouse service SPEC.md
 - [x] Implement basic warehouse service API
-- [x] Implmenet warehouse service test suite
-- [x] Implmenet warehouse service frontend integration + test suite
+- [x] Implement warehouse service test suite
+- [x] Implement warehouse service frontend integration + test suite
 - [x] Update 'Service Health' developer app view
-- [x] Implmenet basic warehouse explorer app view
+- [x] Implement basic warehouse explorer app view
 
 ### Data Quality Service
 - [x] Create data-quality service SPEC.md
 - [x] Implement basic data-quality service API
-- [x] Implmenet data-quality service test suite
-- [x] Implmenet data-quality service frontend integration + test suite
+- [x] Implement data-quality service test suite
+- [x] Implement data-quality service frontend integration + test suite
 - [x] Update 'Service Health' developer app view
-- [x] Implmenet basic data quality checker in the warehouse explorer
+- [x] Implement basic data quality checker in the warehouse explorer
 
 ### Data Transform Service ~~(Trino)~~
 - [x] Create service SPEC.md
-- [x] Implement basicservice API
-- [x] Implmenet service test suite
-- [x] Implmenet service frontend integration + test suite
+- [x] Implement basic service API
+- [x] Implement service test suite
+- [x] Implement service frontend integration + test suite
 - [x] Update 'Service Health' developer app view
-- [x] Implmenet SQl function inspector view (Dev Only)
-- [x] Implmenet SQl view inspector view (Dev Only)
-- [x] Implmenet original vs transform app view (Likely toggle)
-- [x] Implmenet config export button and service
+- [x] Implement SQl function inspector view (Dev Only)
+- [x] Implement SQl view inspector view (Dev Only)
+- [x] Implement original vs transform app view (Likely toggle)
+- [x] Implement config export button and service
 
 ### Agent Service (BYOA)
 - [x] Create agent service SPEC.md
-- [x] Implmenet agent service test suite
-- [ ] Implmenet agent service frontend integration + test suite
+- [x] Implement agent service test suite
+- [ ] Implement agent service frontend integration + test suite
 - [x] Update 'Service Health' developer app view
-- [x] Add user config for Open AI key storrage
+- [x] Add user config for Open AI key storage
 - [ ] Add floating agent interface (chat window)
 - [ ] Update transform service with config validation and config CRUD for agent use
 - [ ] Massage prompt engineering to get workable transform results
@@ -152,13 +148,13 @@ ES Lint
 ### MCP Support
 - [ ] Update agent service SPEC.md
 - [ ] Update test suite
-- [ ] Implmenet MCP API
+- [ ] Implement MCP API
 - [ ] Test local agent against MCP instead of BYOA
 
 ### Project Submission
 - [x] Cleanup Project Files
 - [x] Merge to Main 
-- [ ] Make sure project is runable with one script
-- [ ] Make sure project is buildable from scratch with one script (Ideally multi platform or conatinerized)
+- [ ] Make sure project is runnable with one script
+- [ ] Make sure project is buildable from scratch with one script (Ideally multi platform or containerized)
 - [ ] Record video - Add it to homepage
 - [ ] Update Main README.md

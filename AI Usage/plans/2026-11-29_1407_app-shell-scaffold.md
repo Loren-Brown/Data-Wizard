@@ -230,5 +230,5 @@ We do not test Ant Design internals, only our own wiring.
 - Footer shows project name, version, and repo link.
 - Signed-in user id is stored in `localStorage` so a refresh keeps the session.
 - SPEC files are maintained by the developer; this plan makes no SPEC edits.
-- Plans live in `AI Ussage/plans/`; `.claude/rules/workflow.md` updated to match `settings.json`.
+- Plans live in `AI Usage/plans/`; `.claude/rules/workflow.md` updated to match `settings.json`.
 
