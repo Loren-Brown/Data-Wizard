@@ -14,6 +14,14 @@
  *
  * Data quality (quality.tsx): right-click a table or a column → Evaluate.
  * Checked columns get a colour dot (hover for details) and a status tag.
+ *
+ * Transforms (transform.tsx): a master Original / Virtual toggle switches the
+ * tree and the sample between the real warehouse and the virtual one (a
+ * yellow "Virtual" tag in both headers and a yellow outline on both panels). Right-click → Fix asks the agent for
+ * a draft; the Explorer then switches to Virtual. The draft gets Approve and
+ * Rollback (banner and tree), the latest applied change gets Rollback, and
+ * each warehouse has Export and Reset in Virtual mode. Quality dots are hidden
+ * in Virtual mode. No SQL is ever shown.
  */
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import {
@@ -33,6 +41,7 @@ import {
   Tag,
   Tree,
   Typography,
+  theme,
   type TableColumnsType,
   type TreeDataNode,
 } from "antd";
@@ -51,9 +60,24 @@ import type {
   WarehouseColumn,
   WarehouseDescription,
   WarehouseTable,
+  WarehouseView,
 } from "../../services/warehouse/types.ts";
+import type { QualityTarget } from "../../state/QualityContext.tsx";
 import { useSession } from "../../state/SessionContext.tsx";
-import { ColumnQualityLabel, ColumnQualityTag, TableQualityTitle, useLoadQuality } from "./quality.tsx";
+import { useTransforms } from "../../state/TransformContext.tsx";
+import { ColumnQualityTag, useLoadQuality } from "./quality.tsx";
+import {
+  DraftBanner,
+  FixingPreview,
+  OriginalColumnLabel,
+  OriginalTableTitle,
+  useVirtualPanelStyle,
+  ViewToggle,
+  VirtualColumnLabel,
+  VirtualTableTitle,
+  VirtualTag,
+  WarehouseTransformActions,
+} from "./transform.tsx";
 
 /** Default rows per sample (matches the service default). */
 const DEFAULT_SAMPLE_SIZE = 25;
@@ -70,6 +94,37 @@ interface TableSelection {
   warehouseId: string;
   schema: string;
   table: string;
+  /**
+   * The original table behind the selection (the table itself, or the one a
+   * virtual table replaces), so the selection follows the toggle: `messy` ↔ `messy_virtual`.
+   */
+  baseTable: string;
+}
+
+/**
+ * Finds the selected table in a description, following the toggle: the same
+ * name, else the virtual table that replaces the base table, else the base table.
+ * @param description - The current view's description.
+ * @param selection - The selection.
+ */
+function resolveTable(description: WarehouseDescription, selection: TableSelection): WarehouseTable | undefined {
+  const tables = description.schemas.find((schema) => schema.name === selection.schema)?.tables ?? [];
+  return (
+    tables.find((table) => table.name === selection.table) ??
+    tables.find((table) => table.virtualOf === selection.baseTable) ??
+    tables.find((table) => table.name === selection.baseTable)
+  );
+}
+
+/**
+ * The original table behind a table of the current view, or `null` for a new virtual table.
+ * @param warehouseId - Warehouse id.
+ * @param schema - Schema name.
+ * @param table - The table.
+ */
+function baseTargetOf(warehouseId: string, schema: string, table: WarehouseTable): QualityTarget | null {
+  if (table.origin === undefined || table.origin === "original") return { warehouseId, schema, table: table.name };
+  return table.virtualOf ? { warehouseId, schema, table: table.virtualOf } : null;
 }
 
 /**
@@ -147,17 +202,27 @@ function useSwipeRight(onSwipeRight: () => void): {
 }
 
 /**
- * Columns of the column-list table, with the quality label and tag.
- * @param selection - The table (for the quality cache).
+ * Columns of the column-list table. In the original view: the quality label
+ * and tag. In the virtual view: plain names (with Fix), and no quality column.
+ * @param base - The original table behind the selection (`null` for a new virtual table).
+ * @param view - Current view.
+ * @param onFixed - Called after a fix made a draft.
  */
-const columnListColumns = (selection: TableSelection): TableColumnsType<WarehouseColumn> => [
+const columnListColumns = (base: QualityTarget | null, view: WarehouseView, onFixed: () => void): TableColumnsType<WarehouseColumn> => [
   {
     title: "Column",
     dataIndex: "name",
     key: "name",
-    render: (_, column) => <ColumnQualityLabel target={selection} column={column.name} />,
+    render: (_, column) =>
+      view === "original" && base !== null ? (
+        <OriginalColumnLabel target={base} column={column.name} onFixed={onFixed} />
+      ) : (
+        <VirtualColumnLabel column={column.name} />
+      ),
   },
-  { title: "Quality", key: "quality", render: (_, column) => <ColumnQualityTag target={selection} column={column.name} /> },
+  ...(view === "original" && base !== null
+    ? [{ title: "Quality", key: "quality", render: (_: unknown, column: WarehouseColumn) => <ColumnQualityTag target={base} column={column.name} /> }]
+    : []),
   { title: "Type", dataIndex: "type", key: "type" },
   { title: "Nullable", key: "nullable", render: (_, column) => (column.nullable ? "Yes" : "No") },
   {
@@ -182,14 +247,22 @@ interface SampleRow {
 function SampleViewer({
   selection,
   table,
+  view,
+  onFixed,
   onBack,
 }: {
+  /** The selection, with `table` set to the table shown. */
   selection: TableSelection;
   table: WarehouseTable;
+  view: WarehouseView;
+  /** Called after a fix made a draft. */
+  onFixed: () => void;
   /** Shown as a Back button (mobile only). */
   onBack?: () => void;
 }): React.JSX.Element {
   const { warehouseClient } = useServices();
+  const panelStyle = useVirtualPanelStyle(view);
+  const base = baseTargetOf(selection.warehouseId, selection.schema, table);
   const [sampleSize, setSampleSize] = useState<number>(DEFAULT_SAMPLE_SIZE);
   const [reloads, setReloads] = useState(0);
   // The latest finished request, tagged with what it was for. While a newer
@@ -198,7 +271,8 @@ function SampleViewer({
   const requestKey = `${String(sampleSize)}:${String(reloads)}`;
   const loading = loaded?.key !== requestKey;
   const label = `${selection.schema}.${selection.table}`;
-  useLoadQuality(selection);
+  // The original table's issues: dots in the original view, and whether Fix is offered.
+  useLoadQuality(base ?? selection);
 
   useEffect(() => {
     let cancelled = false;
@@ -209,6 +283,7 @@ function SampleViewer({
         schema: selection.schema,
         table: selection.table,
         sampleLimit: sampleSize,
+        view,
       })
       .then(
         (value) => {
@@ -221,12 +296,17 @@ function SampleViewer({
     return () => {
       cancelled = true;
     };
-  }, [warehouseClient, selection.warehouseId, selection.schema, selection.table, sampleSize, reloads]);
+  }, [warehouseClient, selection.warehouseId, selection.schema, selection.table, sampleSize, reloads, view]);
 
   const sample = loaded?.result.state === "ready" ? loaded.result.value : null;
   const sampleColumns: TableColumnsType<SampleRow> = (sample?.columns ?? table.columns.map((c) => c.name)).map(
     (name) => ({
-      title: <ColumnQualityLabel target={selection} column={name} />,
+      title:
+        view === "original" && base !== null ? (
+          <OriginalColumnLabel target={base} column={name} onFixed={onFixed} />
+        ) : (
+          <VirtualColumnLabel column={name} />
+        ),
       key: name,
       render: (_, row) => formatCell(row.values[name]),
     }),
@@ -236,7 +316,7 @@ function SampleViewer({
   return (
     <Card
       size="small"
-      style={{ height: "100%", display: "flex", flexDirection: "column" }}
+      style={{ height: "100%", display: "flex", flexDirection: "column", ...panelStyle }}
       // The body doesn't scroll itself: the tab bar stays pinned and only the
       // active tab's content scrolls (see the Tabs styles below).
       styles={{ body: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" } }}
@@ -246,6 +326,7 @@ function SampleViewer({
           {table.kind === "view" ? <EyeOutlined /> : <TableOutlined />}
           {label}
           {table.kind === "view" && <Tag>view</Tag>}
+          <VirtualTag view={view} />
         </Space>
       }
       extra={
@@ -307,7 +388,7 @@ function SampleViewer({
                 aria-label={`Columns of ${label}`}
                 size="small"
                 rowKey="name"
-                columns={columnListColumns(selection)}
+                columns={columnListColumns(base, view, onFixed)}
                 dataSource={table.columns}
                 pagination={false}
               />
@@ -322,12 +403,39 @@ function SampleViewer({
 /** Renders the Warehouse Explorer. */
 export function ExplorerView(): React.JSX.Element {
   const { warehouseClient } = useServices();
+  const transforms = useTransforms();
   const { user } = useSession();
   const userId = user?.userId;
   const isMobile = Grid.useBreakpoint().md === false;
-
   const [warehouses, setWarehouses] = useState<Loadable<Warehouse[]>>({ state: "loading" });
-  // Description per warehouse id; missing means "not requested yet".
+  // The master toggle's choice (kept for this visit only). The view shown
+  // falls back to Original while no warehouse has a virtual table (below).
+  const [chosenView, setView] = useState<WarehouseView>("original");
+  const virtualAvailable =
+    warehouses.state === "ready" &&
+    warehouses.value.some(({ warehouseConnectionId }) => {
+      const history = transforms.changesFor(warehouseConnectionId);
+      return history !== undefined && (history.draft !== null || history.applied.length > 0);
+    });
+  const view: WarehouseView = virtualAvailable ? chosenView : "original";
+  const panelStyle = useVirtualPanelStyle(view);
+  const { token } = theme.useToken();
+  /** Switches to the virtual view (after a fix made a draft). */
+  const showVirtual = useCallback((): void => {
+    setView("virtual");
+  }, []);
+  /**
+   * The description cache key of a warehouse in the current view. A virtual
+   * description is per transform revision, so it reloads after every change.
+   * @param id - Warehouse id.
+   */
+  const { revisions, loadChanges } = transforms;
+  const descriptionKey = useCallback(
+    (id: string): string => (view === "virtual" ? `virtual:${id}:${String(revisions[id] ?? 0)}` : `original:${id}`),
+    [view, revisions],
+  );
+
+  // Description per view and warehouse (see descriptionKey); missing means "not requested yet".
   const [descriptions, setDescriptions] = useState<Record<string, Loadable<WarehouseDescription>>>({});
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
   const [selection, setSelection] = useState<TableSelection | null>(null);
@@ -344,26 +452,30 @@ export function ExplorerView(): React.JSX.Element {
    */
   const loadDescription = useCallback(
     (id: string): void => {
-    const requestId = (requestIds.current.get(id) ?? 0) + 1;
-    requestIds.current.set(id, requestId);
-    setDescriptions((current) => ({ ...current, [id]: { state: "loading" } }));
-    warehouseClient.describeWarehouse(id).then(
-      (value) => {
-        if (requestIds.current.get(id) !== requestId) return;
-        setDescriptions((current) => ({ ...current, [id]: { state: "ready", value } }));
-        const schemaKeys = value.schemas.map((schema) => toKey(["schema", id, schema.name]));
-        setExpandedKeys((current) => [...new Set([...current, ...schemaKeys])]);
-      },
-      (error: unknown) => {
-        if (requestIds.current.get(id) !== requestId) return;
-        setDescriptions((current) => ({ ...current, [id]: { state: "error", message: errorMessage(error) } }));
-      },
-    );
+      const key = descriptionKey(id);
+      const requestId = (requestIds.current.get(key) ?? 0) + 1;
+      requestIds.current.set(key, requestId);
+      setDescriptions((current) => ({ ...current, [key]: { state: "loading" } }));
+      // The change history drives the draft banner and the tree's buttons.
+      loadChanges(id);
+      warehouseClient.describeWarehouse(id, view).then(
+        (value) => {
+          if (requestIds.current.get(key) !== requestId) return;
+          setDescriptions((current) => ({ ...current, [key]: { state: "ready", value } }));
+          const schemaKeys = value.schemas.map((schema) => toKey(["schema", id, schema.name]));
+          setExpandedKeys((current) => [...new Set([...current, ...schemaKeys])]);
+        },
+        (error: unknown) => {
+          if (requestIds.current.get(key) !== requestId) return;
+          setDescriptions((current) => ({ ...current, [key]: { state: "error", message: errorMessage(error) } }));
+        },
+      );
     },
-    [warehouseClient],
+    [warehouseClient, descriptionKey, view, loadChanges],
   );
 
-  // Load the user's warehouses, then open the first one.
+  // Load the user's warehouses, then open the first one (its description is
+  // loaded by the effect below, like any open warehouse's).
   useEffect(() => {
     if (userId === undefined) return;
     let cancelled = false;
@@ -372,10 +484,7 @@ export function ExplorerView(): React.JSX.Element {
         if (cancelled) return;
         setWarehouses({ state: "ready", value: list });
         const first = list[0];
-        if (first) {
-          setExpandedKeys([toKey(["warehouse", first.warehouseConnectionId])]);
-          loadDescription(first.warehouseConnectionId);
-        }
+        if (first) setExpandedKeys([toKey(["warehouse", first.warehouseConnectionId])]);
       },
       (error: unknown) => {
         if (!cancelled) setWarehouses({ state: "error", message: errorMessage(error) });
@@ -384,7 +493,24 @@ export function ExplorerView(): React.JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [warehouseClient, userId, loadDescription]);
+  }, [warehouseClient, userId]);
+
+  // After the view or a warehouse's transforms change, load the open
+  // warehouses' descriptions again. Deferred to a timer, so the effect itself
+  // never sets state.
+  useEffect(() => {
+    if (warehouses.state !== "ready") return;
+    const missing = warehouses.value
+      .map((warehouse) => warehouse.warehouseConnectionId)
+      .filter((id) => expandedKeys.includes(toKey(["warehouse", id])) && descriptions[descriptionKey(id)] === undefined);
+    if (missing.length === 0) return;
+    const timer = setTimeout(() => {
+      for (const id of missing) loadDescription(id);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [warehouses, expandedKeys, descriptions, descriptionKey, loadDescription]);
 
   const swipe = useSwipeRight(() => {
     setShowSampleOnMobile(false);
@@ -408,7 +534,7 @@ export function ExplorerView(): React.JSX.Element {
    * @param id - Warehouse id.
    */
   const warehouseChildren = (id: string): TreeDataNode[] => {
-    const description = descriptions[id];
+    const description = descriptions[descriptionKey(id)];
     if (description === undefined || description.state === "loading") {
       return [
         statusNode(
@@ -448,7 +574,18 @@ export function ExplorerView(): React.JSX.Element {
       selectable: false,
       children: schema.tables.map((table) => ({
         key: toKey(["table", id, schema.name, table.name]),
-        title: <TableQualityTitle target={{ warehouseId: id, schema: schema.name, table: table.name }} name={table.name} />,
+        title:
+          view === "original" ? (
+            <OriginalTableTitle target={{ warehouseId: id, schema: schema.name, table: table.name }} name={table.name} onFixed={showVirtual} />
+          ) : (
+            <VirtualTableTitle
+              warehouseId={id}
+              schema={schema.name}
+              name={table.name}
+              virtualOf={table.virtualOf ?? null}
+              isOriginal={table.origin === "original"}
+            />
+          ),
         icon: table.kind === "view" ? <EyeOutlined /> : <TableOutlined />,
         isLeaf: true,
       })),
@@ -460,10 +597,14 @@ export function ExplorerView(): React.JSX.Element {
       ? warehouses.value.map((warehouse) => ({
           key: toKey(["warehouse", warehouse.warehouseConnectionId]),
           title: (
-            <Space size={4}>
-              {warehouse.name}
-              <Tag>{warehouse.environment}</Tag>
-            </Space>
+            // Name on the left; in the virtual view, Export and Reset on the right edge of the row.
+            <Flex justify="space-between" align="center" gap="small" wrap>
+              <Space size={4}>
+                {warehouse.name}
+                <Tag>{warehouse.environment}</Tag>
+              </Space>
+              {view === "virtual" && <WarehouseTransformActions warehouseId={warehouse.warehouseConnectionId} />}
+            </Flex>
           ),
           icon: <CloudServerOutlined />,
           selectable: false,
@@ -471,34 +612,41 @@ export function ExplorerView(): React.JSX.Element {
         }))
       : [];
 
-  const selectedDescription = selection ? descriptions[selection.warehouseId] : undefined;
+  const selectedDescription = selection ? descriptions[descriptionKey(selection.warehouseId)] : undefined;
   const selectedTable =
-    selection && selectedDescription?.state === "ready"
-      ? selectedDescription.value.schemas
-          .find((schema) => schema.name === selection.schema)
-          ?.tables.find((table) => table.name === selection.table)
-      : undefined;
+    selection && selectedDescription?.state === "ready" ? resolveTable(selectedDescription.value, selection) : undefined;
+  // The selection as shown in this view (e.g. messy → messy_virtual).
+  const shownSelection = selection && selectedTable ? { ...selection, table: selectedTable.name } : null;
 
   const treePanel = (
     <Card
       size="small"
-      title="Warehouses"
-      style={{ height: "100%", display: "flex", flexDirection: "column" }}
+      title={
+        <Space size={4}>
+          Warehouses
+          <VirtualTag view={view} />
+        </Space>
+      }
+      extra={<ViewToggle view={view} onChange={setView} virtualAvailable={virtualAvailable} />}
+      style={{ height: "100%", display: "flex", flexDirection: "column", ...panelStyle }}
       styles={{ body: { flex: 1, minHeight: 0, overflow: "auto" } }}
     >
       <Tree.DirectoryTree
         expandAction="click"
         blockNode
+        // Titles fill the row (less the node icon), so a title can push
+        // content to the right edge (the warehouse's Export and Reset).
+        styles={{ itemTitle: { display: "inline-block", width: `calc(100% - ${String(token.controlHeightSM)}px)` } }}
         treeData={treeData}
         expandedKeys={expandedKeys}
         selectedKeys={
-          selection ? [toKey(["table", selection.warehouseId, selection.schema, selection.table])] : []
+          shownSelection ? [toKey(["table", shownSelection.warehouseId, shownSelection.schema, shownSelection.table])] : []
         }
         onExpand={(keys, info) => {
           setExpandedKeys(keys.map(String));
           const key = parseKey(String(info.node.key));
           // Load a warehouse's description the first time it's opened.
-          if (info.expanded && key[0] === "warehouse" && descriptions[key[1]] === undefined) {
+          if (info.expanded && key[0] === "warehouse" && descriptions[descriptionKey(key[1])] === undefined) {
             loadDescription(key[1]);
           }
         }}
@@ -507,19 +655,29 @@ export function ExplorerView(): React.JSX.Element {
           if (raw === undefined) return;
           const key = parseKey(String(raw));
           if (key[0] !== "table") return;
-          setSelection({ warehouseId: key[1], schema: key[2], table: key[3] });
+          const description = descriptions[descriptionKey(key[1])];
+          const table =
+            description?.state === "ready"
+              ? description.value.schemas.find((schema) => schema.name === key[2])?.tables.find((t) => t.name === key[3])
+              : undefined;
+          setSelection({ warehouseId: key[1], schema: key[2], table: key[3], baseTable: table?.virtualOf ?? key[3] });
           setShowSampleOnMobile(true);
         }}
       />
     </Card>
   );
 
-  const samplePanel =
-    selection && selectedTable ? (
+  // The warehouse whose fix covers the preview: the selection's, else the first one.
+  const previewWarehouseId =
+    shownSelection?.warehouseId ?? (warehouses.state === "ready" ? (warehouses.value[0]?.warehouseConnectionId ?? null) : null);
+  const samplePanelContent =
+    shownSelection && selectedTable ? (
       <SampleViewer
-        key={toKey(["table", selection.warehouseId, selection.schema, selection.table])}
-        selection={selection}
+        key={`${view}:${String(transforms.revision(shownSelection.warehouseId))}:${toKey(["table", shownSelection.warehouseId, shownSelection.schema, shownSelection.table])}`}
+        selection={shownSelection}
         table={selectedTable}
+        view={view}
+        onFixed={showVirtual}
         {...(isMobile
           ? {
               onBack: () => {
@@ -529,14 +687,15 @@ export function ExplorerView(): React.JSX.Element {
           : {})}
       />
     ) : (
-      <Card size="small" style={{ height: "100%" }}>
+      <Card size="small" style={{ height: "100%", ...panelStyle }}>
         <Empty description="Select a table to see a data sample." />
       </Card>
     );
+  const samplePanel = <FixingPreview warehouseId={previewWarehouseId}>{samplePanelContent}</FixingPreview>;
 
   // Mobile shows one panel: the sample viewer once a table is picked, else the tree.
   const mobilePanel =
-    showSampleOnMobile && selection && selectedTable ? (
+    showSampleOnMobile && shownSelection && selectedTable ? (
       <div data-testid="explorer-sample-pane" {...swipe} style={{ height: "100%" }}>
         {samplePanel}
       </div>
@@ -550,6 +709,13 @@ export function ExplorerView(): React.JSX.Element {
       {warehouses.state === "error" && <Alert type="error" showIcon title={warehouses.message} />}
       {warehouses.state === "ready" && warehouses.value.length === 0 && (
         <Empty description="No warehouses: add one in Connections" />
+      )}
+      {warehouses.state === "ready" && warehouses.value.length > 0 && (
+        <Flex vertical gap="small">
+          {warehouses.value.map((warehouse) => (
+            <DraftBanner key={warehouse.warehouseConnectionId} warehouseId={warehouse.warehouseConnectionId} warehouseName={warehouse.name} />
+          ))}
+        </Flex>
       )}
       {warehouses.state === "ready" && warehouses.value.length > 0 && (
         <div style={{ flex: 1, minHeight: 0 }}>

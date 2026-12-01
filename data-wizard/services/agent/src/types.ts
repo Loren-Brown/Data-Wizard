@@ -59,9 +59,13 @@ export type ChatMessage =
   | { role: "tool"; callId: string; name: string; arguments: string; output: string };
 
 /** Agent personas a session can use. */
-export const PERSONAS = ["gandolf", "inspector"] as const;
+export const PERSONAS = ["gandolf", "inspector", "transformer"] as const;
 
-/** `gandolf`: the snarky chat wizard (default). `inspector`: neutral, JSON-only, for other services. */
+/**
+ * `gandolf`: the snarky chat wizard (default). `inspector`: neutral, JSON-only,
+ * checks data for the data quality service. `transformer`: neutral, JSON-only,
+ * writes SELECT transforms for the transform service.
+ */
 export type Persona = (typeof PERSONAS)[number];
 
 /**

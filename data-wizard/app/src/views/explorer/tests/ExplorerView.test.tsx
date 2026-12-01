@@ -64,7 +64,7 @@ describe("ExplorerView: tree", () => {
     expect(within(tree).getByText("movies")).toBeTruthy();
     expect(within(tree).getByText("ratings")).toBeTruthy();
     expect(describeSpy).toHaveBeenCalledTimes(1);
-    expect(describeSpy).toHaveBeenCalledWith(DEMO_WAREHOUSE.warehouseConnectionId);
+    expect(describeSpy).toHaveBeenCalledWith(DEMO_WAREHOUSE.warehouseConnectionId, "original");
   });
 
   test("21. expanding another warehouse loads its description once", async () => {
@@ -83,7 +83,7 @@ describe("ExplorerView: tree", () => {
 
     await user.click(within(await findNode(tree, "Staging")).getByText("Staging"));
     expect(await within(tree).findByText("staging_only")).toBeTruthy();
-    expect(describeSpy).toHaveBeenLastCalledWith(STAGING.warehouseConnectionId);
+    expect(describeSpy).toHaveBeenLastCalledWith(STAGING.warehouseConnectionId, "original");
 
     // Collapse and expand again: no second request.
     await user.click(within(await findNode(tree, "Staging")).getByText("Staging"));
@@ -175,6 +175,7 @@ describe("ExplorerView: sample panel", () => {
       schema: "movie",
       table: "movies",
       sampleLimit: 25,
+      view: "original",
     });
     expect(screen.queryByRole("button", { name: "View data" })).toBeNull();
   });

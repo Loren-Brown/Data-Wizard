@@ -72,6 +72,12 @@ describe("createHttpWarehouseClient", () => {
     expect(sent[0]?.url).toBe(`${BASE}/warehouse/description/${CONNECTION_ID}`);
   });
 
+  test("describeWarehouse with view=virtual adds ?view=virtual (transform service plan)", async () => {
+    const { client, sent } = clientReturning(200, { warehouseConnectionId: CONNECTION_ID, name: "Demo", environment: "demo", schemas: [] });
+    await client.describeWarehouse(CONNECTION_ID, "virtual");
+    expect(sent[0]?.url).toBe(`${BASE}/warehouse/description/${CONNECTION_ID}?view=virtual`);
+  });
+
   test("19. sampleData POSTs the request as JSON to /warehouse/data", async () => {
     const request = { warehouseConnectionId: CONNECTION_ID, schema: "movie", table: "movies", sampleLimit: 5 };
     const sample = { ...request, columns: ["movie_id"], rows: [{ movie_id: 1 }] };

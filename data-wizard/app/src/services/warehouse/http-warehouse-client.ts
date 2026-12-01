@@ -118,8 +118,9 @@ export function createHttpWarehouseClient(baseUrl: string, fetchImpl: FetchLike 
       return (body as { warehouses: Warehouse[] }).warehouses;
     },
 
-    async describeWarehouse(warehouseConnectionId) {
-      const path = `/warehouse/description/${encodeURIComponent(warehouseConnectionId)}`;
+    async describeWarehouse(warehouseConnectionId, view = "original") {
+      const query = view === "virtual" ? "?view=virtual" : "";
+      const path = `/warehouse/description/${encodeURIComponent(warehouseConnectionId)}${query}`;
       return expectOk(await send("GET", path)) as WarehouseDescription;
     },
 

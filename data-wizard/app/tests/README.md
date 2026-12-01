@@ -21,7 +21,7 @@ bun run check            # typecheck + lint + tests
 
 | Helper | Use |
 |---|---|
-| `renderApp({ route, signedInAs, client, warehouseClient, agentClient, dataQualityClient })` | Renders the full route table in a memory router with all providers. Returns the router (for checking the current path) and the mock clients. |
+| `renderApp({ route, signedInAs, client, warehouseClient, agentClient, dataQualityClient, transformClient, download })` | Renders the full route table in a memory router with all providers. The default mock warehouse serves the default mock transform client's virtual tables, and `download` receives exported files instead of a browser download. Returns the router (for checking the current path) and the mock clients. |
 | `renderWithProviders(element, options)` | Renders one element inside the providers and a router. |
 | `setViewportWidth(width)`, `MOBILE_WIDTH` | Resizes the viewport. Ant Design's breakpoint hook reacts to it, so no mocking is needed. |
 | `ANALYST`, `ENGINEER` | Mock seed users with dev mode off and on |
@@ -54,6 +54,10 @@ The helpers render with `motion={false}` because happy-dom never fires animation
 | `src/services/data-quality/tests/http-data-quality-client.test.ts` | Data quality plan 31 (client paths, errors, health) |
 | `src/services/data-quality/tests/mock-data-quality-client.test.ts` | Mock data quality results |
 | `src/views/explorer/tests/ExplorerQuality.test.tsx` | Data quality plan 3 and 25–30 (stored results, right-click Evaluate, spinners, colours, hover, errors, switching tables) |
+| `src/views/explorer/tests/ExplorerTransform.test.tsx` | Transform service plan: the Original / Virtual toggle and its styling, Fix, the draft banner, Approve and Rollback, Reset, Export, dots hidden in Virtual, no SQL shown |
+| `src/state/tests/TransformContext.test.tsx` | Transform state: fix, approve, rollback, revisions, failure toasts, export downloads |
+| `src/services/transform/tests/http-transform-client.test.ts` | Transform client paths, errors, export file, health |
+| `src/services/transform/tests/mock-transform-client.test.ts` | Mock transform rules and virtual tables |
 | `src/services/warehouse/tests/http-warehouse-client.test.ts` | Warehouse plan 19 |
 | `src/services/warehouse/tests/mock-warehouse-client.test.ts` | Mock warehouse fixtures and 404s |
 | `src/views/explorer/tests/ExplorerView.test.tsx` | Warehouse plan 21–24, stale replies |

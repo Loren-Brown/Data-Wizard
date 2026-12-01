@@ -1,0 +1,19 @@
+{
+  "summary": "Status values now use one spelling per state, and each employee's skills moved to their own table.",
+  "tables": [
+    {
+      "schema": "employee",
+      "name": "messy",
+      "mode": "replace",
+      "sql": "SELECT t.employee_id, {{ title_case('t.status') }} AS status, {{ normalize_email('t.email') }} AS email FROM {{ source('employee', 'messy') }} AS t",
+      "primaryKey": ["employee_id"]
+    },
+    {
+      "schema": "employee",
+      "name": "employee_skills",
+      "mode": "new",
+      "sql": "SELECT t.employee_id, skill FROM {{ source('employee', 'messy') }} AS t CROSS JOIN LATERAL unnest({{ split_list('t.skills', ',') }}) AS skill",
+      "primaryKey": []
+    }
+  ]
+}

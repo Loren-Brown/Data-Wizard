@@ -1,4 +1,5 @@
 /** Shared handler types. */
+import type { TransformClient } from "../clients/transform-client.ts";
 import type { UsersClient } from "../clients/users-client.ts";
 import type { WarehouseGateway } from "../gateway/warehouse-gateway.ts";
 
@@ -9,6 +10,8 @@ export interface HandlerContext {
   request: Request;
   users: UsersClient;
   warehouses: WarehouseGateway;
+  /** Virtual tables, for `view=virtual` requests. */
+  transforms: TransformClient;
 }
 
 /** What a handler returns; the router adds headers and serializes it. */

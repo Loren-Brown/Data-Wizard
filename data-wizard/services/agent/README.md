@@ -27,7 +27,7 @@ The full contract is in [openapi.yaml](openapi.yaml) (OpenAPI 3.1.0). A unit tes
 | Method | Path | Success |
 |---|---|---|
 | GET | `/agent/health` | `200 {status, usersService, warehouseService}`, or `503` when either is unreachable. Never calls the model API. |
-| POST | `/agent/session` | `201 {sessionId, warehouseConnectionId, persona, model, createdAt}` for body `{warehouseConnectionId, persona?, outputSchema?}` (`outputSchema`: Inspector only, see below) |
+| POST | `/agent/session` | `201 {sessionId, warehouseConnectionId, persona, model, createdAt}` for body `{warehouseConnectionId, persona?, outputSchema?}` (`outputSchema`: Inspector and transformer only, see below) |
 | GET | `/agent/session/{sessionId}/socket` | `101` WebSocket upgrade (chat protocol below) |
 | GET | `/agent/session/{sessionId}/messages` | `200 {messages: ChatMessage[]}`, to redraw the chat |
 | DELETE | `/agent/session/{sessionId}` | `204`. Stops any run, closes the socket (4001), closes the session's MCP client. |
@@ -72,6 +72,7 @@ Rules:
   - it runs the given queries together, adds at most one more query when needed, then answers;
   - **parallel tool calls** are on (`modelSettings.parallelToolCalls`), so the given queries go out in one model turn;
   - **structured output:** a session created with `outputSchema: {name, schema}` sets the Inspector's `outputType` to a strict `json_schema`. The model provider (OpenRouter) enforces the reply's shape, and `done.finalOutput` is that reply as JSON text. `outputSchema` is refused (`400`) for Gandolf, when it isn't `{name, schema}` with a valid name and an object schema, or when it is over 32,000 characters.
+- **`transformer`**: neutral and JSON-only, for the transform service. It writes read-only `SELECT` templates that fix data quality issues and tests them with `getData`. It has the same MCP tools, parallel tool calls, `outputSchema` support (as for the Inspector), and its own limit, `AGENT_TRANSFORMER_MAX_TURNS` (default 10). Its instructions are in `src/agent/transformer.ts`.
 
 ### Sessions
 - Sessions live in memory (`src/session-store.ts`). Each holds the connection, the SDK's `MemorySession` history, the MCP client, a cached warehouse description, the active run, and the socket. **No secret is kept.**
@@ -125,6 +126,7 @@ The root `./setup.sh` sets it up, and the root `./start.sh` starts it after the 
 | `UPSTREAM_TIMEOUT_MS` | `5000` | Timeout for upstream calls and warehouse connections |
 | `AGENT_MAX_TURNS` | `10` | Most model turns per message for Gandolf (`max_turns_exceeded` beyond) |
 | `AGENT_INSPECTOR_MAX_TURNS` | `8` | Most model turns per message for Inspector sessions |
+| `AGENT_TRANSFORMER_MAX_TURNS` | `10` | Most model turns per message for transformer sessions |
 | `AGENT_SESSION_TTL_MINUTES` | `60` | Idle minutes before a session is removed |
 | `AGENT_QUERY_ROW_LIMIT` / `AGENT_QUERY_TIMEOUT_MS` | `200` / `10000` | `getData` row cap and statement timeout |
 | `AGENT_TOOL_OUTPUT_MAX_CHARS` | `20000` | Most characters of tool output sent to the model |
@@ -158,7 +160,7 @@ bun test                   # both
 
 | Suite | Needs | Covers |
 |---|---|---|
-| `tests/unit/` | Nothing | Config, HTTP, validation, clients, tools, session store, MCP server (the SDK's MCP client over a local server: tools, token, isolation between sessions), chat protocol, event and history mapping, and OpenAPI. Also **full runs over real HTTP and WebSocket** (`tests/helpers/harness.ts`: the app on a random port with fake upstreams and the SDK's `ScriptedModel`): streaming, tool calls through MCP, cancel, socket replacement, bad frames, history across turns, per-run key reads, error mapping, and the key never leaking. Personas (`persona.test.ts`): Inspector instructions and turn limit, parallel tool calls, `outputSchema` as a strict `json_schema` output type and its `400` cases, and `done.usage`. |
+| `tests/unit/` | Nothing | Config, HTTP, validation, clients, tools, session store, MCP server (the SDK's MCP client over a local server: tools, token, isolation between sessions), chat protocol, event and history mapping, and OpenAPI. Also **full runs over real HTTP and WebSocket** (`tests/helpers/harness.ts`: the app on a random port with fake upstreams and the SDK's `ScriptedModel`): streaming, tool calls through MCP, cancel, socket replacement, bad frames, history across turns, per-run key reads, error mapping, and the key never leaking. Personas (`persona.test.ts`): Inspector and transformer instructions and turn limits, parallel tool calls, `outputSchema` as a strict `json_schema` output type and its `400` cases, and `done.usage`. |
 | `tests/integration/` | Postgres container | `getData` safety against `demo-warehouse` (writes, multiple statements, data-modifying CTEs, `SET`, DDL, injection through the wrapper, timeouts, row caps; row counts checked before and after), plus one end-to-end run where a scripted tool call reads the real warehouse |
 | `tests/integration/live-model-smoke.test.ts` | `TEST_MODEL_API_KEY` | One real model reply through OpenRouter. Skipped when the key is blank. |
 

@@ -8,7 +8,7 @@ What works today:
 - User settings: dark mode, dev mode, Connections (warehouse connections, through the users service), Open AI Key form (model and key, saved encrypted by the users service), Sign out
 - Landing page, a Warehouse Explorer (pick a warehouse, browse schemas and tables, see columns, view sample rows), and a dev-mode-only Status page showing each service's health (polled every 5 seconds)
 
-User data comes from the [users service](../services/users/README.md) and the `data-wizard` database. Warehouse data comes from the [warehouse service](../services/warehouse/README.md). The [agent service](../services/agent/README.md) is connected for its health check only (shown on the Status page); chat comes later. Data quality checks (right-click → Evaluate in the Explorer) go through the [data quality service](../services/dataQuality/README.md). None of the services is secure (POC); run them locally only. Set `PUBLIC_USE_MOCK_SERVICES=true` to use in-memory mocks instead, with no database or service needed.
+User data comes from the [users service](../services/users/README.md) and the `data-wizard` database. Warehouse data comes from the [warehouse service](../services/warehouse/README.md). The [agent service](../services/agent/README.md) is connected for its health check only (shown on the Status page); chat comes later. Data quality checks (right-click → Evaluate in the Explorer) go through the [data quality service](../services/dataQuality/README.md), and fixes (right-click → Fix, the Original / Virtual toggle, Approve, Rollback, Reset, Export) through the [transform service](../services/transform/README.md). None of the services is secure (POC); run them locally only. Set `PUBLIC_USE_MOCK_SERVICES=true` to use in-memory mocks instead, with no database or service needed.
 
 ## Quick start
 
@@ -51,6 +51,7 @@ The code has no fallback values. If a variable is missing or invalid, the dev se
 | `PUBLIC_WAREHOUSE_SERVICE_URL` | `http://localhost:4002` | browser | Warehouse service base URL |
 | `PUBLIC_AGENT_SERVICE_URL` | `http://localhost:4003` | browser | Agent service base URL |
 | `PUBLIC_DATA_QUALITY_SERVICE_URL` | `http://localhost:4004` | browser | Data quality service base URL |
+| `PUBLIC_TRANSFORM_SERVICE_URL` | `http://localhost:4005` | browser | Transform service base URL |
 
 Only `PUBLIC_*` variables reach the browser bundle (see `bunfig.toml` and the `build` script). [src/config.ts](src/config.ts) reads them and checks that each is set and valid.
 
@@ -84,12 +85,13 @@ flowchart TD
 | `src/layout/` | App shell | [layout](src/layout/README.md) |
 | `src/components/` | Custom components | [settings menu](src/components/user-settings-menu/README.md), [Open AI key form](src/components/open-ai-key-modal/README.md), [Connections](src/components/connections-modal/README.md) |
 | `src/views/` | One folder per page | [views](src/views/README.md) |
-| `src/state/` | Session context, storage, errors | |
+| `src/state/` | Session context and storage, the data quality cache, and the transform state | |
 | `src/theme/` | Ant Design theme selection | |
 | `src/services/user/` | Users service integration | [users service client](src/services/user/README.md) |
 | `src/services/warehouse/` | Warehouse service integration | [warehouse service client](src/services/warehouse/README.md) |
 | `src/services/agent/` | Agent service integration (health only) | [agent service client](src/services/agent/README.md) |
 | `src/services/data-quality/` | Data quality service integration | [data quality client](src/services/data-quality/README.md) |
+| `src/services/transform/` | Transform service integration | [transform client](src/services/transform/README.md) |
 | `src/services/health/` | Health polling for the Status page | [service health](src/services/health/README.md) |
 | `tests/helpers/` | Shared test setup and helpers (test files live next to the code in `src/**/tests/`) | [tests](tests/README.md) |
 

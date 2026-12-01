@@ -22,6 +22,12 @@ import type { AgentClient } from "../../src/services/agent/types.ts";
 import { createMockDataQualityClient } from "../../src/services/data-quality/mock-data-quality-client.ts";
 import type { DataQualityClient } from "../../src/services/data-quality/types.ts";
 import type { WarehouseClient } from "../../src/services/warehouse/types.ts";
+import {
+  createMockTransformClient,
+  isMockTransformClient,
+  type MockTransformClient,
+} from "../../src/services/transform/mock-transform-client.ts";
+import type { ExportFile, TransformClient } from "../../src/services/transform/types.ts";
 
 /** Seed user with dev mode off. */
 export const ANALYST: SeedUser = ANALYST_SEED;
@@ -44,6 +50,13 @@ export interface RenderOptions {
   agentClient?: AgentClient;
   /** Data quality client to inject. Defaults to a fresh mock client. */
   dataQualityClient?: DataQualityClient;
+  /**
+   * Transform client to inject. Defaults to a fresh mock client, whose virtual
+   * tables the default mock warehouse client serves.
+   */
+  transformClient?: TransformClient | MockTransformClient;
+  /** Receives exported files instead of a browser download. */
+  download?: (file: ExportFile) => void;
 }
 
 /** Result of a render helper, including the router for location checks. */
@@ -53,6 +66,7 @@ export interface AppRenderResult extends RenderResult {
   warehouseClient: WarehouseClient;
   agentClient: AgentClient;
   dataQualityClient: DataQualityClient;
+  transformClient: TransformClient;
 }
 
 /**
@@ -86,7 +100,10 @@ export function renderWithProviders(
  */
 function renderRoutes(routeTable: RouteObject[], options: RenderOptions): AppRenderResult {
   const client = options.client ?? createMockUserClient();
-  const warehouseClient = options.warehouseClient ?? createMockWarehouseClient();
+  const transformClient = options.transformClient ?? createMockTransformClient();
+  const warehouseClient =
+    options.warehouseClient ??
+    createMockWarehouseClient(undefined, isMockTransformClient(transformClient) ? transformClient.virtualTablesFor : undefined);
   const agentClient = options.agentClient ?? createMockAgentClient();
   const dataQualityClient = options.dataQualityClient ?? createMockDataQualityClient();
   if (options.signedInAs) {
@@ -101,12 +118,14 @@ function renderRoutes(routeTable: RouteObject[], options: RenderOptions): AppRen
       warehouseClient={warehouseClient}
       agentClient={agentClient}
       dataQualityClient={dataQualityClient}
+      transformClient={transformClient}
       motion={false}
+      {...(options.download ? { download: options.download } : {})}
     >
       <RouterProvider router={router} />
     </AppProviders>,
   );
-  return { ...result, router, client, warehouseClient, agentClient, dataQualityClient };
+  return { ...result, router, client, warehouseClient, agentClient, dataQualityClient, transformClient };
 }
 
 /**

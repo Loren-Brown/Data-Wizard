@@ -12,7 +12,7 @@
 import { SQL, type TransactionSQL } from "bun";
 import type { WarehouseLimits } from "../config.ts";
 import { HttpError } from "../http.ts";
-import type { Column, SampleRows, Schema } from "../types.ts";
+import type { CheckQuery, CheckResult, Column, SampleRows, Schema } from "../types.ts";
 import type { TableRef, WarehouseGateway } from "./warehouse-gateway.ts";
 
 /** Connections per warehouse address. */
@@ -171,6 +171,75 @@ function groupDescription(rows: DescribeRow[]): Schema[] {
 }
 
 /**
+ * Wraps a caller's query as a subquery with a bound row limit. Only a single
+ * SELECT / VALUES / TABLE fits in a subquery, and the bound parameter makes
+ * Bun.sql use the extended protocol, which refuses multi-statement text.
+ * @param sql - The query.
+ */
+export function wrapQuery(sql: string): string {
+  return `SELECT * FROM (\n${sql}\n) AS q LIMIT $1`;
+}
+
+/**
+ * A probe that always returns exactly one row, whose keys are the query's
+ * column names (all null when the query has no rows).
+ * @param sql - The query.
+ */
+function probeQuery(sql: string): string {
+  return `SELECT x.* FROM (SELECT 1) AS one LEFT JOIN LATERAL (\n${sql}\n) AS x ON true LIMIT $1`;
+}
+
+/**
+ * Reads the message of a Postgres error about the query itself (syntax,
+ * unknown column, bad cast…), or `null` for anything else.
+ * @param error - Anything thrown by Bun.sql.
+ */
+function queryErrorMessage(error: unknown): string | null {
+  if (!(error instanceof Error) || toWarehouseError(error) !== null) return null;
+  return typeof (error as { errno?: unknown }).errno === "string" ? error.message : null;
+}
+
+/** Counts checks, so each prepared statement gets a name no other check uses. */
+let checkCounter = 0;
+
+/**
+ * Checks one query inside an open read-only transaction. The caller wraps it
+ * in a savepoint.
+ * @param tx - Transaction.
+ * @param query - Named query.
+ * @param trialRows - Rows read on trial.
+ */
+async function checkOne(tx: TransactionSQL, query: CheckQuery, trialRows: number): Promise<CheckResult> {
+  // 1. Probe first: one row whose keys are the column names. Being a bound,
+  //    wrapped query, it also proves the text is a single SELECT before PREPARE.
+  const probe = (await tx.unsafe(probeQuery(query.sql), [1])) as Record<string, unknown>[];
+  const names = Object.keys(probe[0] ?? {});
+
+  // 2. Column types without reading data. Prepared statements belong to the
+  //    session, not the transaction, so this one is always deallocated.
+  checkCounter += 1;
+  const statement = `dw_check_${String(process.pid)}_${String(checkCounter)}`;
+  await tx.unsafe(`PREPARE ${statement} AS ${query.sql}`);
+  let types: string[];
+  try {
+    const rows = (await tx.unsafe(
+      "SELECT result_types::text[] AS types FROM pg_prepared_statements WHERE name = $1",
+      [statement],
+    )) as { types: string[] }[];
+    types = rows[0]?.types ?? [];
+  } finally {
+    await tx.unsafe(`DEALLOCATE ${statement}`);
+  }
+  if (types.length !== names.length) {
+    return { name: query.name, ok: false, error: "Two or more output columns have the same name; give every column a unique alias." };
+  }
+
+  // 3. A trial read catches errors that only happen on data (e.g. a bad cast).
+  await tx.unsafe(wrapQuery(query.sql), [trialRows]);
+  return { name: query.name, ok: true, columns: names.map((name, index) => ({ name, type: types[index] ?? "unknown" })) };
+}
+
+/**
  * Creates the Bun.sql gateway. Clients are created per address on first use
  * and reused; `close()` closes them all.
  * @param limits - Connect and statement timeouts.
@@ -232,6 +301,36 @@ export function createSqlWarehouseGateway(limits: WarehouseLimits): WarehouseGat
         const from = `${quoteIdentifier(first.schema_name)}.${quoteIdentifier(first.table_name)}`;
         const rows = (await tx.unsafe(`SELECT ${select} FROM ${from} LIMIT $1`, [limit])) as Record<string, unknown>[];
         return { columns, rows: [...rows] };
+      });
+    },
+
+    async query(address, sql, limit) {
+      try {
+        return await withWarehouse(address, async (tx) => [...((await tx.unsafe(wrapQuery(sql), [limit])) as Record<string, unknown>[])]);
+      } catch (error) {
+        const message = queryErrorMessage(error);
+        if (message !== null) throw new HttpError(422, "virtual_query_failed", `The virtual table's query failed: ${message}`);
+        throw error;
+      }
+    },
+
+    check(address, queries, trialRows) {
+      return withWarehouse(address, async (tx) => {
+        const results: CheckResult[] = [];
+        for (const query of queries) {
+          await tx.unsafe("SAVEPOINT dw_check");
+          try {
+            results.push(await checkOne(tx, query, trialRows));
+            await tx.unsafe("RELEASE SAVEPOINT dw_check");
+          } catch (error) {
+            // Undo the failed query so the transaction can go on with the next one.
+            await tx.unsafe("ROLLBACK TO SAVEPOINT dw_check");
+            const message = queryErrorMessage(error);
+            if (message === null) throw error;
+            results.push({ name: query.name, ok: false, error: message });
+          }
+        }
+        return results;
       });
     },
 

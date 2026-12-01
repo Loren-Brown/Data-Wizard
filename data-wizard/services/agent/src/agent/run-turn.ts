@@ -11,6 +11,7 @@ import type { AgentSession } from "../session-store.ts";
 import type { UsersClient } from "../users-client.ts";
 import { createGandolf } from "./gandolf.ts";
 import { createInspector } from "./inspector.ts";
+import { createTransformer } from "./transformer.ts";
 import type { ModelProviderFactory } from "./model-provider.ts";
 
 /** What a turn needs besides the session. */
@@ -21,6 +22,8 @@ export interface TurnDeps {
   maxTurns: number;
   /** Most model turns per message for the Inspector (checks need more tool calls). */
   inspectorMaxTurns: number;
+  /** Most model turns per message for the transformer (writing and testing SQL). */
+  transformerMaxTurns: number;
   /** Logs unexpected errors (never with the key). */
   logError: (error: unknown) => void;
 }
@@ -90,12 +93,23 @@ export async function runTurn(
 
     // Tracing is off: traces would go to OpenAI, with user data, and fail with an OpenRouter key.
     const runner = new Runner({ modelProvider: deps.modelProviderFor(secret.apiKey), tracingDisabled: true });
-    const inspector = session.persona === "inspector";
-    const agent = inspector ? createInspector(session.mcp, secret.model, session.outputSchema) : createGandolf(session.mcp, secret.model);
+    // Each persona has its own agent and turn limit.
+    let agent;
+    let maxTurns: number;
+    if (session.persona === "inspector") {
+      agent = createInspector(session.mcp, secret.model, session.outputSchema);
+      maxTurns = deps.inspectorMaxTurns;
+    } else if (session.persona === "transformer") {
+      agent = createTransformer(session.mcp, secret.model, session.outputSchema);
+      maxTurns = deps.transformerMaxTurns;
+    } else {
+      agent = createGandolf(session.mcp, secret.model);
+      maxTurns = deps.maxTurns;
+    }
     const result = await runner.run(agent, text, {
       stream: true,
       session: session.history,
-      maxTurns: inspector ? deps.inspectorMaxTurns : deps.maxTurns,
+      maxTurns,
       signal,
     });
     for await (const event of result) {

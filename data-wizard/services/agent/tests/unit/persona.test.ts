@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { assistantMessage, functionCall } from "@openai/agents/testing";
 import { GANDOLF_INSTRUCTIONS } from "../../src/agent/instructions.ts";
 import { INSPECTOR_INSTRUCTIONS } from "../../src/agent/inspector.ts";
+import { TRANSFORMER_INSTRUCTIONS } from "../../src/agent/transformer.ts";
 import { CONNECTION } from "../helpers/fakes.ts";
 import { call, createSession, isType, openChat, startHarness, type Harness } from "../helpers/harness.ts";
 
 let harness: Harness;
 
 beforeEach(() => {
-  harness = startHarness({ maxTurns: 1, inspectorMaxTurns: 4 });
+  harness = startHarness({ maxTurns: 1, inspectorMaxTurns: 4, transformerMaxTurns: 3 });
 });
 
 afterEach(async () => {
@@ -140,5 +141,45 @@ describe("Inspector speed-ups (speed-up plan)", () => {
     const result = await call(harness, "POST", "/agent/session", { warehouseConnectionId: CONNECTION.id, ...extra });
     expect(result.status).toBe(400);
     expect((result.body as { error: { field?: string } }).error.field).toBe("outputSchema");
+  });
+});
+
+describe("the transformer persona (transform service plan)", () => {
+  test("runs with the transformer instructions, parallel tool calls, and an outputSchema", async () => {
+    const created = await call(harness, "POST", "/agent/session", {
+      warehouseConnectionId: CONNECTION.id,
+      persona: "transformer",
+      outputSchema: OUTPUT_SCHEMA,
+    });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ persona: "transformer" });
+
+    harness.model.enqueue([assistantMessage('{"ok":true}')]);
+    const chat = await openChat(harness, (created.body as { sessionId: string }).sessionId);
+    chat.send({ type: "message", text: "fix employee.messy" });
+    expect(JSON.parse(((await chat.waitFor(isType("done"))) as { finalOutput: string }).finalOutput)).toEqual({ ok: true });
+    const request = harness.model.lastCall?.request;
+    expect(request?.systemInstructions).toBe(TRANSFORMER_INSTRUCTIONS);
+    expect(request?.modelSettings.parallelToolCalls).toBe(true);
+    const outputType: unknown = request?.outputType;
+    expect(outputType).toMatchObject({ type: "json_schema", name: OUTPUT_SCHEMA.name, strict: true });
+  });
+
+  test("gets its own turn limit", async () => {
+    // transformerMaxTurns is 3 in this harness: two tool calls and an answer fit, a fourth turn doesn't.
+    harness.model.enqueue(
+      [functionCall("getData", { sql: "SELECT 1" }, { callId: "t1" })],
+      [functionCall("getData", { sql: "SELECT 2" }, { callId: "t2" })],
+      [assistantMessage("{}")],
+    );
+    const chat = await openChat(harness, await createSession(harness, CONNECTION.id, "transformer"));
+    chat.send({ type: "message", text: "fix" });
+    expect(await chat.waitFor(isType("done"))).toMatchObject({ finalOutput: "{}" });
+  });
+
+  test("its instructions describe writing SELECT templates and testing them", () => {
+    expect(TRANSFORMER_INSTRUCTIONS).toContain("SELECT");
+    expect(TRANSFORMER_INSTRUCTIONS).toContain("getData");
+    expect(TRANSFORMER_INSTRUCTIONS).toContain("JSON");
   });
 });

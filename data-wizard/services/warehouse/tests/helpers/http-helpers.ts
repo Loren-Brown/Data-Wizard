@@ -5,7 +5,9 @@
 import { createApp, type App } from "../../src/app.ts";
 import {
   createFakeGateway,
+  createFakeTransformClient,
   createFakeUsersClient,
+  type FakeTransformClient,
   type FakeUsersClient,
   type FakeWarehouseGateway,
 } from "./fakes.ts";
@@ -26,6 +28,7 @@ export interface TestApp {
   app: App;
   users: FakeUsersClient;
   warehouses: FakeWarehouseGateway;
+  transforms: FakeTransformClient;
   /** Unexpected errors the app logged. */
   logged: unknown[];
   /**
@@ -37,14 +40,16 @@ export interface TestApp {
   call: (method: string, path: string, body?: unknown) => Promise<CallResult>;
 }
 
-/** Creates an app around a fresh fake users client and gateway. */
+/** Creates an app around a fresh fake users client, gateway, and transform client. */
 export function createTestApp(): TestApp {
   const users = createFakeUsersClient();
   const warehouses = createFakeGateway();
+  const transforms = createFakeTransformClient();
   const logged: unknown[] = [];
   const app = createApp({
     users,
     warehouses,
+    transforms,
     corsOrigin: TEST_ORIGIN,
     onError: (error) => logged.push(error),
   });
@@ -52,6 +57,7 @@ export function createTestApp(): TestApp {
     app,
     users,
     warehouses,
+    transforms,
     logged,
     async call(method, path, body) {
       const headers: Record<string, string> = { Origin: TEST_ORIGIN };

@@ -7,7 +7,7 @@
 #
 # What counts as a project process (and nothing else is touched):
 #   1. A bun or node process listening on a project port (USERS_PORT,
-#      WAREHOUSE_PORT, AGENT_PORT, DATA_QUALITY_PORT, APP_PORT; read from each
+#      WAREHOUSE_PORT, AGENT_PORT, DATA_QUALITY_PORT, TRANSFORM_PORT, APP_PORT; read from each
 #      component's .env, then .env.example).
 #   2. A bun process whose working directory is inside data-wizard/ (dev
 #      servers, including `bun --hot` copies that failed to listen).
@@ -30,6 +30,7 @@ PORTS=(
   "data-wizard/services/warehouse|WAREHOUSE_PORT"
   "data-wizard/services/agent|AGENT_PORT"
   "data-wizard/services/dataQuality|DATA_QUALITY_PORT"
+  "data-wizard/services/transform|TRANSFORM_PORT"
   "data-wizard/app|APP_PORT"
 )
 

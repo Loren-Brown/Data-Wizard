@@ -51,7 +51,7 @@ flowchart LR
 | File | What it does |
 |---|---|
 | `sql/00-create-databases.sql` | Creates `data-wizard` and `demo-warehouse` |
-| `sql/10-data-wizard-schema.sql` | `users`, `app_preferences`, `warehouse_connections`, `agent_settings`, `column_data_quality`, `column_quality_evaluation` |
+| `sql/10-data-wizard-schema.sql` | `users`, `app_preferences`, `warehouse_connections`, `agent_settings`, `column_data_quality`, `column_quality_evaluation`, `transform_change_set`, `virtual_table_version` |
 | `sql/11-data-wizard-seed.sql` | Default user, preferences, and demo warehouse connection |
 | `sql/20-demo-warehouse-schemas.sql` | `employee`, `olympic`, and `movie` schemas and tables |
 | `sql/21-demo-warehouse-load.sql` | Loads the CSVs with server-side `COPY` |
@@ -77,6 +77,8 @@ flowchart LR
 | `agent_settings` | `uuid`, `user_id`, `model`, `api_key_ciphertext`, `api_key_iv`, `api_key_hint`, `updated_at` | One row per user; deleted with the user. The OpenAI key is encrypted by the users service; the ciphertext and IV are both set or both null. No seed row. |
 | `column_data_quality` | `uuid`, `user_id`, `connection_id`, `schema_name`, `table_name`, `column_name`, `issue_id`, `problem_name`, `problem_description`, `issue_weight`, `attributes`, `status`, `created_at`, `updated_at` | One row per data quality issue, written by the data quality service. `issue_weight` 0–5; `status` is `active`, `hidden`, `resolved`, or `stale`. Deleted with the user or the connection. |
 | `column_quality_evaluation` | `connection_id`, `schema_name`, `table_name`, `column_name`, `user_id`, `evaluated_at` | When each column was last checked (one row per column). Deleted with the user or the connection. |
+| `transform_change_set` | `uuid`, `user_id`, `connection_id`, `target_schema`, `target_table`, `target_column`, `issue_ids`, `summary`, `status`, `disabled`, `created_at`, `applied_at`, `rolled_back_at`, `disabled_at` | One row per fix, written only by the transform service. `status` is `draft`, `applied`, `rolled_back`, or `discarded`; timestamps must match the status (CHECKs). Reset sets `disabled`. A partial unique index allows one live draft per connection. Deleted with the user or the connection. |
+| `virtual_table_version` | `uuid`, `change_set_id`, `connection_id`, `schema_name`, `table_name`, `mode`, `version`, `sql_template`, `compiled_sql`, `columns`, `primary_key`, `created_at` | One row per virtual table in a fix. `table_name` is the base name (served as `<table>_virtual`); `mode` is `replace` or `new`; `version` counts up per table and is never reused. `columns` and `primary_key` are `jsonb` arrays. Deleted with the change set or the connection. |
 
 **Seed data:**
 - **Loren Brown** (`loren.brown@data-wizard.demo`), with fixed UUID `00000000-0000-4000-8000-000000000001`.
@@ -110,7 +112,7 @@ flowchart LR
 - connections, with and without the password
 - both databases exist
 - exact columns and types
-- the constraints and cascading deletes (including `agent_settings`: one row per user, ciphertext and IV together; the data quality tables: weight and status checks, one evaluation per column, cascades from the connection)
+- the constraints and cascading deletes (including `agent_settings`: one row per user, ciphertext and IV together; the data quality tables: weight and status checks, one evaluation per column, cascades from the connection; the transform tables: status, mode, version, and `jsonb` checks, timestamps matching the status, one live draft per connection, unique table and version keys, cascades, and the current-state query)
 - the seed data
 - every table's row count
 - null handling, preserved mess, leading zeros, and the `\r` file

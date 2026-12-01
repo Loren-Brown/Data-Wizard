@@ -17,6 +17,7 @@ describe("POST /warehouse/data", () => {
       schema: "movie",
       table: "movies",
       sampleLimit: 1,
+      view: "original",
       columns: FIXTURE_ROWS.columns,
       rows: FIXTURE_ROWS.rows.slice(0, 1),
     });

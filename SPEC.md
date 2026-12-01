@@ -84,9 +84,9 @@ ES Lint
     - [x] User Settings View
     - [x] Warehouse Explorer View
     - [x] Service Health View (Dev)
-    - [ ] Trino Confog Explorer View (Dev)
-    - [ ] Warehouse Data Quality Indicators
-    - [ ] Warehouse Transform Comparison View
+    - [ ] ~~Trino Confog Explorer View (Dev)~~
+    - [x] Warehouse Data Quality Indicators
+    - [x] Warehouse Transform Comparison View
     - [ ] Agent/Chat Window View
 - [x] Create basic React app (Bun, React Router, Ant Design)
 - [x] Implement landing page (with placeholder tabs and routing)
@@ -129,15 +129,15 @@ ES Lint
 - [x] Implmenet basic data quality checker in the warehouse explorer
 
 ### Data Transform Service ~~(Trino)~~
-- [ ] Create service SPEC.md
-- [ ] Implement basicservice API
-- [ ] Implmenet service test suite
-- [ ] Implmenet service frontend integration + test suite
-- [ ] Update 'Service Health' developer app view
-- [ ] Implmenet SQl function inspector view (Dev Only)
-- [ ] Implmenet SQl view inspector view (Dev Only)
-- [ ] Implmenet original vs transform app view (Likely toggle)
-- [ ] Implmenet config export button and service
+- [x] Create service SPEC.md
+- [x] Implement basicservice API
+- [x] Implmenet service test suite
+- [x] Implmenet service frontend integration + test suite
+- [x] Update 'Service Health' developer app view
+- [x] Implmenet SQl function inspector view (Dev Only)
+- [x] Implmenet SQl view inspector view (Dev Only)
+- [x] Implmenet original vs transform app view (Likely toggle)
+- [x] Implmenet config export button and service
 
 ### Agent Service (BYOA)
 - [x] Create agent service SPEC.md
@@ -156,8 +156,8 @@ ES Lint
 - [ ] Test local agent against MCP instead of BYOA
 
 ### Project Submission
-- [ ] Cleanup Project Files
-- [ ] Merge to Main 
+- [x] Cleanup Project Files
+- [x] Merge to Main 
 - [ ] Make sure project is runable with one script
 - [ ] Make sure project is buildable from scratch with one script (Ideally multi platform or conatinerized)
 - [ ] Record video - Add it to homepage

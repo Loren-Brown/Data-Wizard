@@ -1,7 +1,7 @@
 /**
- * Data quality pieces for the Warehouse Explorer: the right-click Evaluate
- * menu, spinners while checks run, colour dots, status tags, and the hover
- * details. They read and update the shared quality cache (QualityContext).
+ * Data quality pieces for the Warehouse Explorer: the right-click menu
+ * (Evaluate, plus Fix from transform.tsx), spinners while checks run, colour
+ * dots, status tags, and the hover details. They read and update the shared quality cache (QualityContext).
  *
  * Colours (SPEC): 0 → green, above 0 and below 5 → yellow, 5 or more → red.
  */
@@ -80,21 +80,42 @@ export function QualityDetails({ quality }: { quality: ColumnQuality }): React.J
   );
 }
 
+/** The Fix action of a right-click menu (see transform.tsx). */
+export interface FixAction {
+  onFix: () => void;
+  /** Disabled while a fix runs, a draft is pending, or the target has no issues. */
+  disabled: boolean;
+}
+
 /**
- * Wraps content in a right-click menu with a single Evaluate item.
- * @param props - Content and action.
+ * Wraps content in a right-click menu: Evaluate (when given) and Fix (when given).
+ * @param props - Content and actions.
  * @param props.children - What to right-click.
- * @param props.onEvaluate - Called when Evaluate is chosen.
+ * @param props.onEvaluate - Called when Evaluate is chosen; leaves Evaluate out when absent.
+ * @param props.fix - The Fix item; left out when absent.
  */
-export function EvaluateMenu({ children, onEvaluate }: { children: ReactNode; onEvaluate: () => void }): React.JSX.Element {
+export function ActionMenu({
+  children,
+  onEvaluate,
+  fix,
+}: {
+  children: ReactNode;
+  onEvaluate?: () => void;
+  fix?: FixAction;
+}): React.JSX.Element {
+  const items = [
+    ...(onEvaluate ? [{ key: "evaluate", label: "Evaluate" }] : []),
+    ...(fix ? [{ key: "fix", label: "Fix", disabled: fix.disabled }] : []),
+  ];
   return (
     <Dropdown
       trigger={["contextMenu"]}
       menu={{
-        items: [{ key: "evaluate", label: "Evaluate" }],
-        onClick: ({ domEvent }) => {
+        items,
+        onClick: ({ key, domEvent }) => {
           domEvent.stopPropagation();
-          onEvaluate();
+          if (key === "evaluate") onEvaluate?.();
+          if (key === "fix") fix?.onFix();
         },
       }}
     >
@@ -105,37 +126,60 @@ export function EvaluateMenu({ children, onEvaluate }: { children: ReactNode; on
 }
 
 /**
- * A table's tree title: right-click → Evaluate (every column), with a spinner while it runs.
- * @param props - Table and name.
+ * A table's tree title: right-click → Evaluate (every column) or Fix, with a spinner while a check runs.
+ * @param props - Table, name, and the Fix action.
  * @param props.target - The table.
  * @param props.name - Text to show.
+ * @param props.fix - The Fix item of the menu, if any.
+ * @param props.extra - Shown after the name (e.g. a fix spinner).
  */
-export function TableQualityTitle({ target, name }: { target: QualityTarget; name: string }): React.JSX.Element {
+export function TableQualityTitle({
+  target,
+  name,
+  fix,
+  extra,
+}: {
+  target: QualityTarget;
+  name: string;
+  fix?: FixAction;
+  extra?: ReactNode;
+}): React.JSX.Element {
   const quality = useQuality();
   const pending = quality.isPending(target);
   return (
-    <EvaluateMenu
+    <ActionMenu
       onEvaluate={() => {
         quality.evaluateTable(target);
       }}
+      {...(fix ? { fix } : {})}
     >
       <Space size={4}>
         {name}
         {pending && <Spin size="small" aria-label={`Evaluating ${name}`} />}
+        {extra}
       </Space>
-    </EvaluateMenu>
+    </ActionMenu>
   );
 }
 
 /**
- * A column label (Sample header or Columns row): right-click → Evaluate, a
- * spinner while a check covering it runs, and once checked a colour dot whose
- * hover shows the details.
- * @param props - Table and column.
+ * A column label (Sample header or Columns row): right-click → Evaluate or
+ * Fix, a spinner while a check covering it runs, and once checked a colour dot
+ * whose hover shows the details.
+ * @param props - Table, column, and the Fix action.
  * @param props.target - The table.
  * @param props.column - Column name.
+ * @param props.fix - The Fix item of the menu, if any.
  */
-export function ColumnQualityLabel({ target, column }: { target: QualityTarget; column: string }): React.JSX.Element {
+export function ColumnQualityLabel({
+  target,
+  column,
+  fix,
+}: {
+  target: QualityTarget;
+  column: string;
+  fix?: FixAction;
+}): React.JSX.Element {
   const quality = useQuality();
   const result = quality.columnsFor(target)?.[column];
   const pending = quality.isPending(target, column);
@@ -147,10 +191,11 @@ export function ColumnQualityLabel({ target, column }: { target: QualityTarget; 
     </Space>
   );
   return (
-    <EvaluateMenu
+    <ActionMenu
       onEvaluate={() => {
         quality.evaluateColumn(target, column);
       }}
+      {...(fix ? { fix } : {})}
     >
       {result ? (
         <Popover title={`${column}: data quality`} content={<QualityDetails quality={result} />}>
@@ -159,7 +204,7 @@ export function ColumnQualityLabel({ target, column }: { target: QualityTarget; 
       ) : (
         label
       )}
-    </EvaluateMenu>
+    </ActionMenu>
   );
 }
 

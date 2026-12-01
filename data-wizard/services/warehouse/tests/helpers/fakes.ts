@@ -3,7 +3,8 @@
  * fixture data. Both fakes record calls and can be switched to fail.
  */
 import { HttpError } from "../../src/http.ts";
-import type { Connection, SampleRows, Schema } from "../../src/types.ts";
+import type { CheckQuery, CheckResult, Connection, SampleRows, Schema, VirtualTable } from "../../src/types.ts";
+import type { TransformClient } from "../../src/clients/transform-client.ts";
 import type { UsersClient } from "../../src/clients/users-client.ts";
 import type { TableRef, WarehouseGateway } from "../../src/gateway/warehouse-gateway.ts";
 
@@ -58,6 +59,26 @@ export const FIXTURE_ROWS: SampleRows = {
   ],
 };
 
+/** A virtual replacement of `movie.movies`, as the transform service returns it. */
+export const VIRTUAL_MESSY: VirtualTable = {
+  schema: "movie",
+  name: "movies_virtual",
+  virtualOf: "movies",
+  mode: "replace",
+  origin: "applied",
+  changeSetId: "00000000-0000-4000-8000-00000000c5e1",
+  version: 1,
+  compiledSql: 'SELECT t.movie_id, initcap(t.title) AS title FROM "movie"."movies" AS t',
+  columns: [
+    { name: "movie_id", type: "integer" },
+    { name: "title", type: "text" },
+  ],
+  primaryKey: ["movie_id"],
+};
+
+/** Rows the fake gateway returns for any virtual query. */
+export const VIRTUAL_ROWS: Record<string, unknown>[] = [{ movie_id: 1, title: "Toy Story (1995)" }];
+
 /** A UsersClient backed by a map, with switches for failures. */
 export interface FakeUsersClient extends UsersClient {
   /** Connections per user id. A user missing from the map does not exist. */
@@ -101,17 +122,21 @@ function downError(): HttpError {
 
 /** One recorded gateway call. */
 export interface GatewayCall {
-  method: "describe" | "sample";
+  method: "describe" | "sample" | "query" | "check";
   address: string;
   ref?: TableRef;
   limit?: number;
+  sql?: string;
+  queries?: readonly CheckQuery[];
 }
 
 /** A WarehouseGateway serving fixtures, recording calls. */
 export interface FakeWarehouseGateway extends WarehouseGateway {
   calls: GatewayCall[];
-  /** When set, every describe/sample call rejects with this. */
+  /** When set, every call rejects with this. */
   failure: Error | null;
+  /** Results `check` returns (default: every query ok with one text column). */
+  checkResults: CheckResult[] | null;
   closed: boolean;
 }
 
@@ -120,6 +145,7 @@ export function createFakeGateway(): FakeWarehouseGateway {
   const fake: FakeWarehouseGateway = {
     calls: [],
     failure: null,
+    checkResults: null,
     closed: false,
 
     describe(address) {
@@ -135,9 +161,48 @@ export function createFakeGateway(): FakeWarehouseGateway {
       return Promise.resolve({ columns: [...FIXTURE_ROWS.columns], rows: FIXTURE_ROWS.rows.slice(0, limit) });
     },
 
+    query(address, sql, limit) {
+      fake.calls.push({ method: "query", address, sql, limit });
+      if (fake.failure) return Promise.reject(fake.failure);
+      return Promise.resolve(VIRTUAL_ROWS.slice(0, limit).map((row) => ({ ...row })));
+    },
+
+    check(address, queries, trialRows) {
+      fake.calls.push({ method: "check", address, queries, limit: trialRows });
+      if (fake.failure) return Promise.reject(fake.failure);
+      return Promise.resolve(
+        fake.checkResults ?? queries.map((query) => ({ name: query.name, ok: true, columns: [{ name: "a", type: "text" }] })),
+      );
+    },
+
     close() {
       fake.closed = true;
       return Promise.resolve();
+    },
+  };
+  return fake;
+}
+
+/** A TransformClient serving a list of virtual tables per connection. */
+export interface FakeTransformClient extends TransformClient {
+  /** Virtual tables per connection id (missing = none). */
+  tables: Map<string, VirtualTable[]>;
+  /** When set, getVirtual rejects with this. */
+  failure: Error | null;
+  /** Connection ids asked for, in order. */
+  calls: string[];
+}
+
+/** Creates a fake transform client with no virtual tables. */
+export function createFakeTransformClient(): FakeTransformClient {
+  const fake: FakeTransformClient = {
+    tables: new Map(),
+    failure: null,
+    calls: [],
+    getVirtual(connectionId) {
+      fake.calls.push(connectionId);
+      if (fake.failure) return Promise.reject(fake.failure);
+      return Promise.resolve(structuredClone(fake.tables.get(connectionId) ?? []));
     },
   };
   return fake;

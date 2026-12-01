@@ -48,8 +48,11 @@ export interface Harness {
  * @param options - Optional limits.
  * @param options.maxTurns - Most model turns per message (default 5).
  * @param options.inspectorMaxTurns - Most turns for Inspector sessions (default 8).
+ * @param options.transformerMaxTurns - Most turns for transformer sessions (default 10).
  */
-export function startHarness(options: { maxTurns?: number; inspectorMaxTurns?: number } = {}): Harness {
+export function startHarness(
+  options: { maxTurns?: number; inspectorMaxTurns?: number; transformerMaxTurns?: number } = {},
+): Harness {
   const users = createFakeUsersClient();
   const warehouse = createFakeWarehouseClient();
   const sql = createFakeSqlRunner();
@@ -76,6 +79,7 @@ export function startHarness(options: { maxTurns?: number; inspectorMaxTurns?: n
     corsOrigin: TEST_ORIGIN,
     maxTurns: options.maxTurns ?? 5,
     inspectorMaxTurns: options.inspectorMaxTurns ?? 8,
+    transformerMaxTurns: options.transformerMaxTurns ?? 10,
     sessionTtlMinutes: 60,
     toolOutputMaxChars: 20_000,
     internalToken: "harness-token",

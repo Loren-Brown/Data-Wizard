@@ -12,6 +12,7 @@ const VALID = {
   UPSTREAM_TIMEOUT_MS: "5000",
   AGENT_MAX_TURNS: "10",
   AGENT_INSPECTOR_MAX_TURNS: "20",
+  AGENT_TRANSFORMER_MAX_TURNS: "12",
   AGENT_SESSION_TTL_MINUTES: "60",
   AGENT_QUERY_ROW_LIMIT: "200",
   AGENT_QUERY_TIMEOUT_MS: "10000",
@@ -43,6 +44,7 @@ describe("loadConfig", () => {
       upstreamTimeoutMs: 5000,
       maxTurns: 10,
       inspectorMaxTurns: 20,
+      transformerMaxTurns: 12,
       sessionTtlMinutes: 60,
       tools: { queryRowLimit: 200, queryTimeoutMs: 10000, toolOutputMaxChars: 20000 },
     });
@@ -54,6 +56,10 @@ describe("loadConfig", () => {
 
   test("the committed Inspector turn limit is 8 (speed-up plan)", () => {
     expect(loadConfig(process.env).inspectorMaxTurns).toBe(8);
+  });
+
+  test("the committed transformer turn limit is 10 (transform service plan)", () => {
+    expect(loadConfig(process.env).transformerMaxTurns).toBe(10);
   });
 
   test.each(Object.keys(VALID))("17. a missing %s throws an error naming it", (name) => {

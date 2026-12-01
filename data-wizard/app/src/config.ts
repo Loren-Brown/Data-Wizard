@@ -23,6 +23,8 @@ export interface AppConfig {
   agentServiceUrl: string;
   /** Base URL of the Data Quality Service. */
   dataQualityServiceUrl: string;
+  /** Base URL of the transform service. */
+  transformServiceUrl: string;
 }
 
 /**
@@ -77,6 +79,10 @@ export function loadConfig(): AppConfig {
     dataQualityServiceUrl: requireValue(
       "PUBLIC_DATA_QUALITY_SERVICE_URL",
       readEnv(() => process.env.PUBLIC_DATA_QUALITY_SERVICE_URL),
+    ),
+    transformServiceUrl: requireValue(
+      "PUBLIC_TRANSFORM_SERVICE_URL",
+      readEnv(() => process.env.PUBLIC_TRANSFORM_SERVICE_URL),
     ),
   };
 }

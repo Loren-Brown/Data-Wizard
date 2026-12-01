@@ -29,6 +29,10 @@ No runtime dependencies: HTTP is `Bun.serve`, the users service is called with `
 
 No runtime dependencies: HTTP is `Bun.serve`, the users, warehouse, and agent services are called with `fetch` and Bun's built-in `WebSocket`, and results are stored with `Bun.sql`. Dev packages are the same as the users service's, at the same versions.
 
+## Backend: `data-wizard/services/transform`
+
+No runtime dependencies: HTTP is `Bun.serve`, the users, warehouse, data quality, and agent services are called with `fetch` and Bun's built-in `WebSocket`, change sets are stored with `Bun.sql`, `macros.yaml` is parsed with `Bun.YAML`, and the dbt export is packed with `Bun.Archive`. Dev packages are the same as the users service's, at the same versions.
+
 ## Backend: `data-wizard/services/agent`
 
 HTTP and WebSockets are `Bun.serve`, the users and warehouse services are called with `fetch`, and `getData` queries use `Bun.sql`. Dev packages are the same as the users service's, at the same versions.

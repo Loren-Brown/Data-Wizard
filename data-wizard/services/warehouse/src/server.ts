@@ -1,18 +1,20 @@
 /**
- * Warehouse service entry point. Reads configuration, wires the users client
- * and the Bun.sql gateway into the app, and serves it with Bun.serve. Start
+ * Warehouse service entry point. Reads configuration, wires the users and
+ * transform clients and the Bun.sql gateway into the app, and serves it with Bun.serve. Start
  * with `bun run dev` or `bun run start`, which load `.env.example` and then
  * `.env`. Warehouse connections are closed on SIGINT/SIGTERM.
  */
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createSqlWarehouseGateway } from "./gateway/sql-warehouse-gateway.ts";
+import { createHttpTransformClient } from "./clients/transform-client.ts";
 import { createHttpUsersClient } from "./clients/users-client.ts";
 
 const config = loadConfig(process.env);
 const users = createHttpUsersClient({ baseUrl: config.usersServiceUrl, timeoutMs: config.upstreamTimeoutMs });
+const transforms = createHttpTransformClient({ baseUrl: config.transformServiceUrl, timeoutMs: config.upstreamTimeoutMs });
 const warehouses = createSqlWarehouseGateway(config.warehouse);
-const app = createApp({ users, warehouses, corsOrigin: config.corsOrigin });
+const app = createApp({ users, warehouses, transforms, corsOrigin: config.corsOrigin });
 
 const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.handle });
 console.log(`Warehouse service listening on ${server.url.toString()} (users service ${config.usersServiceUrl})`);
