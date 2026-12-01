@@ -1,0 +1,37 @@
+# The web container: the built Data Wizard app, served by docker/web-server.ts,
+# which also forwards each service's path prefix (same origin: no CORS).
+
+# --- Build the app -----------------------------------------------------------
+FROM oven/bun:1.4.5-alpine AS build
+WORKDIR /app/data-wizard/app
+COPY data-wizard/app/package.json data-wizard/app/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY data-wizard/app/ ./
+# The landing page bundles the root README.
+COPY README.md /app/README.md
+
+# Service URLs the browser uses. "/" means "this origin" (the web server proxies them).
+ARG PUBLIC_USER_SERVICE_URL=/
+ARG PUBLIC_WAREHOUSE_SERVICE_URL=/
+ARG PUBLIC_AGENT_SERVICE_URL=/
+ARG PUBLIC_DATA_QUALITY_SERVICE_URL=/
+ARG PUBLIC_TRANSFORM_SERVICE_URL=/
+ENV PUBLIC_USE_MOCK_SERVICES=false \
+    PUBLIC_USER_SERVICE_URL=$PUBLIC_USER_SERVICE_URL \
+    PUBLIC_WAREHOUSE_SERVICE_URL=$PUBLIC_WAREHOUSE_SERVICE_URL \
+    PUBLIC_AGENT_SERVICE_URL=$PUBLIC_AGENT_SERVICE_URL \
+    PUBLIC_DATA_QUALITY_SERVICE_URL=$PUBLIC_DATA_QUALITY_SERVICE_URL \
+    PUBLIC_TRANSFORM_SERVICE_URL=$PUBLIC_TRANSFORM_SERVICE_URL
+RUN bun run build
+
+# --- Serve it -----------------------------------------------------------------
+FROM oven/bun:1.4.5-alpine
+WORKDIR /web
+COPY --from=build /app/data-wizard/app/dist ./dist
+COPY docker/web-server.ts ./
+ENV WEB_HOST=0.0.0.0 \
+    WEB_PORT=8080 \
+    WEB_STATIC_DIR=/web/dist
+EXPOSE 8080
+USER bun
+CMD ["bun", "web-server.ts"]

@@ -1,0 +1,12 @@
+# Kept out of the Docker build context (and so out of every image).
+**/node_modules
+**/.env
+**/.env.local
+**/dist
+.git
+.dev-logs
+.vscode
+**/.DS_Store
+# Not needed in images (Postgres mounts the datasets at run time instead).
+AI Ussage
+Assignment Notes

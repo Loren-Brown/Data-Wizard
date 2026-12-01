@@ -1,0 +1,22 @@
+# One image for every backend service (users, warehouse, agent, data quality,
+# transform). compose.yaml runs it once per service, picking the service's
+# folder with working_dir and starting it with its own `bun run start`.
+FROM oven/bun:1.4.5-alpine
+
+WORKDIR /app/data-wizard/services
+
+# Manifests first, so dependency installs are cached until a lockfile changes.
+COPY data-wizard/services/users/package.json data-wizard/services/users/bun.lock users/
+COPY data-wizard/services/warehouse/package.json data-wizard/services/warehouse/bun.lock warehouse/
+COPY data-wizard/services/agent/package.json data-wizard/services/agent/bun.lock agent/
+COPY data-wizard/services/dataQuality/package.json data-wizard/services/dataQuality/bun.lock dataQuality/
+COPY data-wizard/services/transform/package.json data-wizard/services/transform/bun.lock transform/
+RUN for service in users warehouse agent dataQuality transform; do \
+      (cd "$service" && bun install --frozen-lockfile --production) || exit 1; \
+    done
+
+# The code (node_modules, .env files, and build output are left out by .dockerignore).
+COPY data-wizard/services/ ./
+
+ENV NODE_ENV=production
+USER bun

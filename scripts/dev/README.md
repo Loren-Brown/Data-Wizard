@@ -6,6 +6,8 @@ Local development scripts, one folder per component. Two root scripts drive them
 
 [`stop.sh`](../../stop.sh) stops leftover project processes, and [`restart.sh`](../../restart.sh) runs `stop.sh`, then `start.sh`.
 
+**Prefer containers?** `docker compose up --build` from the repository root runs everything with only Docker installed (the app on http://localhost:8080). See [docker/README.md](../../docker/README.md). It doesn't use these scripts, and the two setups don't share ports or data.
+
 ```sh
 ./setup.sh          # set up everything (re-running resets local state, including database data)
 ./setup.sh --list   # show the setup steps
