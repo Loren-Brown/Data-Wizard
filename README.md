@@ -50,7 +50,7 @@ The data quality evaluation feature was original an add-on feature from a separa
     - Exportable
     - No-code
 - Bring Your Own Agent (BYOA)
-    - Aligns with Golden Analytics business model
+    - Convenient for a POC app
     - Gives customers control of agent trust
 - Extendable
     - Built with a microservice architecture
@@ -104,7 +104,7 @@ A third challenge I often encounter is dependency creep.  Agents often want to p
 ## What would I add or change?
 **(What you would do if you had more time)**
 
-Overall, I am very happy the with state of my project.  Considering the time I spent, I think I ended up with highly functional proof of concept app that could potentially be leveraged at Golden Analytics and turned ino a real product.  Th remaining work is mostly a result of time and resource constraints for this take-home assessment.  
+Overall, I am very happy the with state of my project.  Considering the time I spent, I think I ended up with highly functional proof of concept app that could potentially be leveraged by any analytics platform and turned into a real product.  Th remaining work is mostly a result of time and resource constraints for this take-home assessment.  
 
 ### Planned Features
 - User Agent Interaction to better solve problems
