@@ -8,7 +8,7 @@
 - Show dev guided agent and not the other way around
 
 ## Favorite Ideas
-- Interactive Data Transform Wizzard
+- Interactive Data Transform Wizard
     - Basically a no-code UI for Trino experimentation
     - Trino on top of warehouse
     - Highlight missing data
@@ -17,7 +17,7 @@
         - Emails
         - Names
         - Phone
-    - Problmes to solve
+    - Problems to solve
         - UI
         - User based trino definitions (Memory connector?)
         - Can an agent generate basic SQl transform functions?
@@ -25,8 +25,8 @@
 
 - Interactive data normalizer
     - Upload a CSV
-    - Automaticaly detects issues
-    - Guilde the user through decision making
+    - Automatically detects issues
+    - Guided the user through decision making
     - Agent generates cleanup/transform rules
     - Outputs an action plan + transform logic
     - # How do I detect likely schema issues?
@@ -49,8 +49,8 @@
 - Bring your own agent (BYOA)
 - "Explain this" agent
 - 3D visualizations
-- Interactive visulaizations
-    - History Playback with namimation
+- Interactive visualizations
+    - History Playback with animation
     - Data "Zoom" features
     - Wiki lookup agent
 - ~~Statistical Filters~~
@@ -67,19 +67,18 @@
 
 ## Stack
 - SQLite
-- Graphana
-- 
+- Grafana
 
 ## Architecture rules
 - Call out security shortcuts for POC work
-- Mobile compatability
+- Mobile compatibility
 - Bias towards off the shelf solutions
-    - Custom components or libs are expensive to maintatin
+    - Custom components or libs are expensive to maintain
 - Open source only
 - Assume user access/role control exists on the warehouse
     - We will fake this for time
 - Code organization is critical 
-    - Dont let the agents make a mess
+    - Don't let the agents make a mess
 - All interfaces should have design documents
 - Validation and regression test suites are critical to success
 - UX is important but this is a POC, not a final product
