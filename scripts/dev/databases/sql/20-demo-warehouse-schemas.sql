@@ -9,7 +9,7 @@ CREATE SCHEMA employee;
 CREATE SCHEMA olympic;
 CREATE SCHEMA movie;
 
--- Messy_Employee_dataset.csv
+-- messy-employee/Messy_Employee_dataset.csv
 CREATE TABLE employee.messy_employee_dataset (
   employee_id       text,
   first_name        text,

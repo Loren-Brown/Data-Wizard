@@ -89,7 +89,7 @@ flowchart LR
 
 | Table | Source CSV | Rows |
 |---|---|---|
-| `employee.messy_employee_dataset` | `Messy_Employee_dataset.csv` | 1,020 |
+| `employee.messy_employee_dataset` | `messy-employee/Messy_Employee_dataset.csv` | 1,020 |
 | `olympic.athlete_events` | `olympic-athletes-and-results/athlete_events.csv` | 271,116 |
 | `olympic.noc_regions` | `olympic-athletes-and-results/noc_regions.csv` | 230 |
 | `movie.movies` | `movies/movies.csv` | 9,742 |
@@ -118,6 +118,11 @@ flowchart LR
 - null handling, preserved mess, leading zeros, and the `\r` file
 
 The last two tests check that `setup.sh` fails clearly without Docker, and that re-running it resets all data. They read the same `.env` / `.env.example` as `setup.sh`.
+
+`tests/datasets.test.ts` needs no Docker or database (`bun test scripts/dev/databases/tests/datasets.test.ts`). It checks the `datasets/` folder:
+- every CSV that `sql/21-demo-warehouse-load.sql` reads exists;
+- no CSV sits loose in `datasets/`: each dataset has its own folder;
+- every dataset folder has a `README.md` (source and description) and a `LICENSE.md`.
 
 ## Troubleshooting
 

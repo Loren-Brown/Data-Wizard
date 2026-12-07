@@ -5,7 +5,7 @@
 \connect "demo-warehouse"
 
 COPY employee.messy_employee_dataset
-  FROM '/datasets/Messy_Employee_dataset.csv' WITH (FORMAT csv, HEADER true);
+  FROM '/datasets/messy-employee/Messy_Employee_dataset.csv' WITH (FORMAT csv, HEADER true);
 
 -- The Olympic files use NA for missing values.
 COPY olympic.athlete_events
