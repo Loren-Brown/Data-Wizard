@@ -24,7 +24,7 @@
             "Edit(.env*)"
         ],
         "deny": [
-            "Edit(/../Assignment Notes/*)",
+            "Edit(/../datasets/*)",
             "Edit(/../SPEC.md)",
             "Edit(/../README.md)",
             "Bash(git push *)",

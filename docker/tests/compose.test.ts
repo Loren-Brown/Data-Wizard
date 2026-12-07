@@ -106,7 +106,7 @@ describe("compose.yaml", () => {
   test("postgres: the dev init scripts and datasets, a volume, the demo address by name, published on 127.0.0.1:5433", () => {
     const postgres = service("postgres") as ComposeService & { volumes?: string[] };
     expect(postgres.image).toBe("postgres:18.7-alpine");
-    for (const volume of ["./scripts/dev/databases/sql:/docker-entrypoint-initdb.d:ro", "./Assignment Notes/Example Datasets:/datasets:ro", "pgdata:/var/lib/postgresql"]) {
+    for (const volume of ["./scripts/dev/databases/sql:/docker-entrypoint-initdb.d:ro", "./datasets:/datasets:ro", "pgdata:/var/lib/postgresql"]) {
       expect(postgres.volumes).toContain(volume);
     }
     expect(postgres.environment?.DEMO_WAREHOUSE_ADDRESS).toBe("postgresql://admin@postgres:5432/demo-warehouse");

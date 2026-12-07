@@ -5,7 +5,7 @@ One local Postgres container for development, holding two databases:
 | Database | Purpose |
 |---|---|
 | `data-wizard` | The app's own data: users, UI preferences, and warehouse connections. |
-| `demo-warehouse` | An emulated data warehouse loaded from the CSVs in `Assignment Notes/Example Datasets`. |
+| `demo-warehouse` | An emulated data warehouse loaded from the CSVs in `datasets/`. |
 
 **Dev only:** there is no real security. Auth is `trust`, so the password is never checked, and the port binds to `127.0.0.1` so the database can't be reached from the network.
 
@@ -37,7 +37,7 @@ flowchart LR
   check --> rm[Remove old container]
   rm --> run[docker run postgres<br/>trust auth, DB_HOST:DB_PORT]
   run --> init[/docker-entrypoint-initdb.d<br/>sql/*.sql in name order/]
-  csv[/Example Datasets<br/>mounted read-only at /datasets/] --> init
+  csv[/datasets/<br/>mounted read-only at /datasets/] --> init
   init --> db1[(data-wizard)]
   init --> db2[(demo-warehouse)]
   setup --> wait[Wait until TCP accepts connections]

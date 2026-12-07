@@ -136,7 +136,6 @@ Overall, I am very happy the with state of my project.  Considering the time I s
 ## Additional Documentation
 ### User Generated
 - [Main Project Spec](SPEC.md)
-- [Project Brainstorm Notes](<Assignment Notes/PROJECT_IDEAS.md>)
 - Component Specs
     - [App SPEC](data-wizard/app/SPEC.md)
     - [Databases SPEC](scripts/dev/databases/SPEC.md)

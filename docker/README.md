@@ -60,7 +60,7 @@ flowchart LR
 
 - **Start order:** every container has a healthcheck on its health endpoint, and each starts only when the one before it is healthy, in the same order as `./start.sh`. All restart on failure.
 - **`postgres`:**
-  - uses the same image and init scripts as development (`scripts/dev/databases/sql`, mounted read-only), with the datasets mounted from `Assignment Notes/Example Datasets`;
+  - uses the same image and init scripts as development (`scripts/dev/databases/sql`, mounted read-only), with the datasets mounted from `datasets/`;
   - the scripts run only on the first start, with an empty volume;
   - data lives in the named volume `pgdata`;
   - the seeded "Demo Warehouse" connection points at `postgres:5432` (`DEMO_WAREHOUSE_ADDRESS`), so the services reach it by name;
@@ -114,7 +114,7 @@ Changes you make in one don't appear in the other.
 
 ## Troubleshooting
 - **Something isn't healthy:** run `docker compose ps`, then `docker compose logs <service>`. A service waits for the one before it, so look at the first unhealthy one.
-- **Postgres never becomes healthy on the first run:** an init script failed, e.g. a missing dataset under `Assignment Notes/Example Datasets`. See `docker compose logs postgres`, fix it, then `docker compose down -v` and `up` again.
+- **Postgres never becomes healthy on the first run:** an init script failed, e.g. a missing dataset under `datasets/`. See `docker compose logs postgres`, fix it, then `docker compose down -v` and `up` again.
 - **Port in use:** run `DATA_WIZARD_PORT=9090 docker compose up --build` (or `DATA_WIZARD_DB_PORT=5434`).
 - **Code changes aren't showing:** `up --build` rebuilds the images. A database schema change also needs `down -v`, because init scripts run only on an empty volume.
 - **Evaluate or Fix says to save a key:** open user settings → Open Router Key.

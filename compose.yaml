@@ -25,7 +25,7 @@ services:
       DEMO_WAREHOUSE_ADDRESS: postgresql://admin@postgres:5432/demo-warehouse
     volumes:
       - ./scripts/dev/databases/sql:/docker-entrypoint-initdb.d:ro
-      - ./Assignment Notes/Example Datasets:/datasets:ro
+      - ./datasets:/datasets:ro
       - pgdata:/var/lib/postgresql
     ports:
       - "127.0.0.1:${DATA_WIZARD_DB_PORT:-5433}:5432"

@@ -33,7 +33,7 @@ Setup scripts required to run 2 Postgress databses in a docker container. The fi
 
 ## Databse 2
 - Name "demo-warehouse"
-- Tables will be generated from the example CSV datasest in `Assignment Notes/Example Datasets`
+- Tables will be generated from the example CSV datasest in `datasets/`
 - Generate 3 postgress scehemas "olympic", "employee", and "movie"
 - The generated messy_employee_dataset table go in the "employee" schema
 - The generated olympic-athleats-and-results tables goes in the "olympic" schema

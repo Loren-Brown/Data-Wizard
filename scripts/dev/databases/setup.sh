@@ -12,7 +12,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-DATASETS_DIR="$REPO_ROOT/Assignment Notes/Example Datasets"
+DATASETS_DIR="$REPO_ROOT/datasets"
 READY_TIMEOUT_SECONDS=180
 
 # shellcheck source=../lib/env.sh

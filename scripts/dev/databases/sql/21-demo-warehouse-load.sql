@@ -1,5 +1,5 @@
 -- 21: Load the example CSVs into demo-warehouse.
--- setup.sh mounts "Assignment Notes/Example Datasets" read-only at /datasets.
+-- setup.sh (and compose.yaml) mount the repo's datasets/ folder read-only at /datasets.
 -- Server-side COPY: an unquoted empty field becomes NULL by default.
 
 \connect "demo-warehouse"

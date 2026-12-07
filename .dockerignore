@@ -9,4 +9,4 @@
 **/.DS_Store
 # Not needed in images (Postgres mounts the datasets at run time instead).
 AI Usage
-Assignment Notes
+datasets
