@@ -37,7 +37,7 @@ Feature List [App Feature List](FEATURES.md)
 **(Why you built what you built)**
 
 ### Idea
-I built this app because data normalization and transform management is one of the most time consuming tasks when building an analytics system.  I have always wanted tooling to manage these transforms and better problem accessability for non-technical people.  I originally had the idea of a management portal for manually defined transforms but I realized that would not be accessible.  I landed on an agentic transform generator tool where users could be fully abstracted from the SQL.  
+Data normalization and transform management is one of the most expensive and time consuming components of an analytics system.  It typically requires constant maintenance and a deep understanding of the source and target datasets.  I built Data Wizard to empower any user to quickly identify and correct source data issues for use in analytics systems.  I originally had the idea of a management portal for manually defined transforms but I realized that would not be accessible or interesting.  I decided to take things further and develop an agentic data quality evaluation and transform generator tool where users could be fully abstracted from the technical challenges of transform management and effectively plan meaningful data cleanup and transform efforts.  
 
 The data quality evaluation feature was original an add-on feature from a separate project idea but I realized it would be critical to the transform functionality.  I'm very happy with how the POC turned out.  The project is flexible and extendable.  It can easily be leveraged to design and implement a production ready system.  
 
@@ -61,10 +61,10 @@ The data quality evaluation feature was original an add-on feature from a separa
 **(How you used AI to build it)**
 
 ### Research
-I leverage agents heavily when designing a system.  Specifically, I find it's great for tool evaluation and basic architecture review.  It specifically helped me identify Bun and Trino as good fits for this project.  I ended up not using Trino but it could be leveraged in the future.
+I leverage agents heavily when designing a system.  Specifically, I find it's great for tool evaluation and basic architecture review.  It specifically helped me identify Bun and Trino as good fits for this project.  I ended up not using Trino but it still could be leveraged in a future production adaptation of this app.
 
 ### Implementation
-I leveraged an agent-heavy and highly prescriptive development workflow to write and test code.  I wrote almost no code by instead focusing on agent tooling and spec writing.  I used skills and rules to plan my development cycles.  I focused heavily on tests suites and documentation to aid the agents and maintainers in understanding existing code and preventing regression issues.  In the end, I used $50 in claude tokens with Opus 5.5. 
+I leveraged an agent-first highly prescriptive spec-driven development workflow to build the app.  I wrote almost no code by instead focusing on agent tooling and spec writing.  I used skills and rules to plan my development cycles.  I focused heavily on tests suites and documentation to speed agent iterations and preventing regression issues.  In the end, I used roughly $50 in Opus 5.5 tokens to build a functioning POC.
 
 ### Challenges
 The main development challenge I encountered was setting up a project workflow from scratch.  I previously used Cursor but I recently switched to VSCode and Claude.  Because of this, I was basically working from scratch.  I spent 1/3rd of my time setting up the project for agentic development. 
@@ -104,34 +104,82 @@ A third challenge I often encounter is dependency creep.  Agents often want to p
 ## What would I add or change?
 **(What you would do if you had more time)**
 
-Overall, I am very happy the with state of my project.  Considering the time I spent, I think I ended up with highly functional proof of concept app that could potentially be leveraged by any analytics platform and turned into a real product.  Th remaining work is mostly a result of time and resource constraints for this take-home assessment.  
+Overall, I am very happy the with state of my project.  Considering the time I spent, I think I ended up with highly functional proof of concept app that could potentially be leveraged by any analytics platform and turned into a real product.  The remaining work is mostly revolves around extending functionality and production system prep. 
 
 ### Planned Features
-- User Agent Interaction to better solve problems
-- Add deterministic data quality evaluation tools
+- Add User Agent Interaction
+    - User input for transforms
+    - Custom data quality evaluation queries
+- Add deterministic data quality evaluation tools on top of the agentic tools
     - Better performance
     - Cheaper (Less Agent Tokens)
-- Expanded Data Quality Service
-    - Add way more agentic checks
+- Extend Agentic Data Quality Service
+    - Add more agentic checks
+    - Add suggestions for upstream data fixes
+    - Improve data quality issue explanations
 - Optional MCP interface to easily integrate external agents
-- Real Security
-- Real Warehouse Integrations
-
-### Planned Changes
+- Add schema and transform version management
 - Agentic Performance Improvements
-    - Parallelism
-    - Better prompt engineering
+    - Enable Parallelism
+    - More efficient prompt engineering
 - UX and UI Improvements
     - Rollback message could be nicer
     - View space management could be improved
     - I need to add a dedicated warehouse picker for better multi warehouse support
     - Accessability features need to be added
     - Better UX for existing transforms
+
+### Planned Architecture Changes
+- Separate transform storage and transform generation service
+    - Better separation of responsibilities
+    - Better aligns with data quality service pattern 
+
 - Service Architecture Change
     - Make one data-wizard api that abstracts the backing services
 - Improve transform service
     - Better storage pattern
     - More flexible
+
+### Production Prep
+- Implement real user services
+    - SSO Integration
+    - Server side authentication (for all services)
+    - User role management
+- Implement scalable app DB
+    - Update schemas
+    - Setup distributed DB tooling
+- Implement real warehouse integrations
+    - Cloud provider plugins
+    - Real warehouse config services
+    - User Authentication
+- Implement stronger SQL evaluation tools
+    - Better injection protection
+    - More limited syntax
+    - Slow query protection
+- Evaluate Agent Safety Model
+    - The current model is a full trust
+    - Should the model act on behalf of the user or a separate agent role?  
+- Implement production management tools
+    - Warehouse connection management
+    - User management
+    - Agent safety settings
+- Expand agent integration options
+    - Enable more agent source options
+    - Enable customer to use their own agents
+
+### Feature Ideas to Explore Further
+- Data anonymization tools for better PII protection
+    - Prevent Agents from ever seeing PII
+    - Maybe prevent agents from ever seeing any real data
+- Fully client side app model (No Trust)
+    - This app can be updated to be served statically and run fully client side
+    - Extremely cheap to operate
+    - Client does not need to trust host with any sensitive data
+    - Removes need for any network connections to client services
+
+### Known Bugs
+- Tables and columns are not obviously actionable
+- 
 
 ## Additional Documentation
 ### User Generated
