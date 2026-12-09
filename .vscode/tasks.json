@@ -1,15 +1,152 @@
 {
-  // VS Code tasks for local development. Run with Terminal → Run Task…
+  // VS Code tasks for Data Wizard. Run with Terminal → Run Task…
+  // Local:  the root package.json commands, for local development (see scripts/dev/README.md).
+  // Docker: `docker compose` commands from compose.yaml (see docker/README.md).
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Stop stale Data Wizard processes",
-      "detail": "Runs ./stop.sh: stops leftover dev servers (bun/node on the project ports, bun inside data-wizard/)",
+      // The default build task (Cmd/Ctrl+Shift+B). Each step waits for the one before it.
+      // Start keeps running in its own terminal; it counts as done once the app is up
+      // (its background problem matcher), and then the app opens in the browser.
+      "label": "Local: Stop, Build, Start",
+      "detail": "Runs Local: Stop, Local: Build, and Local: Start, then opens the app in your browser",
+      "dependsOn": ["Local: Stop", "Local: Build", "Local: Start", "Local: Open App"],
+      "dependsOrder": "sequence",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Local: Install",
+      "detail": "bun install: every package from its own bun.lock, .env files, git hooks",
       "type": "shell",
-      "command": "./stop.sh",
+      "command": "bun install",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Local: Build",
+      "detail": "bun run build: builds every package that has a build step (today the app)",
+      "type": "shell",
+      "command": "bun run build",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Local: Lint",
+      "detail": "bun lint: typecheck (tsc), then lint (ESLint), in every package",
+      "type": "shell",
+      "command": "bun lint",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Local: Test",
+      "detail": "bun run test: unit tests of every package (no database needed)",
+      "type": "shell",
+      "command": "bun run test",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Local: Start",
+      "detail": "bun start: dev database if missing, then the app and every service (Ctrl+C or Terminate Task stops them)",
+      "type": "shell",
+      "command": "bun start",
+      "options": { "cwd": "${workspaceFolder}" },
+      // Runs until stopped. It counts as ready once the app prints "Data Wizard app
+      // running at", so a task that depends on it (Local: Open App) can go next.
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "data-wizard-start",
+        "pattern": { "regexp": "a^" },
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": "databases/setup\\.sh --if-missing",
+          "endsPattern": "Data Wizard app running at"
+        }
+      },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      // Opens the app in a VS Code tab (the built-in Simple Browser). A task can't run a
+      // VS Code command directly, so the command runs while VS Code resolves the
+      // ${input:openAppInVsCode} variable (see "inputs" at the end of this file).
+      "label": "Local: Open App",
+      "detail": "Opens the app (http://localhost:3000, APP_HOST/APP_PORT in data-wizard/app/.env) in a VS Code tab",
+      "type": "shell",
+      "command": "echo 'Opened http://localhost:3000 in a VS Code tab${input:openAppInVsCode}'",
+      "problemMatcher": [],
+      "presentation": { "reveal": "never", "panel": "shared" }
+    },
+    {
+      "label": "Local: Stop",
+      "detail": "bun stop: stops stale project processes (leftover dev servers)",
+      "type": "shell",
+      "command": "bun stop",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Local: Reset",
+      "detail": "bun reset: stops stale processes, then recreates the dev database (DELETES its data)",
+      "type": "shell",
+      "command": "bun reset",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Docker: Build",
+      "detail": "docker compose build: builds the services and web images",
+      "type": "shell",
+      "command": "docker compose build",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Docker: Start",
+      "detail": "docker compose up -d --wait: starts everything in the background (builds if needed), waits until healthy",
+      "type": "shell",
+      "command": "docker compose up -d --wait && echo 'Data Wizard is running: http://localhost:8080 (or your DATA_WIZARD_PORT)'",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Docker: Stop",
+      "detail": "docker compose down: stops and removes the containers (data is kept)",
+      "type": "shell",
+      "command": "docker compose down",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Docker: Reset",
+      "detail": "docker compose down -v: stops the containers and DELETES the database volume (the next start reloads the demo data)",
+      "type": "shell",
+      "command": "docker compose down -v",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    }
+  ],
+  "inputs": [
+    {
+      // Runs VS Code's Simple Browser on the app's URL. Used by Local: Open App.
+      "id": "openAppInVsCode",
+      "type": "command",
+      "command": "simpleBrowser.show",
+      "args": "http://localhost:3000"
     }
   ]
 }

@@ -86,11 +86,12 @@ The service connects with whatever credentials each connection's address holds, 
 ## Run
 
 ```sh
-./scripts/dev/databases/setup.sh             # Postgres (data-wizard + demo-warehouse)
-./scripts/dev/services/users/run.sh          # the users service must be running
-./scripts/dev/services/warehouse/setup.sh    # bun install, create .env
-./scripts/dev/services/warehouse/run.sh      # http://127.0.0.1:4002/warehouse/health
+bun install                                              # from the repository root: dependencies and .env files
+bun start                                                # the database, every service, and the app
+bun run --filter './data-wizard/services/warehouse' dev   # or only this service: http://127.0.0.1:4002/warehouse/health
 ```
+
+It needs the users service and, for the demo connection, the `demo-warehouse` database.
 
 From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top.
 

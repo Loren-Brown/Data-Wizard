@@ -106,6 +106,11 @@ A third challenge I often encounter is dependency creep.  Agents often want to p
 
 Overall, I am very happy the with state of my project.  Considering the time I spent, I think I ended up with highly functional proof of concept app that could potentially be leveraged by any analytics platform and turned into a real product.  The remaining work is mostly revolves around extending functionality and production system prep. 
 
+The top additions or changes I would make are:
+- Extending the data quality service to include more agentic checks and deterministic checks
+- Improve agent performance with more efficient prompting and parallelism
+- Refactor the transform service to better tolerate changes and updates
+
 ### Planned Features
 - Add User Agent Interaction
     - User input for transforms
@@ -128,17 +133,23 @@ Overall, I am very happy the with state of my project.  Considering the time I s
     - I need to add a dedicated warehouse picker for better multi warehouse support
     - Accessability features need to be added
     - Better UX for existing transforms
+- Agent Debug View
+    - Show agent history in real time
+    - log format
 
 ### Planned Architecture Changes
 - Separate transform storage and transform generation service
     - Better separation of responsibilities
     - Better aligns with data quality service pattern 
-
 - Service Architecture Change
     - Make one data-wizard api that abstracts the backing services
+    - Standardizes client requests
+    - Hides internal endpoints
+    - Personal preference
 - Improve transform service
     - Better storage pattern
-    - More flexible
+    - More flexible updates
+    - Needs to be extendable for schema versioning
 
 ### Production Prep
 - Implement real user services
@@ -179,7 +190,7 @@ Overall, I am very happy the with state of my project.  Considering the time I s
 
 ### Known Bugs
 - Tables and columns are not obviously actionable
-- 
+- The Open Router key is encrypted in the DB but the encryption key is statically defined in the code
 
 ## Additional Documentation
 ### User Generated

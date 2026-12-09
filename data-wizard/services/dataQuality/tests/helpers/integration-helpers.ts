@@ -22,7 +22,7 @@ export async function requireDatabase(db: SQL): Promise<void> {
   try {
     await db`SELECT 1`;
   } catch (error) {
-    throw new Error("Cannot reach the data-wizard database. Start it with ./scripts/dev/databases/setup.sh.", {
+    throw new Error("Cannot reach the data-wizard database. Start it with bun start (repository root).", {
       cause: error,
     });
   }

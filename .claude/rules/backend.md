@@ -1,6 +1,6 @@
 # Backend Rules
 
-## Definitaion
+## Definition
 Services within `./data-wizard/services/`
 
 ## Rules
@@ -11,9 +11,10 @@ Services within `./data-wizard/services/`
 - Ports and IPs must be configurable in the .env
 - Each service should have it's own test suite directory and tests
 - Each service must have a health check endpoint
-- Each service must have it's own developer run scripts in `./scripts/dev/services`
-- Each service's `setup.sh` must be added to `STEPS` in the root `setup.sh`, in dependency order (after databases, before the frontend), in the same change that adds the script. `setup.sh` refuses to run while any `scripts/dev/**/setup.sh` is missing from `STEPS`.
-- Each service's `run.sh` must be added to `SERVICES` in the root `start.sh`, in start order, in the same change that adds the script. `start.sh` refuses to run while any `scripts/dev/**/run.sh` is missing from `SERVICES` or `FRONTEND_RUN`.
+- Each service must have its own `bun.lock`. There is no root lockfile and no Bun `workspaces`; never add either to the root `package.json`.
+- Each service must define the package scripts the root commands run: `dev`, `start`, `typecheck`, `lint`, and `test:unit` (plus `test:integration` if it has integration tests). The root `bun install`, `bun start`, `bun lint`, and `bun run test` find services by folder, so there is no list to register in.
+- Each service's port must be added to `PORTS` in `scripts/dev/stop.sh`.
+- Developer scripts that Bun can't replace live in `./scripts/dev/` (see `scripts/dev/README.md`).
 
 ## Service File Organization
 

@@ -1,7 +1,7 @@
 /**
  * Checks compose.yaml, the Dockerfiles, and .dockerignore without Docker
- * (Docker Compose plan): every service is there, healthy-gated in start.sh's
- * order, reachable by name, and the web server routes every service.
+ * (Docker Compose plan): every service is there with a health check, reachable
+ * by name, and the web server routes every service.
  */
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
@@ -22,7 +22,6 @@ interface ComposeService {
   command?: string[];
   environment?: Record<string, string>;
   ports?: string[];
-  depends_on?: Record<string, { condition: string }>;
   healthcheck?: { test: string[] };
 }
 
@@ -89,17 +88,6 @@ describe("compose.yaml", () => {
       for (const [key, value] of Object.entries(env)) {
         if (key.endsWith("_SERVICE_URL")) expect(value, `${name}.${key}`).toMatch(/^http:\/\/[a-z-]+:\d{4}$/);
       }
-    }
-  });
-
-  test("start order matches start.sh: each service waits for the one before it to be healthy", async () => {
-    const startSh = await read("start.sh");
-    const order = [...startSh.matchAll(/scripts\/dev\/services\/([a-z-]+)\/run\.sh/g)].map((match) => match[1]);
-    expect(order).toEqual(BACKEND.map((entry) => entry.name));
-    const chain = ["postgres", ...order, "web"];
-    for (let index = 1; index < chain.length; index += 1) {
-      const name = chain[index] ?? "";
-      expect(service(name).depends_on?.[chain[index - 1] ?? ""]?.condition, `${name} depends on ${chain[index - 1] ?? ""}`).toBe("service_healthy");
     }
   });
 

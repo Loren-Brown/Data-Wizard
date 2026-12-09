@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 - Keys are encrypted with AES-256-GCM (`src/secret-box.ts`, Web Crypto built into Bun), with a new random 12-byte IV per save. Only the ciphertext, the IV, and a hint (the last 4 characters, for keys of 12 or more characters) are stored.
-- The encryption key is `AGENT_SETTINGS_ENCRYPTION_KEY`. `scripts/dev/services/users/setup.sh` writes a random one into `.env`. If it changes, saved keys can't be decrypted: `/secret` returns `409 api_key_unreadable` and the user saves the key again.
+- The encryption key is `AGENT_SETTINGS_ENCRYPTION_KEY`. `bun install` (`scripts/dev/setup.sh`) writes a random one into `.env`, once. If it changes, saved keys can't be decrypted: `/secret` returns `409 api_key_unreadable` and the user saves the key again.
 - `model` is 1–100 characters of letters, digits, and `. _ : / -`; `apiKey` is 1–512 characters with no whitespace. Both are trimmed.
 - Like the rest of this POC there is no authentication, so `/secret` relies on the service staying bound to `127.0.0.1`. The app never calls it.
 
@@ -57,10 +57,12 @@ flowchart LR
 ## Run
 
 ```sh
-./scripts/dev/databases/setup.sh          # Postgres must be running
-./scripts/dev/services/users/setup.sh     # bun install, create .env
-./scripts/dev/services/users/run.sh       # http://127.0.0.1:4001/users/health
+bun install                                              # from the repository root: dependencies and .env files
+bun start                                                # the database, every service, and the app
+bun run --filter './data-wizard/services/users' dev   # or only this service: http://127.0.0.1:4001/users/health
 ```
+
+It needs the `data-wizard` database, which `bun start` creates if it's missing.
 
 From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top.
 

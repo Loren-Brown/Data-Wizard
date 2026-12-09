@@ -7,6 +7,7 @@
     "dev": "bun --env-file=.env.example --env-file=.env --hot src/server.ts",
     "build": "bun run clean && bun --env-file=.env.example --env-file=.env build ./public/index.html --outdir ./dist --minify --env 'PUBLIC_*'",
     "test": "bun test",
+    "test:unit": "bun test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "clean": "bun -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",

@@ -8,8 +8,8 @@ Every package, toolchain, container image, or external service the project uses.
 
 | Name | Version | Links | What it does / how it's used | Approval |
 |---|---|---|---|---|
-| Bun | 1.4.5 | [code](https://github.com/oven-sh/bun) · [site](https://bun.sh) | Package manager, dev server, bundler, and test runner for `data-wizard/app`. Also runs the database tests with its built-in Postgres client (`Bun.sql`). | Approved |
-| Docker Desktop | 29.9.3 (engine) | [code](https://github.com/docker) · [site](https://www.docker.com/products/docker-desktop/) | Runs the local Postgres container (`scripts/dev/databases/setup.sh`). Free for personal and small-business use; not open source. | Approved |
+| Bun | 1.4.5 | [code](https://github.com/oven-sh/bun) · [site](https://bun.sh) | Package manager, dev server, bundler, and test runner for `data-wizard/app`, and the runner for the root local dev commands (`bun install`, `bun start`, …; see `scripts/dev/README.md`). Also runs the database tests with its built-in Postgres client (`Bun.sql`). | Approved |
+| Docker Desktop | 29.9.3 (engine) | [code](https://github.com/docker) · [site](https://www.docker.com/products/docker-desktop/) | Runs the local Postgres container (`scripts/dev/databases/setup.sh`, via `bun start` / `bun reset`). Free for personal and small-business use; not open source. | Approved |
 
 ## Container images
 

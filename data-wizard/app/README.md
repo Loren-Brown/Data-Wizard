@@ -13,11 +13,12 @@ User data comes from the [users service](../services/users/README.md) and the `d
 ## Quick start
 
 ```sh
-./scripts/dev/frontend/setup.sh   # from the repo root
-./scripts/dev/frontend/run.sh     # http://localhost:3000
+bun install                                    # from the repository root: dependencies and .env files
+bun start                                      # the database, every service, and the app: http://localhost:3000
+bun run --filter './data-wizard/app' dev       # or only the app (with PUBLIC_USE_MOCK_SERVICES=true, nothing else is needed)
 ```
 
-Or set up everything from the repo root with `./setup.sh` (this resets the database), then start everything with `./start.sh`. To start parts by hand, run the database and services first (`./scripts/dev/services/users/run.sh` and `./scripts/dev/services/warehouse/run.sh`). Sign in as the default user, `loren.brown@data-wizard.demo`, with any password. The mock adds `analyst@data-wizard.demo` (dev mode off) and `engineer@data-wizard.demo` (dev mode on).
+`bun reset` (repository root) recreates the database from scratch. See [scripts/dev/README.md](../../scripts/dev/README.md) for every root command. Sign in as the default user, `loren.brown@data-wizard.demo`, with any password. The mock adds `analyst@data-wizard.demo` (dev mode off) and `engineer@data-wizard.demo` (dev mode on).
 
 ## Scripts
 

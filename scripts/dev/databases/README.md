@@ -13,14 +13,17 @@ One local Postgres container for development, holding two databases:
 
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.
 
+The root commands call `setup.sh` for you: `bun start` runs it with `--if-missing`, and `bun reset` runs it plain.
+
 ```sh
-./scripts/dev/databases/setup.sh              # create from scratch and run (about 10–20 s)
-bun test scripts/dev/databases/tests          # verify (about a minute; re-runs setup once)
+./scripts/dev/databases/setup.sh              # create from scratch and run (about 10–20 s); `bun reset`
+./scripts/dev/databases/setup.sh --if-missing # keep a running container, start a stopped one, create a missing one; `bun start`
+bun test scripts/dev/databases/tests          # verify (about a minute; re-runs setup)
 docker exec -it data-wizard-postgres psql -U admin -d data-wizard   # SQL shell
 docker rm -f data-wizard-postgres             # stop and remove
 ```
 
-Re-running `setup.sh` **deletes the container and every change made since**, then rebuilds from the SQL files and CSVs. There is no persistent volume.
+Re-running `setup.sh` without a flag **deletes the container and every change made since**, then rebuilds from the SQL files and CSVs. There is no persistent volume. With `--if-missing`, an existing container and its data are kept (a stopped one is started).
 
 | Connection | URL |
 |---|---|
@@ -117,7 +120,7 @@ flowchart LR
 - every table's row count
 - null handling, preserved mess, leading zeros, and the `\r` file
 
-The last two tests check that `setup.sh` fails clearly without Docker, and that re-running it resets all data. They read the same `.env` / `.env.example` as `setup.sh`.
+The `setup.sh` tests check that it fails clearly without Docker, that `--if-missing` keeps a running container's data and restarts a stopped one with its data, and that re-running it without a flag resets all data. They read the same `.env` / `.env.example` as `setup.sh`.
 
 `tests/datasets.test.ts` needs no Docker or database (`bun test scripts/dev/databases/tests/datasets.test.ts`). It checks the `datasets/` folder:
 - every CSV that `sql/21-demo-warehouse-load.sql` reads exists;

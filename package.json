@@ -1,0 +1,14 @@
+{
+  "name": "data-wizard",
+  "private": true,
+  "description": "Root commands for local development. No workspaces and no dependencies: every package keeps its own package.json and bun.lock. See scripts/dev/README.md.",
+  "scripts": {
+    "postinstall": "bash scripts/dev/setup.sh",
+    "build": "bun run --filter './data-wizard/**' build",
+    "start": "bash scripts/dev/databases/setup.sh --if-missing && bun run --parallel --filter './data-wizard/**' dev",
+    "lint": "bun run --filter './data-wizard/**' --filter './docker' typecheck && bun run --filter './data-wizard/**' --filter './docker' lint",
+    "test": "bun run --filter './data-wizard/**' --filter './docker' test:unit",
+    "reset": "bash scripts/dev/stop.sh && bash scripts/dev/databases/setup.sh",
+    "stop": "bash scripts/dev/stop.sh"
+  }
+}

@@ -60,8 +60,8 @@ console.log(`Agent service listening on ${server.url.toString()} (models via ${c
 const sweeper = setInterval(() => void app.removeExpiredSessions(), SWEEP_INTERVAL_MS);
 
 for (const [name, client, script] of [
-  ["users", users, "./scripts/dev/services/users/run.sh"],
-  ["warehouse", warehouse, "./scripts/dev/services/warehouse/run.sh"],
+  ["users", users, "bun start"],
+  ["warehouse", warehouse, "bun start"],
 ] as const) {
   if (!(await client.ping())) console.warn(`Warning: cannot reach the ${name} service. Start it with ${script}.`);
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Stops stale Data Wizard dev processes: anything left over from ./start.sh,
-# a run.sh, or a stuck service that still holds a port.
+# Stops stale Data Wizard dev processes: anything left over from `bun start`
+# or a package's `bun run dev`, or a stuck service that still holds a port.
 #
-#   ./stop.sh          stop every stale project process
-#   ./stop.sh --list   only show what would be stopped
+#   bun stop                           stop every stale project process
+#   bash scripts/dev/stop.sh --list    only show what would be stopped
 #
 # What counts as a project process (and nothing else is touched):
 #   1. A bun or node process listening on a project port (USERS_PORT,
@@ -17,14 +17,14 @@
 # The Postgres container is not touched (manage it with Docker).
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Seconds to wait after SIGTERM before sending SIGKILL.
 GRACE_SECONDS=5
 
 # shellcheck source=scripts/dev/lib/env.sh
 source "$ROOT_DIR/scripts/dev/lib/env.sh"
 
-# Project ports, as "component dir|port variable". Keep in step with start.sh.
+# Project ports, as "component dir|port variable". Add a new service's port here.
 PORTS=(
   "data-wizard/services/users|USERS_PORT"
   "data-wizard/services/warehouse|WAREHOUSE_PORT"
@@ -176,4 +176,4 @@ if ((${#alive[@]} > 0)); then
   kill -KILL "${alive[@]}" 2>/dev/null || true
 fi
 
-echo "Done. Start again with ./start.sh."
+echo "Done. Start again with: bun start"

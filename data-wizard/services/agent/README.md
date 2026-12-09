@@ -108,12 +108,12 @@ The strongest extra protection, a read-only database role for warehouse connecti
 ## Run
 
 ```sh
-./scripts/dev/services/agent/setup.sh
-./scripts/dev/services/agent/run.sh       # http://127.0.0.1:4003/agent/health
-bun scripts/dev/services/agent/chat.ts <warehouseConnectionId>   # terminal chat
+bun install                                              # from the repository root: dependencies and .env files
+bun start                                                # the database, every service, and the app
+bun run --filter './data-wizard/services/agent' dev   # or only this service: http://127.0.0.1:4003/agent/health
 ```
 
-The root `./setup.sh` sets it up, and the root `./start.sh` starts it after the users and warehouse services. From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top.
+It needs the users and warehouse services. For a terminal chat, run `bun scripts/dev/services/agent/chat.ts <warehouseConnectionId>` ([chat tool](../../../scripts/dev/services/agent/README.md)). From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top.
 
 ## Configuration (`.env.example`)
 

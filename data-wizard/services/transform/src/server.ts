@@ -38,15 +38,15 @@ const server = Bun.serve({
 console.log(`Transform service listening on ${server.url.toString()} (NOT SECURE: local development only)`);
 
 for (const [name, client, script] of [
-  ["users", users, "./scripts/dev/services/users/run.sh"],
-  ["warehouse", warehouse, "./scripts/dev/services/warehouse/run.sh"],
-  ["data quality", dataQuality, "./scripts/dev/services/data-quality/run.sh"],
-  ["agent", agent, "./scripts/dev/services/agent/run.sh"],
+  ["users", users, "bun start"],
+  ["warehouse", warehouse, "bun start"],
+  ["data quality", dataQuality, "bun start"],
+  ["agent", agent, "bun start"],
 ] as const) {
   if (!(await client.ping())) console.warn(`Warning: cannot reach the ${name} service. Start it with ${script}.`);
 }
 if (!(await repository.ping())) {
-  console.warn("Warning: cannot reach the data-wizard database. Start it with ./scripts/dev/databases/setup.sh.");
+  console.warn("Warning: cannot reach the data-wizard database. Start it with bun start (repository root).");
 }
 
 /** Aborts running fixes, stops the server, and closes the pool, then exits. */

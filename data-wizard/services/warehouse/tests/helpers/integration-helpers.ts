@@ -25,7 +25,7 @@ export async function requireWarehouse(): Promise<void> {
   try {
     await sql`SELECT 1`;
   } catch (error) {
-    throw new Error("Cannot reach demo-warehouse. Start it with ./scripts/dev/databases/setup.sh.", { cause: error });
+    throw new Error("Cannot reach demo-warehouse. Start it with bun start (repository root).", { cause: error });
   } finally {
     await sql.close();
   }
@@ -38,7 +38,7 @@ export async function requireUsersService(): Promise<void> {
     const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
     if (response.status !== 200) throw new Error(`status ${String(response.status)}`);
   } catch (error) {
-    throw new Error(`The users service is not healthy at ${url}. Start it with ./scripts/dev/services/users/run.sh.`, {
+    throw new Error(`The users service is not healthy at ${url}. Start it with bun start (repository root).`, {
       cause: error,
     });
   }

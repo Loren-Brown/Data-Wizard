@@ -3,8 +3,5 @@
 .env.*
 !.env.example
 
-# Service logs written by ./start.sh
-.dev-logs/
-
 # OS / editor
 .DS_Store

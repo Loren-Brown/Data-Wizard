@@ -16,7 +16,7 @@
 # Checks run on the working tree, so unstaged edits in a changed component are
 # included; the hook warns when there are some.
 #
-# Installed by scripts/dev/git/setup.sh (git config core.hooksPath .githooks).
+# Installed by `bun install` (scripts/dev/setup.sh sets core.hooksPath .githooks).
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -78,7 +78,7 @@ fi
 failed=()
 for component in "${TARGETS[@]}"; do
   if [[ ! -d "$component/node_modules" ]]; then
-    log "$component has no node_modules. Run ./setup.sh first."
+    log "$component has no node_modules. Run bun install (repository root) first."
     failed+=("$component")
     continue
   fi

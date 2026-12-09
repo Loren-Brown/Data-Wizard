@@ -5,8 +5,8 @@
  *   bun test scripts/dev/databases/tests
  *
  * The connection settings come from the same files setup.sh uses: shell
- * environment, then `.env`, then `.env.example`. The last two tests re-run
- * setup.sh, so the whole suite takes about a minute.
+ * environment, then `.env`, then `.env.example`. The setup.sh tests re-run it
+ * (with --if-missing, then plain), so the whole suite takes about a minute.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
@@ -87,9 +87,10 @@ async function inRollback(db: SQL, body: (tx: SQL) => Promise<void>): Promise<vo
 /**
  * Runs setup.sh and returns its exit code and output.
  * @param extraEnv - Environment overrides for the run.
+ * @param args - Arguments for setup.sh, e.g. ["--if-missing"].
  */
-function runSetup(extraEnv: Record<string, string> = {}): { exitCode: number; output: string } {
-  const result = Bun.spawnSync(["bash", SETUP_SCRIPT], {
+function runSetup(extraEnv: Record<string, string> = {}, args: string[] = []): { exitCode: number; output: string } {
+  const result = Bun.spawnSync(["bash", SETUP_SCRIPT, ...args], {
     env: { ...process.env, ...extraEnv },
     stdout: "pipe",
     stderr: "pipe",
@@ -506,6 +507,41 @@ describe("setup.sh", () => {
     expect(exitCode).not.toBe(0);
     expect(output).toMatch(/docker/i);
   });
+
+  test(
+    "3a. --if-missing leaves a running container and its data alone",
+    async () => {
+      await app`
+        INSERT INTO users (first_name, last_name, email)
+        VALUES ('Keep', 'Me', 'keep.me@data-wizard.demo')`;
+
+      const { exitCode, output } = runSetup({}, ["--if-missing"]);
+      expect(exitCode, output).toBe(0);
+
+      const kept: { email: string }[] = await app`SELECT email FROM users WHERE email = 'keep.me@data-wizard.demo'`;
+      expect(kept).toHaveLength(1);
+    },
+    60_000,
+  );
+
+  test(
+    "3b. --if-missing starts a stopped container, keeping its data",
+    async () => {
+      await app.close();
+      await warehouse.close();
+      const stop = Bun.spawnSync(["docker", "stop", env("DB_CONTAINER_NAME")], { stdout: "pipe", stderr: "pipe" });
+      expect(stop.exitCode, stop.stderr.toString()).toBe(0);
+
+      const { exitCode, output } = runSetup({}, ["--if-missing"]);
+      expect(exitCode, output).toBe(0);
+
+      app = connect("data-wizard", PASSWORD);
+      warehouse = connect("demo-warehouse", PASSWORD);
+      const kept: { email: string }[] = await app`SELECT email FROM users WHERE email = 'keep.me@data-wizard.demo'`;
+      expect(kept).toHaveLength(1);
+    },
+    120_000,
+  );
 
   test(
     "3. re-running setup.sh resets everything",

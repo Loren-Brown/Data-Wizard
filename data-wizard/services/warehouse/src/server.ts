@@ -22,7 +22,7 @@ console.log(`Warehouse service listening on ${server.url.toString()} (users serv
 if (!(await users.ping())) {
   console.warn(
     `Warning: cannot reach the users service at ${config.usersServiceUrl}. ` +
-      "Start it with ./scripts/dev/services/users/run.sh.",
+      "Start it with bun start (repository root).",
   );
 }
 

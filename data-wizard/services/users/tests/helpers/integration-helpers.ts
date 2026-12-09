@@ -27,7 +27,7 @@ export async function requireDatabase(db: SQL): Promise<void> {
   } catch (error) {
     throw new Error(
       `Cannot reach the data-wizard database at ${config.database.hostname}:${String(config.database.port)}. ` +
-        "Start it with ./scripts/dev/databases/setup.sh.",
+        "Start it with bun start (repository root).",
       { cause: error },
     );
   }

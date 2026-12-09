@@ -1,25 +1,22 @@
-# Agent Service Dev Scripts
+# Agent Service Chat Tool
 
-Scripts for running the agent service (`data-wizard/services/agent`) locally. See the [service README](../../../../data-wizard/services/agent/README.md) for the API and the WebSocket chat protocol.
+`chat.ts` is a manual check for the agent service (`data-wizard/services/agent`) from the terminal. It creates a session, opens the chat socket, and sends each line you type. See the [service README](../../../../data-wizard/services/agent/README.md) for the API and the WebSocket chat protocol.
 
-| Script | What it does |
+| Command | Effect |
 |---|---|
-| `setup.sh` | Checks for Bun, creates `.env` from `.env.example` if missing, and runs `bun install --frozen-lockfile`. Safe to re-run. Called by the root `setup.sh`. |
-| `run.sh` | Started in the background by the root `start.sh` (or run it yourself). Creates `.env` if missing, then starts the service with hot reload (`bun run dev`) on `AGENT_HOST:AGENT_PORT` (default `127.0.0.1:4003`). |
-| `chat.ts` | Manual check from the terminal: `bun scripts/dev/services/agent/chat.ts <warehouseConnectionId>` creates a session, opens the chat socket, and sends each line you type. `/cancel`, `/history`, and `/quit` (deletes the session). |
+| `/cancel` | Stops the current answer |
+| `/history` | Prints the stored history |
+| `/quit` | Deletes the session and exits |
 
 ```sh
-./scripts/dev/services/users/run.sh        # the users and warehouse services must be running
-./scripts/dev/services/warehouse/run.sh
-./scripts/dev/services/agent/setup.sh
-./scripts/dev/services/agent/run.sh        # http://127.0.0.1:4003/agent/health
+bun start        # from the repository root: database, every service, and the app
 # Save an OpenRouter key and model in the app (user settings → Open Router Key), then:
 bun scripts/dev/services/agent/chat.ts 00000000-0000-4000-8000-0000000000c1
 ```
 
-The demo connection's id differs after each database reset; get it from `GET http://127.0.0.1:4001/users/connections/00000000-0000-4000-8000-000000000001`.
+The argument is a warehouse connection id. The demo connection's id changes after each `bun reset`; get it from `GET http://127.0.0.1:4001/users/connections/00000000-0000-4000-8000-000000000001`.
 
 ## Dependencies
 - [Bun](https://bun.sh) 1.4 or later
-- The [users](../users/README.md) and [warehouse](../warehouse/README.md) services, running
+- The users, warehouse, and agent services, running (`bun start`)
 - An [OpenRouter](https://openrouter.ai) API key saved in the app for the user

@@ -116,11 +116,12 @@ Both are defined in `scripts/dev/databases/sql/10-data-wizard-schema.sql`. Chang
 ## Run
 
 ```sh
-./scripts/dev/services/data-quality/setup.sh
-./scripts/dev/services/data-quality/run.sh   # http://127.0.0.1:4004/data-quality/health
+bun install                                              # from the repository root: dependencies and .env files
+bun start                                                # the database, every service, and the app
+bun run --filter './data-wizard/services/dataQuality' dev   # or only this service: http://127.0.0.1:4004/data-quality/health
 ```
 
-The root `./setup.sh` and `./start.sh` include it, started after the agent service, and `./stop.sh` knows its port. From this folder: `bun run dev` or `bun run start`. Both load `.env.example`, then `.env`. `Bun.serve`'s idle timeout is raised so evaluate calls can wait the full `DQ_TIMEOUT_MS`.
+It needs the `data-wizard` database and the users, warehouse, and agent services. `bun stop` (`scripts/dev/stop.sh`) knows its port. From this folder: `bun run dev` or `bun run start`. Both load `.env.example`, then `.env`. `Bun.serve`'s idle timeout is raised so evaluate calls can wait the full `DQ_TIMEOUT_MS`.
 
 ## Configuration (`.env.example`)
 

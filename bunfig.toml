@@ -1,0 +1,8 @@
+# Bun configuration for the repository root (local development commands).
+# The packages under data-wizard/ and docker/ each have their own bunfig.toml.
+
+[test]
+# There are no tests at the root. A bare `bun test` here would otherwise run
+# every package's tests without their own bunfig.toml preloads, and fail.
+# Run every package's unit tests with `bun run test` instead.
+pathIgnorePatterns = ["**"]

@@ -1,6 +1,6 @@
 /**
  * SQL safety tests against the real demo warehouse (agent plan cases 36–38).
- * Needs the Postgres container (./scripts/dev/databases/setup.sh). Nothing
+ * Needs the Postgres container (`bun start` creates it). Nothing
  * is ever changed: every write attempt must fail, and row counts are checked.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -41,7 +41,7 @@ beforeAll(async () => {
   try {
     await direct`SELECT 1`;
   } catch (error) {
-    throw new Error(`Cannot reach the demo warehouse. Start it with ./scripts/dev/databases/setup.sh.`, { cause: error });
+    throw new Error(`Cannot reach the demo warehouse. Start it with bun start (repository root).`, { cause: error });
   }
   runner = createSqlRunner({ rowLimit: ROW_LIMIT, statementTimeoutMs: 5000, connectTimeoutMs: 5000 });
   slowRunner = createSqlRunner({ rowLimit: ROW_LIMIT, statementTimeoutMs: 100, connectTimeoutMs: 5000 });

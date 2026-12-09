@@ -8,7 +8,7 @@ docker compose up --build
 
 Then open **http://localhost:8080** and sign in as `loren.brown@data-wizard.demo` (any password). To use Evaluate and Fix, open user settings → **Open Router Key**, choose a model, and paste your OpenRouter API key.
 
-The only prerequisite is Docker: Docker Desktop on macOS or Windows, or Docker Engine with the Compose plugin on Linux. No Bun, and no `./setup.sh`. The first run builds the images and loads the demo datasets, which takes a few minutes. Later starts take seconds.
+The only prerequisite is Docker: Docker Desktop on macOS or Windows, or Docker Engine with the Compose plugin on Linux. No Bun, and none of the local `bun install` / `bun start` steps. The first run builds the images and loads the demo datasets, which takes a few minutes. Later starts take seconds.
 
 > **Not a secure setup.** Data Wizard is a proof of concept:
 > - nothing has authentication;
@@ -43,8 +43,21 @@ flowchart LR
 | `docker compose ps` | Each container's state and health |
 | `docker compose logs -f transform` | One service's logs (`users`, `warehouse`, `agent`, `data-quality`, `transform`, `web`, `postgres`) |
 | `docker compose down` | Stops and removes the containers. **The data is kept.** |
-| `docker compose down -v` | The same, and deletes the database volume: the next `up` recreates and reloads both databases, like `./setup.sh` |
+| `docker compose down -v` | The same, and deletes the database volume: the next `up` recreates and reloads both databases, like `bun reset` locally |
 | `docker compose exec postgres psql -U admin -d data-wizard` | A SQL shell |
+
+### VS Code tasks
+
+`.vscode/tasks.json` wraps the main commands (Terminal → Run Task…):
+
+| Task | Runs | Notes |
+|---|---|---|
+| **Docker: Build** | `docker compose build` | In the build group; the default (⇧⌘B / Ctrl+Shift+B) is **Local: Stop, Build, Start** |
+| **Docker: Start** | `docker compose up -d --wait` | Starts in the background (building images if missing) and returns once every container is healthy |
+| **Docker: Stop** | `docker compose down` | The data is kept |
+| **Docker: Reset** | `docker compose down -v` | **Deletes the database volume.** The next Start reloads both databases |
+
+The **Local:** tasks next to them run the local development commands; see [scripts/dev/README.md](../scripts/dev/README.md#vs-code-tasks).
 
 ## What runs
 
@@ -58,7 +71,7 @@ flowchart LR
 | `transform` | same | data-quality | — |
 | `web` | `data-wizard-web:local` | transform | `127.0.0.1:8080` |
 
-- **Start order:** every container has a healthcheck on its health endpoint, and each starts only when the one before it is healthy, in the same order as `./start.sh`. All restart on failure.
+- **Start order:** every container has a healthcheck on its health endpoint, and each starts only when the one before it is healthy (users → warehouse → agent → data-quality → transform → web). All restart on failure.
 - **`postgres`:**
   - uses the same image and init scripts as development (`scripts/dev/databases/sql`, mounted read-only), with the datasets mounted from `datasets/`;
   - the scripts run only on the first start, with an empty volume;
@@ -85,7 +98,7 @@ flowchart LR
 
 Only environment values change (set in `compose.yaml`); no code does.
 
-| Setting | Local (`./start.sh`) | Containers |
+| Setting | Local (`bun start`) | Containers |
 |---|---|---|
 | `*_HOST` (bind address) | `127.0.0.1` | `0.0.0.0` |
 | Service URLs (`USERS_SERVICE_URL`, …) | `http://127.0.0.1:400x` | `http://<service>:400x` |
@@ -108,7 +121,7 @@ Set these in your shell, or in a `.env` file at the repository root (Compose rea
 
 The two setups don't share ports or data:
 - **Containers:** the app on 8080, Postgres on 5433, and the services unpublished.
-- **Local development** (`./start.sh`): the app on 3000, the services on 4001–4005, and Postgres on 5432.
+- **Local development** (`bun start`): the app on 3000, the services on 4001–4005, and Postgres on 5432.
 
 Changes you make in one don't appear in the other.
 
@@ -122,14 +135,15 @@ Changes you make in one don't appear in the other.
 ## Tests
 
 ```sh
-cd docker && bun install && bun run check   # typecheck + lint + tests (no Docker needed)
+cd docker && bun run check                  # typecheck + lint + tests (no Docker needed)
+bun lint && bun run test                   # from the repository root: these cover docker/ too
 docker/smoke.sh                            # after `docker compose up --build -d`
 ```
 
 | Test | Covers |
 |---|---|
 | `tests/web-server.test.ts` | Against a real local upstream: the routes setting, static files and the page fallback, root assets from deeper routes, no files outside the app folder, proxying (method, path, query, body, headers, status, errors), `502` for an unreachable service, WebSocket relay, `/healthz` |
-| `tests/compose.test.ts` | `compose.yaml` without Docker:<br>- every service under `data-wizard/services` has a container, each with a healthcheck;<br>- services bind `0.0.0.0` and reach each other and Postgres by name (no `localhost`);<br>- start order matches `start.sh`;<br>- Postgres mounts, the volume, and its port;<br>- web routes cover every service, and the app is built with `/` for every service URL `config.ts` requires;<br>- the override variables;<br>- every image tag is pinned;<br>- `.dockerignore` covers the right files. |
+| `tests/compose.test.ts` | `compose.yaml` without Docker:<br>- every service under `data-wizard/services` has a container, each with a healthcheck;<br>- services bind `0.0.0.0` and reach each other and Postgres by name (no `localhost`);<br>- Postgres mounts, the volume, and its port;<br>- web routes cover every service, and the app is built with `/` for every service URL `config.ts` requires;<br>- the override variables;<br>- every image tag is pinned;<br>- `.dockerignore` covers the right files. |
 | `smoke.sh` | The running stack, through the web server: the app, a page route, every service's health, and the seeded user |
 
 ## Dependencies

@@ -18,5 +18,5 @@ const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.
 const database = `${config.database.hostname}:${String(config.database.port)}/${config.database.database}`;
 console.log(`Users service listening on ${server.url.toString()} (database ${database})`);
 if (!(await repository.ping())) {
-  console.warn(`Warning: cannot reach ${database}. Start it with ./scripts/dev/databases/setup.sh.`);
+  console.warn(`Warning: cannot reach ${database}. Start it with bun start (repository root).`);
 }
