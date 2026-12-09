@@ -17,7 +17,8 @@ export interface AgentModelOption {
 
 /** Models offered in the picker, most capable first. */
 export const AGENT_MODELS: readonly AgentModelOption[] = [
-  { id: "openai/gpt-5", label: "GPT-5", note: "Most capable; slower and costs more" },
+  { id: "anthropic/claude-opus-5.5", label: "Claude Opus 5.5", note: "Anthropic's most capable; costs the most" },
+  { id: "openai/gpt-5", label: "GPT-5", note: "OpenAI's most capable; slower and costs more" },
   { id: "openai/gpt-5-mini", label: "GPT-5 mini", note: "Faster and cheaper; good for most checks" },
   { id: "openai/gpt-5-nano", label: "GPT-5 nano", note: "Fastest and cheapest; simple questions" },
 ];

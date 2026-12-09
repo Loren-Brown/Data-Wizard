@@ -4,7 +4,7 @@ A floating form (Ant Design `Modal`) for the user's **agent settings**: the mode
 
 ## Behavior
 - **Opening** loads the saved settings from the users service, with a spinner while it loads. If loading fails, an error appears with a **Retry** button.
-- **Model** is an antd `Select` listing `AGENT_MODELS` (`agent-models.ts`): `openai/gpt-5` (default), `openai/gpt-5-mini`, `openai/gpt-5-nano`. Each option shows a name and a one-line note. The saved model is preselected, or `DEFAULT_AGENT_MODEL` when nothing is saved.
+- **Model** is an antd `Select` listing `AGENT_MODELS` (`agent-models.ts`): `anthropic/claude-opus-5.5`, `openai/gpt-5` (default), `openai/gpt-5-mini`, `openai/gpt-5-nano`. Each option shows a name and a one-line note. The saved model is preselected, or `DEFAULT_AGENT_MODEL` when nothing is saved.
 - **Open Router key** is a password box. With no saved key it's required ("Paste an Open Router key"). With a saved key, the help text reads "A key ending in …abcd is saved. Leave blank to keep it…", and a blank box saves only the model.
 - **Save** sends `{model, apiKey?}` to the users service, shows "Agent settings saved", and closes the form. On failure an inline error appears and the form stays open with the input intact.
 - **Remove saved key** (shown only when a key is saved) deletes the key and keeps the model.

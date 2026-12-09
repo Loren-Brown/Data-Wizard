@@ -86,6 +86,12 @@ describe("OpenAiKeyModal: loading", () => {
     expect(selectedModel(dialog)).toBe("GPT-5 nano");
   });
 
+  test("12. Claude Opus 5.5 is offered, and preselected when saved", async () => {
+    expect(AGENT_MODELS.map((model) => model.id)).toContain("anthropic/claude-opus-5.5");
+    const { dialog } = await openForm(await clientWithSavedKey("anthropic/claude-opus-5.5"));
+    expect(selectedModel(dialog)).toBe("Claude Opus 5.5");
+  });
+
   test("15. a failed load shows an error with Retry, and Retry loads the form", async () => {
     const client = createMockUserClient();
     const getSettings = spyOn(client, "getAgentSettings").mockRejectedValueOnce(new Error("down"));

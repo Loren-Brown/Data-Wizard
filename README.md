@@ -66,12 +66,22 @@ I leverage agents heavily when designing a system.  Specifically, I find it's gr
 ### Implementation
 I leveraged an agent-first highly prescriptive spec-driven development workflow to build the app.  I wrote almost no code by instead focusing on agent tooling and spec writing.  I used skills and rules to plan my development cycles.  I focused heavily on tests suites and documentation to speed agent iterations and preventing regression issues.  In the end, I used roughly $50 in Opus 5.5 tokens to build a functioning POC.
 
+### Agentic Services
+I leverages agentic agents for two app features.  The data-quality service uses prompt engineering and an agent to evaluate a table column for data issues.  The transform service uses an agent to build a SQL transform that corrects the data issue.   
+
 ### Challenges
+
+#### Project Workflow
 The main development challenge I encountered was setting up a project workflow from scratch.  I previously used Cursor but I recently switched to VSCode and Claude.  Because of this, I was basically working from scratch.  I spent 1/3rd of my time setting up the project for agentic development. 
 
-A secondary challenge I always encounter with agentic development is managing code organization and documentation.  My claude settings reflect this struggle.  
+#### Documentation and code organization
+Managing strict code organization and documentation for agentic code is always challenging.  I used extensive soft barriers such as claude rules and skills as my primary organization tool.  Ideally, deterministic tool such as linters and file structure analysis could be more extensively leveraged. 
 
-A third challenge I often encounter is dependency creep.  Agents often want to pull in dependencies that are not needed or well suited for the job. I made sure that all dependencies must be approved by me and documented.
+#### Efficient Prompt Engineering
+Due to the flexible nature of the data-quality and transform services, the agent service iterates slowly and inefficiently.  Leveraging structured responses and agent tools to significantly speed output. 
+
+#### Dependency Creep  
+Agents often want to pull in dependencies that are not needed or well suited for the job. I made sure that all dependencies must be approved by me and documented.
 
 ### Major Feature Workflow
 - User creates a SPEC.md (Not agent editable)
@@ -200,6 +210,7 @@ The top additions or changes I would make are:
 - Unable to evaluate and fix from the virtual view.
     - Ex: If I split a column into a new table, and want to take action on another column. 
 - Agentic service status not visible after refresh  
+- Rollback feature behaves like a stack (New change must be rolled back before old change)
 
 ## Additional Documentation
 ### User Generated

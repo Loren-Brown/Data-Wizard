@@ -23,7 +23,7 @@ Everything a user can see and do in the Data Wizard web app. Data Wizard is a pr
 - **Dev mode:** show or hide the Status tab. Saved per user.
 - **Connections:** list, add, edit, and delete warehouse connections. Each connection has a name, an environment (demo, developer, test, or production), and an address. Deleting asks for confirmation.
 - **Open Router Key:**
-  - choose the AI model (GPT-5, GPT-5 mini, or GPT-5 nano, through OpenRouter);
+  - choose the AI model (Claude Opus 5.5, GPT-5, GPT-5 mini, or GPT-5 nano, through OpenRouter);
   - save a private API key (stored encrypted; only the last four characters are shown);
   - remove a saved key.
 - **Sign out.**
