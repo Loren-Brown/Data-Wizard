@@ -125,6 +125,7 @@ The top additions or changes I would make are:
 - Add User Agent Interaction
     - User input for transforms
     - Custom data quality evaluation queries
+    - Prompt injection protection
 - Add deterministic data quality evaluation tools on top of the agentic tools
     - Better performance
     - Cheaper (Less Agent Tokens)
@@ -204,11 +205,14 @@ The top additions or changes I would make are:
     - Removes need for any network connections to client services
 
 ### Known Bugs
+- Unable to "fix" multiple columns
+    - Fixing one column squashes existing fix
+    - Also breaks rollback logic
+- Unable to evaluate and fix from the virtual view.
+    - Ex: If I split a column into a new table, and want to take action on another column. 
 - Tables and columns are not obviously actionable
 - The Open Router key is encrypted in the DB but the encryption key is statically defined in the code
 - "Quality Rating" typically only shows yellow status.  The expected color should be relative to the impact.
-- Unable to evaluate and fix from the virtual view.
-    - Ex: If I split a column into a new table, and want to take action on another column. 
 - Agentic service status not visible after refresh  
 - Rollback feature behaves like a stack (New change must be rolled back before old change)
 
