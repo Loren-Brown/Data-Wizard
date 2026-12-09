@@ -3,5 +3,12 @@
 .env.*
 !.env.example
 
+# Dev server logs: `bun run dev` (and so `bun start`) writes each package's output
+# to <package>/logs/dev.log. The folders are kept by logs/.gitkeep.
+data-wizard/app/logs/*
+data-wizard/services/*/logs/*
+!data-wizard/app/logs/.gitkeep
+!data-wizard/services/*/logs/.gitkeep
+
 # OS / editor
 .DS_Store

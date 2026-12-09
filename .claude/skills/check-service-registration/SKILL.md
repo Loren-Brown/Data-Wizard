@@ -24,6 +24,7 @@ The root commands find packages **by folder**: `bun run --filter './data-wizard/
    - its own `bun.lock`;
    - the scripts the root commands run (services: `dev`, `start`, `typecheck`, `lint`, `test:unit`; the app: those minus `start`, plus `build`; `docker/`: `typecheck`, `lint`, `test:unit`);
    - a `bunfig.toml` and a `.env.example`, with a `<NAME>_PORT` that no other package uses;
+   - a `dev` script that writes to the console and to `logs/dev.log` (`… 2>&1 | tee -a logs/dev.log`), and a committed `logs/.gitkeep`. The root `.gitignore` ignores the log files of `data-wizard/app` and `data-wizard/services/*` only, so a package anywhere else also needs a `.gitignore` line;
    - an entry in `stop.sh` `PORTS`;
    - for services, the Dockerfile `COPY` line, the install loop, and a `compose.yaml` container.
 

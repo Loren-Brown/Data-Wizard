@@ -14,6 +14,7 @@ Services within `./data-wizard/services/`
 - Each service must have its own `bun.lock`. There is no root lockfile and no Bun `workspaces`; never add either to the root `package.json`.
 - Each service must define the package scripts the root commands run: `dev`, `start`, `typecheck`, `lint`, and `test:unit` (plus `test:integration` if it has integration tests). The root `bun install`, `bun start`, `bun lint`, and `bun run test` find services by folder, so there is no list to register in.
 - Each service's port must be added to `PORTS` in `scripts/dev/stop.sh`.
+- Each service's `dev` script must write to the console and append to `logs/dev.log` (`… 2>&1 | tee -a logs/dev.log`; copy it from an existing service). Keep the `logs/` folder with an empty `logs/.gitkeep`; the log files are git-ignored.
 - Developer scripts that Bun can't replace live in `./scripts/dev/` (see `scripts/dev/README.md`).
 
 ## Service File Organization
@@ -35,6 +36,7 @@ Organize `src/` by **what the code does**, not by framework layer. The goal is a
 │   ├── unit/           # mirrors src/ folders; no database or network
 │   ├── integration/    # needs local Postgres or other running services
 │   └── helpers/        # fakes, harnesses, env setup (never *.test.ts)
+├── logs/               # dev.log from `bun run dev` (git-ignored; only .gitkeep is committed)
 ├── scripts/            # optional developer scripts, run through package.json
 └── README.md, SPEC.md, openapi.yaml, .env.example, package.json, tsconfig.json, …
 ```

@@ -121,7 +121,7 @@ bun start                                                # the database, every s
 bun run --filter './data-wizard/services/dataQuality' dev   # or only this service: http://127.0.0.1:4004/data-quality/health
 ```
 
-It needs the `data-wizard` database and the users, warehouse, and agent services. `bun stop` (`scripts/dev/stop.sh`) knows its port. From this folder: `bun run dev` or `bun run start`. Both load `.env.example`, then `.env`. `Bun.serve`'s idle timeout is raised so evaluate calls can wait the full `DQ_TIMEOUT_MS`.
+It needs the `data-wizard` database and the users, warehouse, and agent services. `bun stop` (`scripts/dev/stop.sh`) knows its port. From this folder: `bun run dev` or `bun run start`. Both load `.env.example`, then `.env`. `Bun.serve`'s idle timeout is raised so evaluate calls can wait the full `DQ_TIMEOUT_MS`. `bun run dev` (and so `bun start`) also appends its output to `logs/dev.log` in this folder, which git ignores; it keeps earlier runs, so delete the file to start fresh.
 
 ## Configuration (`.env.example`)
 

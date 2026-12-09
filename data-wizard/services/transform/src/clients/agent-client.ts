@@ -299,13 +299,33 @@ export function createHttpAgentClient(options: HttpAgentClientOptions): AgentCli
           if (sendSignal.aborted) return Promise.reject(new ConversationAbortedError());
           if (closed) return Promise.reject(unavailable("the chat socket closed"));
           return new Promise<AgentReply>((resolve, reject) => {
-            pending = { resolve, reject, text: "", toolCalls: 0, sentAt: performance.now(), firstFrameMs: null };
-            sendSignal.addEventListener("abort", () => {
-              if (!pending) return;
+            // The fixer passes the same signal to every attempt, so this
+            // attempt's abort handler must only act on this attempt's reply
+            // (an earlier attempt's handler used to clear a later attempt's
+            // reply, leaving it unsettled forever), and must be removed as
+            // soon as the attempt settles, however it settles.
+            const onAbort = (): void => {
+              if (pending !== entry) return;
               pending = null;
               if (!closed) socket.send(JSON.stringify({ type: "cancel" }));
-              reject(new ConversationAbortedError());
-            }, { once: true });
+              entry.reject(new ConversationAbortedError());
+            };
+            const entry: NonNullable<typeof pending> = {
+              resolve: (reply) => {
+                sendSignal.removeEventListener("abort", onAbort);
+                resolve(reply);
+              },
+              reject: (error) => {
+                sendSignal.removeEventListener("abort", onAbort);
+                reject(error);
+              },
+              text: "",
+              toolCalls: 0,
+              sentAt: performance.now(),
+              firstFrameMs: null,
+            };
+            pending = entry;
+            sendSignal.addEventListener("abort", onAbort, { once: true });
             socket.send(JSON.stringify({ type: "message", text }));
           });
         },

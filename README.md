@@ -177,6 +177,11 @@ The top additions or changes I would make are:
 - Expand agent integration options
     - Enable more agent source options
     - Enable customer to use their own agents
+- Observability tooling
+    - Add more meaningful logging
+    - Add agent logs
+    - Standardize log formats
+    - Add traces & metrics
 
 ### Feature Ideas to Explore Further
 - Data anonymization tools for better PII protection
@@ -191,6 +196,10 @@ The top additions or changes I would make are:
 ### Known Bugs
 - Tables and columns are not obviously actionable
 - The Open Router key is encrypted in the DB but the encryption key is statically defined in the code
+- "Quality Rating" typically only shows yellow status.  The expected color should be relative to the impact.
+- Unable to evaluate and fix from the virtual view.
+    - Ex: If I split a column into a new table, and want to take action on another column. 
+- Agentic service status not visible after refresh  
 
 ## Additional Documentation
 ### User Generated

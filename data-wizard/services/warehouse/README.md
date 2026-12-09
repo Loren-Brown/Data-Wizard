@@ -93,7 +93,7 @@ bun run --filter './data-wizard/services/warehouse' dev   # or only this service
 
 It needs the users service and, for the demo connection, the `demo-warehouse` database.
 
-From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top.
+From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top. `bun run dev` (and so `bun start`) also appends its output to `logs/dev.log` in this folder, which git ignores; it keeps earlier runs, so delete the file to start fresh.
 
 ## Configuration (`.env.example`)
 

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --env-file=.env.example --env-file=.env --hot src/server.ts",
+    "dev": "set -o pipefail && mkdir -p logs && echo \"== dev started $(date '+%F %T') ==\" >> logs/dev.log && bun --env-file=.env.example --env-file=.env --hot src/server.ts 2>&1 | tee -a logs/dev.log",
     "build": "bun run clean && bun --env-file=.env.example --env-file=.env build ./public/index.html --outdir ./dist --minify --env 'PUBLIC_*'",
     "test": "bun test",
     "test:unit": "bun test",

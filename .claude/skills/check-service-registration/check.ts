@@ -109,6 +109,13 @@ for (const dir of [...packagesUnder("data-wizard"), "docker"]) {
   if (!existsSync(join(ROOT, dir, "bunfig.toml"))) problem(dir, "no bunfig.toml (env = false, test preload); copy one from another service");
   if (!existsSync(join(ROOT, dir, ".env.example"))) problem(dir, "no .env.example");
 
+  // `bun start` output goes to the console and to <package>/logs/dev.log
+  // (ignored by the root .gitignore; the folder is kept by logs/.gitkeep).
+  if (!(pkg.scripts?.dev ?? "").includes("| tee -a logs/dev.log")) {
+    problem(dir, `"dev" script doesn't pipe through \`tee -a logs/dev.log\`; copy it from another service`);
+  }
+  if (!existsSync(join(ROOT, dir, "logs", ".gitkeep"))) problem(dir, "no logs/.gitkeep");
+
   const ports = portsOf(dir).filter(([name]) => !name.startsWith("DB_"));
   if (ports.length === 0) problem(dir, ".env.example has no <NAME>_PORT");
   for (const [name, port] of ports) {

@@ -3,6 +3,9 @@
 **/.env
 **/.env.local
 **/dist
+# Local dev server logs (see .gitignore).
+data-wizard/app/logs
+data-wizard/services/*/logs
 .git
 .vscode
 **/.DS_Store

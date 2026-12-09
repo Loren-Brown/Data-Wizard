@@ -13,7 +13,7 @@ Run them from the repository root.
 | Command | What it does |
 |---|---|
 | `bun install` | Installs every package from its **own** `bun.lock` (`--frozen-lockfile`, as the Docker images do), creates missing `.env` files, generates the users service's encryption key once, and turns on the git hooks. Needs no Docker. Safe to re-run. |
-| `bun start` | Creates the dev Postgres container if it's missing (or starts it if it's stopped; data is kept), then runs every package's `dev` script at once, with hot reload and output prefixed by package. **Ctrl+C** stops them all. The app is on http://localhost:3000. |
+| `bun start` | Creates the dev Postgres container if it's missing (or starts it if it's stopped; data is kept), then runs every package's `dev` script at once, with hot reload and output prefixed by package. Each package's output is also appended to its own `logs/dev.log` (see [Logs](#logs)). **Ctrl+C** stops them all. The app is on http://localhost:3000. |
 | `bun run build` | Builds every package that has a `build` script (today only the app, into `data-wizard/app/dist/`; the services run from source). |
 | `bun lint` | `typecheck` (tsc), then `lint` (ESLint), in every package. |
 | `bun run test` | Every package's unit tests (`test:unit`, in its own folder with its own `bunfig.toml`). No database needed. |
@@ -37,6 +37,14 @@ flowchart LR
 - Run a script in one package from the root: `bun run --filter './data-wizard/services/users' dev`. Or `cd` into the package and run `bun run dev`, `bun test`, `bun run check`, and so on.
 - Integration tests need the dev database (`bun start` creates it) and are not part of `bun run test`. Run `bun run test:integration` in a service folder.
 - The services only warn when another service isn't up yet, so with `bun start` you may see a "cannot reach" warning right after start. It clears once that service is listening.
+
+### Logs
+
+Each package's `dev` script sends the server's output (stdout and stderr) to the console **and** appends it to `logs/dev.log` in the package folder: `data-wizard/app/logs/dev.log`, `data-wizard/services/<name>/logs/dev.log`. This works for `bun start` and for one package's `bun run dev`.
+
+- Each run starts with a `== dev started YYYY-MM-DD HH:MM:SS ==` line. The file is appended to, never cleared, so the previous run is still there after a restart (useful when a service had to be restarted to recover). Delete the file to start fresh.
+- The script runs the server through `tee` with `set -o pipefail`, so a server that crashes still fails the script.
+- The log files are ignored by git (root `.gitignore`) and kept out of Docker images (`.dockerignore`). The `logs/` folders are kept in git by an empty `.gitkeep`. Docker containers run `start`, not `dev`, so they log to `docker compose logs` only.
 
 ### Lockfiles
 
@@ -99,10 +107,10 @@ flowchart LR
 ## Adding a service
 
 1. Create `data-wizard/services/<name>/` with its own `package.json` and `bun.lock` (`bun install` in that folder), `bunfig.toml`, and `.env.example`.
-2. Give it the scripts every package needs: `dev`, `start`, `typecheck`, `lint`, and `test:unit` (plus `test:integration` if it has integration tests). `--filter` skips a package without the script **silently**, so a missing `test:unit` means its tests never run in `bun run test`.
+2. Give it the scripts every package needs: `dev`, `start`, `typecheck`, `lint`, and `test:unit` (plus `test:integration` if it has integration tests). `--filter` skips a package without the script **silently**, so a missing `test:unit` means its tests never run in `bun run test`. Copy `dev` from another service so it writes to `logs/dev.log`, and add an empty `logs/.gitkeep`.
 3. Add its port to `PORTS` in [`stop.sh`](stop.sh).
 4. For Docker, add it to `docker/Dockerfile.services` (a `COPY` line and the install loop) and `compose.yaml` (a container and a `WEB_ROUTES` entry).
-5. Validate with the `check-service-registration` skill: `bun .claude/skills/check-service-registration/check.ts` reports a missing script, lockfile, `bunfig.toml`, port, `PORTS` entry, or Docker entry.
+5. Validate with the `check-service-registration` skill: `bun .claude/skills/check-service-registration/check.ts` reports a missing script, lockfile, `bunfig.toml`, port, `PORTS` entry, Docker entry, or dev log setup.
 
 The root commands have no list to register it in: `bun install`, `bun start`, `bun lint`, and `bun run test` find it by folder.
 

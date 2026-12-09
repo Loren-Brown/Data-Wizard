@@ -113,7 +113,7 @@ bun start                                                # the database, every s
 bun run --filter './data-wizard/services/agent' dev   # or only this service: http://127.0.0.1:4003/agent/health
 ```
 
-It needs the users and warehouse services. For a terminal chat, run `bun scripts/dev/services/agent/chat.ts <warehouseConnectionId>` ([chat tool](../../../scripts/dev/services/agent/README.md)). From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top.
+It needs the users and warehouse services. For a terminal chat, run `bun scripts/dev/services/agent/chat.ts <warehouseConnectionId>` ([chat tool](../../../scripts/dev/services/agent/README.md)). From this folder: `bun run dev` (hot reload) or `bun run start`. Both load `.env.example`, then `.env` on top. `bun run dev` (and so `bun start`) also appends its output to `logs/dev.log` in this folder, which git ignores; it keeps earlier runs, so delete the file to start fresh.
 
 ## Configuration (`.env.example`)
 

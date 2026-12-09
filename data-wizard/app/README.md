@@ -24,7 +24,7 @@ bun run --filter './data-wizard/app' dev       # or only the app (with PUBLIC_US
 
 | Command | What it does |
 |---|---|
-| `bun run dev` | Dev server with hot reload (`src/server.ts`) |
+| `bun run dev` | Dev server with hot reload (`src/server.ts`). Output goes to the console and is appended to `logs/dev.log` (git-ignored; delete it to start fresh). |
 | `bun run build` | Clears `dist/` and builds a minified bundle into it |
 | `bun test` | Runs all tests |
 | `bun run lint` | ESLint (strict type-checked rules) |

@@ -110,7 +110,7 @@ The result is **one self-contained `SELECT`**. The virtual endpoint compiles fro
    - every error goes back in one repair message (`src/prompts/repair.md`), up to `TF_FIX_ATTEMPTS` times.
 4. **Save:** the change set and its versions are saved in one transaction. The columns and types come from the warehouse check.
 
-The whole fix must finish within `TF_TIMEOUT_MS` (180 s). The agent session is always deleted, after sending `cancel` if an answer is still running. Each fix logs one line, e.g. `[transform] fix employee.messy.status: draft with 2 table(s) in 41.3 s, 1 attempt(s)`.
+The whole fix must finish within `TF_TIMEOUT_MS` (180 s); past it, the fix fails with `504 fix_timeout`, whichever attempt it is on, and the next fix for that warehouse can start. Only one fix runs per warehouse at a time (`409 fix_in_progress`), tracked in memory, so a service restart also clears it. The agent session is always deleted, after sending `cancel` if an answer is still running. Each fix logs one line, e.g. `[transform] fix employee.messy.status: draft with 2 table(s) in 41.3 s, 1 attempt(s)`.
 
 ## Export (`src/export/`)
 
@@ -139,7 +139,7 @@ bun start                                                # the database, every s
 bun run --filter './data-wizard/services/transform' dev   # or only this service: http://127.0.0.1:4005/transform/health
 ```
 
-It needs the `data-wizard` database and the users, warehouse, agent, and data quality services. `bun stop` (`scripts/dev/stop.sh`) knows its port. From this folder: `bun run dev` or `bun run start`, which load `.env.example` and then `.env`. `Bun.serve`'s idle timeout is raised so a fix can wait the full `TF_TIMEOUT_MS`.
+It needs the `data-wizard` database and the users, warehouse, agent, and data quality services. `bun stop` (`scripts/dev/stop.sh`) knows its port. From this folder: `bun run dev` or `bun run start`, which load `.env.example` and then `.env`. `Bun.serve`'s idle timeout is raised so a fix can wait the full `TF_TIMEOUT_MS`. `bun run dev` (and so `bun start`) also appends its output to `logs/dev.log` in this folder, which git ignores; it keeps earlier runs, so delete the file to start fresh.
 
 ## Configuration (`.env.example`)
 
@@ -184,7 +184,7 @@ bun run prompt:preview     # print the prompt for an example table
 
 | Suite | Needs | Covers |
 |---|---|---|
-| `tests/unit/` | Nothing | Laid out like `src/`:<br>- **`compile/`:** the placeholder parser (arguments with commas and quotes, syntax errors); the compiler (quoting, macros, the `WITH` chain in dependency order, shared refs, view style, cycles, unknown names, semicolons).<br>- **`prompts/`:** the templates' placeholders, `macros.yaml` validation, the fix and repair messages, the example reply (parses and compiles), the output schema.<br>- **`changes/`:** reply parsing, and the **fixer** against a **fake agent service** (`tests/helpers/fake-agent.ts`): the draft, the repair loop for compile, validation, and check errors, giving up, editing in place, dependents, guards, lookups, timeout and `cancel`.<br>- **`handlers/`:** approve, the rollback stack, a split rolled back, reset, the virtual endpoint, macros, health, CORS.<br>- **`export/`:** the SQL order and names; the dbt files, and the archive round-trip.<br>- Config, the data quality client, the OpenAPI match (including the "not secure" notice), and the preview command. |
+| `tests/unit/` | Nothing | Laid out like `src/`:<br>- **`compile/`:** the placeholder parser (arguments with commas and quotes, syntax errors); the compiler (quoting, macros, the `WITH` chain in dependency order, shared refs, view style, cycles, unknown names, semicolons).<br>- **`prompts/`:** the templates' placeholders, `macros.yaml` validation, the fix and repair messages, the example reply (parses and compiles), the output schema.<br>- **`changes/`:** reply parsing, and the **fixer** against a **fake agent service** (`tests/helpers/fake-agent.ts`): the draft, the repair loop for compile, validation, and check errors, giving up, editing in place, dependents, guards, lookups, timeout and `cancel`.<br>- **`handlers/`:** approve, the rollback stack, a split rolled back, reset, the virtual endpoint, macros, health, CORS.<br>- **`export/`:** the SQL order and names; the dbt files, and the archive round-trip.<br>- **`clients/`:** the agent client's conversation against a fake agent socket: an abort during any attempt (first or repair) rejects that attempt and sends exactly one `cancel`, and a send after the abort rejects straight away.<br>- Config, the data quality client, the OpenAPI match (including the "not secure" notice), and the preview command. |
 | `tests/integration/` | Postgres | The Postgres repository (round trips, the one-draft rule, edit in place, the rollback order, discarded version numbers not reused, reset, cascades). **Every macro run on real Postgres**, with bad inputs becoming NULL rather than errors. The full HTTP path (fix, virtual, approve, export, rollback). |
 
 The integration tests create temporary users and connections (`it-tf-…@data-wizard.test`) and delete them afterwards. `tests/helpers/setup-env.ts` loads `.env.example`, never your `.env`.
