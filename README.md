@@ -133,10 +133,10 @@ The top additions or changes I would make are:
     - Add more agentic checks
     - Add suggestions for upstream data fixes
     - Improve data quality issue explanations
-- Optional MCP interface to easily integrate external agents
-- Add schema and transform version management
+- Warehouse Schema and transform version management
 - Agentic Performance Improvements
-    - Enable Parallelism
+    - Enable Parallel Agent calls
+    - Enable Agent Swarms
     - More efficient prompt engineering
 - UX and UI Improvements
     - Rollback message could be nicer
@@ -210,6 +210,7 @@ The top additions or changes I would make are:
     - Also breaks rollback logic
 - Unable to evaluate and fix from the virtual view.
     - Ex: If I split a column into a new table, and want to take action on another column. 
+- Table is not re-evaluated for data quality after transform is applied
 - Tables and columns are not obviously actionable
 - The Open Router key is encrypted in the DB but the encryption key is statically defined in the code
 - "Quality Rating" typically only shows yellow status.  The expected color should be relative to the impact.
